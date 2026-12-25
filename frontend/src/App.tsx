@@ -1,10 +1,10 @@
-import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { useAccount, type SignedIn } from "./features/auth/useAccount";
 import { SetupScreen } from "./features/auth/SetupScreen";
 import { SignInScreen } from "./features/auth/SignInScreen";
 import { useAuthWords } from "./features/auth/words";
 import { MomentScreen } from "./features/calls/MomentScreen";
-import { ChatScreen } from "./features/chat/ChatScreen";
+import { Home } from "./features/home/Home";
 import { NudgeScreen } from "./features/nudges/NudgeScreen";
 import { useWords, WordsProvider, wordsFor } from "./voice/words";
 
@@ -35,7 +35,6 @@ export function App() {
 }
 
 function Inside({ account }: { account: SignedIn }) {
-  const words = useAuthWords();
   const navigate = useNavigate();
   const { me } = account;
   if (!me.account) return <SetupScreen me={me} onSave={account.save} onSignOut={account.signOut} />;
@@ -43,9 +42,7 @@ function Inside({ account }: { account: SignedIn }) {
     <Routes>
       <Route
         path="/"
-        element={
-          <ChatScreen title={me.account.agent_name} corner={<Link to="/settings">{words.settings}</Link>} />
-        }
+        element={<Home name={me.account.name} agentName={me.account.agent_name} />}
       />
       <Route
         path="/settings"

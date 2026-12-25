@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import "../../voice/voice.css";
 import "../thoughts/thoughts.css";
 import "./chat.css";
 import { Player } from "../../voice/Player";
@@ -9,88 +8,115 @@ import { getMessage, type Message } from "./api";
 import { Composer } from "./Composer";
 import { useChat } from "./useChat";
 
-/** The chat with your agent. The home screen can show it in the middle, with cards around it. */
-export function ChatScreen({ title, corner }: { title?: string; corner?: ReactNode }) {
+/** Something to put in the message box, from outside the chat. A new `id` fills it again. */
+export interface Draft {
+  id: number;
+  text: string;
+}
+
+interface ChatScreenProps {
+  title?: string;
+  corner?: ReactNode;
+  draft?: Draft;
+}
+
+/** The chat with your agent. It fills the space it is given, and keeps the message box in reach. */
+export function ChatScreen({ title, corner, draft }: ChatScreenProps) {
   const allWords = useWords();
   const words = allWords.chat;
   const chat = useChat();
   const [line, setLine] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const count = chat.messages?.length;
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
   }, [count, chat.sending]);
 
+  useEffect(() => {
+    if (!draft) return;
+    setLine(draft.text);
+    input.current?.focus();
+  }, [draft]);
+
   return (
-    <main className="screen chat">
+    <section className="chat" aria-label={title ?? words.title}>
       <header className="chat__head">
-        <h1 className="title">{title ?? words.title}</h1>
+        <div>
+          {title && <p className="eyebrow">{words.title}</p>}
+          <h2 className="chat__title">{title ?? words.title}</h2>
+        </div>
         {corner}
       </header>
-      {chat.hasFailed && (
-        <div className="stack" role="alert">
-          <p className="note note--problem">{words.offline}</p>
-          <button type="button" className="button button--quiet" onClick={() => void chat.reload()}>
-            {allWords.guest.tryAgain}
-          </button>
-        </div>
-      )}
-      {count === 0 && !chat.sending && <Hello onExample={setLine} />}
-
-      <ol className="chat__list" role="log">
-        {chat.messages?.map((message, place, all) => (
-          <li key={message.id} className={`chat__message chat__message--${message.author}`}>
-            {message.author === "me" ? (
-              <Mine message={message} />
-            ) : (
-              <AgentCard
-                message={message}
-                isSettledLater={isSettledLater(message, all.slice(place + 1))}
-                onChanged={chat.reload}
-              />
-            )}
-          </li>
-        ))}
-        {chat.sending && (
-          <li className="chat__message chat__message--me">
-            <p className="bubble">{chat.sending}</p>
-          </li>
+      <div className="chat__scroll">
+        {chat.hasFailed && (
+          <div className="stack" role="alert">
+            <p className="note note--problem">{words.offline}</p>
+            <button type="button" className="button button--quiet" onClick={() => void chat.reload()}>
+              {allWords.guest.tryAgain}
+            </button>
+          </div>
         )}
-      </ol>
-      {chat.sending && (
-        <p className="note" role="status">
-          {words.thinking}
-        </p>
-      )}
-      {chat.isKept && !chat.sending && (
-        <p className="note" role="status">
-          {words.kept}
-        </p>
-      )}
-      <div ref={end} className="chat__end" />
-      <Composer line={line} onLine={setLine} isBusy={chat.sending !== null} onSay={chat.say} />
+        {count === 0 && !chat.sending && <Hello onExample={setLine} />}
+
+        <ol className="chat__list" role="log">
+          {chat.messages?.map((message, place, all) => (
+            <li key={message.id} className={`chat__message chat__message--${message.author}`}>
+              {message.author === "me" ? (
+                <Mine message={message} />
+              ) : (
+                <AgentCard
+                  message={message}
+                  isSettledLater={isSettledLater(message, all.slice(place + 1))}
+                  onChanged={chat.reload}
+                />
+              )}
+            </li>
+          ))}
+          {chat.sending && (
+            <li className="chat__message chat__message--me">
+              <p className="bubble">{chat.sending}</p>
+            </li>
+          )}
+        </ol>
+        {chat.sending && (
+          <p className="note chat__status" role="status">
+            {words.thinking}
+          </p>
+        )}
+        {chat.isKept && !chat.sending && (
+          <p className="note chat__status" role="status">
+            {words.kept}
+          </p>
+        )}
+        <div ref={end} className="chat__end" />
+      </div>
+      <Composer
+        line={line}
+        onLine={setLine}
+        isBusy={chat.sending !== null}
+        onSay={chat.say}
+        inputRef={input}
+      />
       <p className="note chat__privacy">{words.privacy}</p>
-    </main>
+    </section>
   );
 }
 
 function Hello({ onExample }: { onExample: (line: string) => void }) {
   const words = useWords().chat;
   return (
-    <section className="stack">
+    <section className="chat__hello">
       <p className="title">{words.hello}</p>
       <p className="note">{words.helloBody}</p>
-      {words.examples.map((example) => (
-        <button
-          key={example}
-          type="button"
-          className="button button--quiet"
-          onClick={() => onExample(example)}
-        >
-          {example}
-        </button>
-      ))}
+      <div className="chat__examples">
+        {words.examples.map((example) => (
+          <button key={example} type="button" className="chip" onClick={() => onExample(example)}>
+            {example}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
