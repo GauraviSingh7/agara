@@ -57,6 +57,12 @@ def test_thoughts_round_trip(with_pool):
         # A slow job from before the correction changes nothing.
         assert await store.update(OM, thought.id, {"words": "old"}, 1) is None
 
+        # Only the owner's own, and only the answer.
+        await store.delete(RIYA, reply.id)
+        assert await store.get(OM, reply.id)
+        await store.delete(OM, reply.id)
+        assert await store.list(OM, reply_to=thought.id) == [] and await store.get(OM, thought.id)
+
     with_pool(work)
 
 
@@ -100,5 +106,20 @@ def test_guest_links_are_for_the_server_only(with_pool):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             async with as_user(pool, OM) as db:
                 await db.execute("select * from guest_links")
+
+    with_pool(work)
+
+
+def test_a_link_takes_only_so_many_answers_also_at_once(with_pool):
+    thought = line()
+
+    async def work(pool):
+        await PostgresThoughts(pool).add(thought)
+        links = PostgresGuestLinks(pool)
+        link = GuestLink("hash", OM, thought.id, now() + timedelta(days=1))
+        await links.add(link)
+        taken = await asyncio.gather(*(links.take_reply(link.id, 2) for _ in range(5)))
+        assert sorted(taken) == [False, False, False, True, True]
+        assert (await links.find("hash")).replies_taken == 2
 
     with_pool(work)

@@ -20,11 +20,14 @@ from .settings import VoiceSettings
 
 if TYPE_CHECKING:
     from app.agent.understand import Reader
+    from app.calendar.events import CalendarEvent
     from app.features.chat.queries import ChatStore
     from app.features.guest.attempts import WrongGuesses
     from app.features.guest.queries import GuestLinkStore
+    from app.features.moments.allowed import AllowedStore
     from app.features.moments.models import Moment, Window
     from app.features.moments.queries import MomentStore
+    from app.features.reminders.store import ReminderStore
     from app.features.thoughts.models import Thought
     from app.features.thoughts.queries import ThoughtStore
 
@@ -76,7 +79,7 @@ class Directory(Protocol):
 
 
 class Calendars(Protocol):
-    """Both people's calendars. Nothing here says what somebody is busy with."""
+    """Both people's calendars. Nobody learns what the other person is busy with."""
 
     async def free(self, user_id: UUID, windows: "list[Window]") -> "list[Window]":
         """The parts of these windows when the user is free. All of them, for someone who has not
@@ -84,6 +87,19 @@ class Calendars(Protocol):
 
     async def book(self, moment: "Moment") -> str | None:
         """Add an agreed moment to the calendars. Returns its Meet link, if it has one."""
+
+    async def cancel(self, moment: "Moment") -> None:
+        """Take a booked moment out of the calendars again. `moment` is as it was when booked."""
+
+    async def dropped(self, moment: "Moment") -> dict[UUID, str]:
+        """Who took a booked moment out of their own calendar themselves, and a mark of when."""
+
+    async def put_back(self, user_id: UUID, moment: "Moment") -> None:
+        """Undo that, for someone who wants to keep it."""
+
+    async def events(self, user_id: UUID, span: "Window") -> "list[CalendarEvent] | None":
+        """What is in this person's own calendar, and only ever shown to them. None if they have
+        not connected one."""
 
 
 class NoCalendars:
@@ -93,6 +109,18 @@ class NoCalendars:
         return windows
 
     async def book(self, moment):
+        return None
+
+    async def cancel(self, moment):
+        return None
+
+    async def dropped(self, moment):
+        return {}
+
+    async def put_back(self, user_id, moment):
+        return None
+
+    async def events(self, user_id, span):
         return None
 
 
@@ -111,7 +139,10 @@ class VoiceContext:
     guest_links: "GuestLinkStore"
     wrong_guesses: "WrongGuesses"
     moments: "MomentStore"
+    # Whose requests a person's agent may agree to by itself.
+    allowed: "AllowedStore"
     chat: "ChatStore"
+    reminders: "ReminderStore"
     directory: Directory
     calendars: Calendars = field(default_factory=NoCalendars)
     # Called once a guest's reply has its written words, for example to read a time from it.

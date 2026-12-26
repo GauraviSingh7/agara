@@ -75,6 +75,7 @@ test("she answers by voice without an account", async () => {
   const replies = serve(() => json(thought()));
   show();
   fireEvent.click(await screen.findByRole("button", { name: "बोलकर जवाब दें" }));
+  fireEvent.click(screen.getByRole("button", { name: "हाँ, ठीक है" }));
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "बोलना शुरू करें" })));
   fireEvent.click(screen.getByRole("button", { name: "बोलना ख़त्म करें" }));
   expect(replies).toHaveLength(0);
@@ -82,6 +83,7 @@ test("she answers by voice without an account", async () => {
   expect(await screen.findByText("Om तक पहुँच गया")).toBeTruthy();
   expect(replies[0]?.get("kind")).toBe("voice");
   expect(replies[0]?.get("file")).toBeInstanceOf(Blob);
+  expect(replies[0]?.get("agrees")).toBe("true");
 });
 
 test("a written answer goes too, and a refusal keeps what she wrote", async () => {
@@ -92,6 +94,7 @@ test("a written answer goes too, and a refusal keeps what she wrote", async () =
   );
   show();
   fireEvent.click(await screen.findByRole("button", { name: "लिखकर जवाब दें" }));
+  fireEvent.click(screen.getByRole("button", { name: "हाँ, ठीक है" }));
   const box = screen.getByRole<HTMLTextAreaElement>("textbox");
   fireEvent.change(box, { target: { value: "ठीक है बेटा" } });
   fireEvent.click(screen.getByRole("button", { name: "भेजें" }));
@@ -115,6 +118,7 @@ test("an answer given offline is sent when the connection returns", async () => 
   );
   show("offline-link");
   fireEvent.click(await screen.findByRole("button", { name: "लिखकर जवाब दें" }));
+  fireEvent.click(screen.getByRole("button", { name: "हाँ, ठीक है" }));
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "ठीक है" } });
   fireEvent.click(screen.getByRole("button", { name: "भेजें" }));
   expect(await screen.findByText("आपके फ़ोन में सुरक्षित है")).toBeTruthy();
@@ -128,7 +132,7 @@ test("a dead link explains itself, and no signal offers another try", async () =
   serve(() => json({ detail: "gone" }, 410));
   const { unmount } = show();
   expect(await screen.findByText("This letter can't be opened")).toBeTruthy();
-  expect(screen.queryByRole("button")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   unmount();
 
   let answer = () => Promise.reject<Response>(new TypeError("offline"));
@@ -138,6 +142,122 @@ test("a dead link explains itself, and no signal offers another try", async () =
   answer = async () => json(thought());
   fireEvent.click(again);
   await waitFor(() => expect(screen.getByText("Om की आवाज़ सुनिए")).toBeTruthy());
+});
+
+/** Serves a letter, and notes every call that is not for opening it. */
+function serveAll(letter: () => Response, others: (method: string) => Response | Promise<Response>) {
+  const calls: string[] = [];
+  vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
+    if (!path.endsWith("/reply")) return letter();
+    calls.push(`${init?.method} ${path}`);
+    return others(init?.method ?? "GET");
+  });
+  return calls;
+}
+
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const done = () => new Response(null, { status: 204 });
+
+test("nothing opens before she says yes, and a no goes back", async () => {
+  serve(() => json(thought()));
+  show();
+  for (const way of ["बोलकर जवाब दें", "लिखकर जवाब दें"]) {
+    fireEvent.click(await screen.findByRole("button", { name: way }));
+    expect(screen.getByText("जवाब देने से पहले")).toBeTruthy();
+    expect(screen.getByText(/Sarvam AI/)).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "बोलना शुरू करें" })).toBeNull();
+    press("नहीं, वापस जाएँ");
+  }
+  // One yes is enough for this visit.
+  press("लिखकर जवाब दें");
+  press("हाँ, ठीक है");
+  press("वापस जाएँ");
+  press("लिखकर जवाब दें");
+  expect(screen.getByRole("textbox")).toBeTruthy();
+});
+
+test("the next visit asks again", async () => {
+  serve(() => json(thought()));
+  const { unmount } = show();
+  fireEvent.click(await screen.findByRole("button", { name: "लिखकर जवाब दें" }));
+  press("हाँ, ठीक है");
+  unmount();
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "लिखकर जवाब दें" }));
+  expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+test("she can delete her answer, after being asked once", async () => {
+  const calls = serveAll(() => json(thought({ replied: true })), done);
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "मेरा जवाब हटाएँ" }));
+  press("नहीं, रहने दें");
+  expect(calls).toEqual([]);
+  press("मेरा जवाब हटाएँ");
+  press("हाँ, हटाएँ");
+  expect(await screen.findByText("आपका जवाब हट गया")).toBeTruthy();
+  expect(calls).toEqual(["DELETE /v1/guest/abc/reply"]);
+  press("एक और जवाब भेजें");
+  expect(screen.getByRole("button", { name: "बोलकर जवाब दें" })).toBeTruthy();
+});
+
+test("a delete that did not arrive never looks done", async () => {
+  let answer = () => Promise.reject<Response>(new TypeError("offline"));
+  serveAll(
+    () => json(thought({ replied: true })),
+    () => answer(),
+  );
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "मेरा जवाब हटाएँ" }));
+  press("हाँ, हटाएँ");
+  expect((await screen.findByRole("alert")).textContent).toContain("जवाब अभी नहीं हटा");
+  answer = async () => done();
+  press("हाँ, हटाएँ");
+  expect(await screen.findByText("आपका जवाब हट गया")).toBeTruthy();
+});
+
+test("an answer still waiting on her phone is not sent after she deletes it", async () => {
+  let isOnline = false;
+  const calls = serveAll(
+    () => json(thought()),
+    (method) => {
+      if (!isOnline) throw new TypeError("offline");
+      return method === "DELETE" ? done() : json({}, 201);
+    },
+  );
+  show("waiting-link");
+  fireEvent.click(await screen.findByRole("button", { name: "लिखकर जवाब दें" }));
+  press("हाँ, ठीक है");
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "ठीक है" } });
+  press("भेजें");
+  await screen.findByText("आपके फ़ोन में सुरक्षित है");
+  press("मेरा जवाब हटाएँ");
+  press("हाँ, हटाएँ");
+  await screen.findByRole("alert");
+
+  calls.length = 0;
+  isOnline = true;
+  window.dispatchEvent(new Event("online"));
+  press("हाँ, हटाएँ");
+  expect(await screen.findByText("आपका जवाब हट गया")).toBeTruthy();
+  expect(calls).toEqual(["DELETE /v1/guest/waiting-link/reply"]);
+});
+
+test("she can still take her answer back once the letter is closed", async () => {
+  const calls = serveAll(() => json({ detail: "gone" }, 410), done);
+  const { unmount } = show();
+  fireEvent.click(await screen.findByRole("button", { name: "Delete my answer" }));
+  press("Yes, delete it");
+  expect(await screen.findByText("Your answer is deleted")).toBeTruthy();
+  expect(calls).toHaveLength(1);
+  unmount();
+
+  // There was never such a letter, so there is nothing to delete.
+  serve(() => json({ detail: "no" }, 404));
+  show();
+  await screen.findByText("This letter can't be opened");
+  expect(screen.queryByRole("button")).toBeNull();
 });
 
 const TIMES = ["2026-12-27T13:30:00Z", "2026-12-28T04:30:00Z"];

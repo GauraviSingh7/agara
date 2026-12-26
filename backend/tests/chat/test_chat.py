@@ -184,7 +184,7 @@ def test_someone_with_no_app_and_no_whatsapp_is_called(om, plan):
 
 def test_call_now_offers_no_times(om, plan):
     card = plan(om, "Call Dadi now", "Dadi", intent="start_now")["card"]
-    assert card == {"kind": "call", "nickname": "Dadi", "phone": None, "best_time": None}
+    assert (card["kind"], card["nickname"], card["best_time"]) == ("call", "Dadi", None)
 
 
 def test_only_the_askers_free_times_are_offered(om, plan, context):
@@ -319,3 +319,31 @@ def test_the_memory_chat_keeps_the_newest():
 
     words = asyncio.run(go())
     assert len(words) == 40 and words[-1] == "44"
+
+
+def test_a_thought_can_be_deleted_from_the_chat_of_both(om, riya, plan, yes):
+    message = plan(om, "Tell Riya I'm home", intent="send_thought", words_to_send="I'm home")
+    thought_id = yes(om, message, "I'm home").json()["card"]["thought_id"]
+    # Riya can read it, but it is not theirs to delete.
+    assert cards(riya)[-1]["thought_id"] is None
+    assert riya.delete(f"/v1/thoughts/{thought_id}").status_code == 404
+    assert om.delete(f"/v1/thoughts/{thought_id}").status_code == 204
+    assert cards(om) == cards(riya) == []
+
+
+def test_a_letter_with_a_call_on_its_page_is_kept_until_the_call_is_off(om, plan, yes, context):
+    card = yes(om, plan(om, "Dadi se baat", "Dadi"), "Hi").json()["card"]
+    url = f"/v1/thoughts/{card['thought_id']}"
+    refused = om.delete(url)
+    assert refused.status_code == 422 and "Cancel the call" in refused.json()["detail"]
+    [key] = context.moments.rows
+    asyncio.run(context.moments.withdraw(key))
+    assert om.delete(url).status_code == 204
+    assert cards(om)[-1]["thought_id"] is None
+
+
+def test_the_note_of_a_call_with_someone_on_the_app_can_go_and_the_call_stays(om, riya, plan, yes):
+    card = yes(om, plan(om), "Hi").json()["card"]
+    assert om.delete(f"/v1/thoughts/{card['thought_id']}").status_code == 204
+    [asked] = cards(riya)
+    assert asked["thought"] is None and asked["options"] == card["options"]

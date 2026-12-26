@@ -20,19 +20,22 @@ Not everyone needs the app:
 
 ## What works today
 
-It runs on a computer with two demo accounts. It has not been tried on a real phone. Google login is built, and still needs a Supabase project to try it for real.
+It runs on a computer with two demo accounts. It has not been tried on a real phone. Google login works with a real Supabase project.
 
 | Part | State |
 |---|---|
 | Chat that understands a typed or spoken request, in English and Hindi | Works |
 | Voice notes, written down, translated and read aloud in 11 languages | Works |
-| Web page for someone with no app: listen, answer, pick a time, call back | Works |
+| Web page for someone with no app: listen, answer, pick a time, call back. It asks before recording, and they can delete their answer | Works, in English and Hindi |
 | Data kept in Postgres | Works locally, not tried on Supabase |
-| Google Calendar, Meet links made for you, and who to call next | In progress. For now, one of you pastes the Meet link |
-| Google login, and setting up your own agent: its name, your language and quiet hours | Built, not tried with a real Supabase project |
+| Moving or cancelling a call by saying so, such as "I'm busy then" | Works |
+| Reminders: ask your agent in the chat, and it reminds you there | Works. No phone notifications yet |
+| Google Calendar: ask what you have planned, only offer times you are free, and make Meet links | Works between two real accounts. An agreed call goes into both calendars |
+| Who to call next | In progress |
+| Google login, and setting up your own agent: its name, your language and quiet hours | Works |
 | The home screen and a public address | Not started |
 | Adding your own people, and linking two accounts | Not started |
-| Their agent answering for them, once they allow it | Not started |
+| Both agents looking in both calendars until a time suits, and agreeing alone once you allow it | Works between the demo accounts, not tried with two real calendars |
 | The board: what you're watching, reading and making | Later |
 
 ## Run it
@@ -50,7 +53,8 @@ Open <http://localhost:8000> in two tabs. Choose Om in one and Riya in the other
 
 - **Without a key** it still runs. Voices play, but nothing is understood or translated, so you tap a name instead.
 - **Without a database** everything is forgotten when the server stops. [Keep it in Postgres](docs/voice-guest.md#keep-thoughts-after-a-restart) with Docker.
-- **Sarvam costs money.** All calls stop at ₹50 a day. Change `SARVAM_DAILY_RUPEES` in `.env`.
+- **Sarvam costs money.** All calls stop at ₹50 a day, and at ₹15 for one person. Change `SARVAM_DAILY_RUPEES` and `SARVAM_DAILY_RUPEES_EACH` in `.env`.
+- **For a chat that is already under way**, set `DEMO_DATA=true`.
 
 **Never put this demo on a public address.** Anyone could open it as Om or Riya. It only runs with `APP_ENV=development` and an empty `SUPABASE_URL`.
 
@@ -63,6 +67,15 @@ Open <http://localhost:8000> in two tabs. Choose Om in one and Riya in the other
 5. Fill in `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_KEY` and `DATABASE_URL` in `.env`, then run `uv run python -m app.db.migrate` in `backend`.
 
 A new account has nobody in it yet, because adding people is not built.
+
+### Connect Google Calendar
+
+1. In the same Google Cloud project, turn on the **Google Calendar API**.
+2. In the OAuth client from above, add a second redirect address: `http://localhost:8000/v1/calendar/callback`. For a public address, add that one too, with your own `PUBLIC_URL` in front.
+3. Put the client's ID and secret in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and restart.
+4. Open Settings in the app and press **Connect Google Calendar**. Tick both calendar boxes on Google's page.
+
+Use the built app on port 8000 for this, not the Vite page. While the consent screen is in testing, Google ends the connection after 7 days, and you connect again.
 
 ## Test it
 
@@ -94,12 +107,14 @@ backend/
     main.py           the whole app
     core/             settings, and who is signed in
     agent/            turns a sentence into a request, and works out times
+    calendar/         connecting Google Calendar, reading it and booking calls
     voice/            speech, translation, files, the spending limit, and
                       install_voice(), which adds every route to an app
     features/
       auth/           your account and how your agent behaves
       chat/           the chat, and what appears in it
       moments/        one request to talk, shared by both people
+      reminders/      what people asked to be reminded of
       thoughts/       voice notes, photos and written lines
       guest/          links that open without an account
     mcp/              lets other AI apps send a thought

@@ -9,8 +9,8 @@ from app.core.auth import DEMO_USER_ID
 from app.core.rhythm import PersonRhythm, Rhythm
 from app.features.calls import queries, service
 from app.features.calls.models import CallChannel
-from app.features.nudges import queries as nudge_queries
 from app.features.nudges.models import NudgeState
+from app.features.nudges.queries import store as nudge_store
 from app.features.nudges.service import create_nudge
 from app.main import app
 
@@ -20,10 +20,8 @@ TZ = ZoneInfo("Asia/Kolkata")
 @pytest.fixture(autouse=True)
 def _clean():
     queries.clear()
-    nudge_queries.clear()
     yield
     queries.clear()
-    nudge_queries.clear()
 
 
 def test_build_phone_link_strips_formatting():
@@ -62,11 +60,11 @@ def test_patch_call_records_talked_yes():
     assert r.json()["talked"] is True
 
 
-def test_starting_call_from_nudge_marks_it_acted():
+async def test_starting_call_from_nudge_marks_it_acted():
     now = datetime(2026, 12, 25, 10, 0, tzinfo=TZ)
     p_mom = uuid4()
     p = PersonRhythm(person_id=p_mom, name="Mom", rhythm=Rhythm.weekly)
-    n = create_nudge(DEMO_USER_ID, p, "weekly check-in", now)
+    n = await create_nudge(DEMO_USER_ID, p, "weekly check-in", now)
     client = TestClient(app)
     r = client.post("/v1/calls", json={
         "person_id": str(p_mom), "person_name": "Mom",
@@ -74,4 +72,4 @@ def test_starting_call_from_nudge_marks_it_acted():
         "nudge_id": str(n.id),
     })
     assert r.status_code == 200
-    assert nudge_queries.get(n.id).state == NudgeState.acted
+    assert (await nudge_store().get(n.id)).state == NudgeState.acted

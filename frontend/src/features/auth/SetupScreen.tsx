@@ -3,6 +3,7 @@ import "./auth.css";
 import { HttpError } from "../../voice/http";
 import type { Gender, Me, Setup } from "./api";
 import { Field } from "../../ui/Field";
+import { CalendarSection } from "../calendar/CalendarSection";
 import { DEMO_PEOPLE } from "./session";
 import { useAuthWords } from "./words";
 
@@ -175,6 +176,8 @@ export function SetupScreen({ me, onSave, onSignOut }: Props) {
             </Field>
           </div>
         </fieldset>
+
+        {!isFirstTime && <CalendarSection />}
 
         <div className="setup__actions">
           {isFirstTime && (

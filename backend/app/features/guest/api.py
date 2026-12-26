@@ -9,7 +9,7 @@ from app.features.thoughts import service as thoughts
 from app.features.thoughts.api import read_upload
 from app.features.thoughts.models import Kind
 from app.voice.context import Context, Owner
-from app.voice.errors import KindError, NotFound
+from app.voice.errors import KindError, NotFound, Refused
 
 from . import page, service, wording
 from .models import GuestMoment, GuestThought, LinkIn, ReplyOut, ShareOut, TimeIn
@@ -75,15 +75,26 @@ async def reply(
     token: str,
     kind: Annotated[Kind, Form()],
     client_id: Annotated[UUID, Form()],
+    agrees: Annotated[bool, Form(description="They said yes to keeping this answer")] = False,
     words: Annotated[str | None, Form()] = None,
     duration_ms: Annotated[int | None, Form()] = None,
     file: UploadFile | None = None,
 ) -> ReplyOut:
-    new = service.NewReply(kind, client_id, words, await read_upload(file, kind), duration_ms)
+    if not agrees:
+        # Before the recording is even read.
+        raise Refused(service.SAY_YES)
+    upload = await read_upload(file, kind)
+    new = service.NewReply(kind, client_id, agrees, words, upload, duration_ms)
     thought, is_new = await service.reply(ctx, token, new)
     if is_new:
         jobs.add_task(thoughts.write_words, ctx, thought.owner_id, thought.id)
     return ReplyOut()
+
+
+@guest_router.delete("/{token}/reply", status_code=204)
+async def delete_replies(ctx: Context, token: str) -> None:
+    """Take back everything you answered here: the recordings, the words and the translations."""
+    await service.delete_replies(ctx, token)
 
 
 @page_router.get("/g/{token}", include_in_schema=False)

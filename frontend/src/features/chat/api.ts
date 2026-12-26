@@ -23,6 +23,12 @@ export interface PlanCard {
   voice_url: string | null;
   voice_ms: number | null;
   voice_words: string | null;
+  /** They named the time themselves, in an answer from their page. */
+  from_answer: boolean;
+  /** A second person they asked for in the same message, who is not part of this plan. */
+  left_out: string | null;
+  /** They asked for it every week, and this is only the next call. */
+  is_only_once: boolean;
 }
 
 export interface CallCard {
@@ -30,6 +36,7 @@ export interface CallCard {
   nickname: string;
   phone: string | null;
   best_time: string | null;
+  left_out: string | null;
 }
 
 /** A request to talk, as this person sees it. */
@@ -41,12 +48,47 @@ export interface MomentCard {
   has_app: boolean;
   minutes: number;
   way: "meet" | "phone";
-  state: "asking" | "agreed" | "none_suited" | "over";
+  /** out_of_times: nothing left suits both, and the asker can let the agents look further. */
+  state: "asking" | "agreed" | "none_suited" | "out_of_times" | "cancelled" | "over";
+  /** The agreed time that was given up, when the call was moved or cancelled. */
+  moved_from: string | null;
+  /** Goes up each time the agents offer new times. */
+  round: number;
+  /** Other times were turned down before these. */
+  is_again: boolean;
+  /** Your agent may agree with this person by itself. Never true for the asker. */
+  agent_may_agree: boolean;
   options: string[];
   chosen_start: string | null;
   join_url: string | null;
   thought: ThoughtView | null;
   thought_id: string | null;
+}
+
+/** Other times for a call. The agreed time stands until they say yes. */
+export interface MoveCard {
+  kind: "move";
+  nickname: string;
+  /** The agreed time. Null while they are still being asked. */
+  start: string | null;
+  /** Empty when nothing else suits both. */
+  options: string[];
+  from_answer: boolean;
+}
+
+export interface CancelCard {
+  kind: "cancel";
+  nickname: string;
+  has_app: boolean;
+  start: string | null;
+}
+
+/** They deleted an agreed call in Google Calendar. */
+export interface DroppedCard {
+  kind: "dropped";
+  nickname: string;
+  has_app: boolean;
+  start: string;
 }
 
 export interface ThoughtCard {
@@ -55,8 +97,43 @@ export interface ThoughtCard {
   is_mine: boolean;
   has_app: boolean;
   thought: ThoughtView;
+  /** Null when it is someone else's, so there is nothing for this person to delete. */
   thought_id: string | null;
 }
+
+export interface ReminderLine {
+  reminder_id: string;
+  what: string;
+  /** Null when they said no time. */
+  at: string | null;
+  state: "pending" | "fired" | "done" | "cancelled";
+}
+
+export interface ReminderCard extends ReminderLine {
+  kind: "reminder";
+  /** It is time. Otherwise it was only just kept. */
+  is_due: boolean;
+  /** They asked for it again and again. */
+  is_only_once: boolean;
+}
+
+export interface CalendarCard {
+  kind: "calendar";
+  state: "found" | "not_connected" | "unavailable";
+  start: string;
+  end: string;
+  events: { title: string; start: string; end: string; all_day: boolean }[];
+}
+
+export type HelpWhy =
+  | "not_understood"
+  | "nobody_yet"
+  | "time_passed"
+  | "not_heard"
+  | "no_answer"
+  | "daily_limit"
+  | "no_call"
+  | "left_alone";
 
 export type Card =
   | WhoCard
@@ -64,8 +141,14 @@ export type Card =
   | { kind: "no_times"; nickname: string }
   | CallCard
   | MomentCard
+  | MoveCard
+  | CancelCard
+  | DroppedCard
   | ThoughtCard
-  | { kind: "help"; why: "not_understood" | "nobody_yet" };
+  | ReminderCard
+  | { kind: "reminders"; reminders: ReminderLine[] }
+  | CalendarCard
+  | { kind: "help"; why: HelpWhy };
 
 export interface Message {
   id: string;
@@ -99,8 +182,23 @@ export const choosePerson = (id: string, personId: string) =>
 export const sayYes = (id: string, words: string | null) =>
   send<Message>(`${CHAT_PATH}/${id}/yes`, "POST", { words });
 
-export const answerMoment = (momentId: string, start: string | null) =>
-  send<void>(`/v1/moments/${momentId}/answer`, "POST", { start });
+export const settleDropped = (id: string, choice: "move" | "cancel" | "keep") =>
+  send<Message>(`${CHAT_PATH}/${id}/dropped`, "POST", { choice });
+
+/** With null, none of the times suit, and the two agents look for others. */
+export const answerMoment = (momentId: string, start: string | null, round: number) =>
+  send<void>(`/v1/moments/${momentId}/answer`, "POST", { start, round });
+
+export const declineMoment = (momentId: string) =>
+  request<void>(`/v1/moments/${momentId}/decline`, { method: "POST" });
+
+/** Lets the agents look past the days you first gave. */
+export const lookLater = (momentId: string) =>
+  request<void>(`/v1/moments/${momentId}/later`, { method: "POST" });
+
+/** Lets your agent agree with this person by itself, or takes that back. */
+export const letAgentAgree = (momentId: string, isAllowed: boolean) =>
+  request<void>(`/v1/moments/${momentId}/allow`, { method: isAllowed ? "PUT" : "DELETE" });
 
 export const addMeetLink = (momentId: string, url: string) =>
   send<void>(`/v1/moments/${momentId}/meet-link`, "PUT", { url });

@@ -26,7 +26,7 @@ cp .env.example .env          # add SARVAM_API_KEY; keep APP_ENV=development
 cd frontend && npm install && npm run build
 cd ../backend && uv sync
 uv run python -m app.voice.check_sarvam                      # one real call to each voice model
-uv run python -m app.agent.check_phrases                     # 56 sentences, about a minute and 1 rupee
+uv run python -m app.agent.check_phrases                     # about 150 sentences, 6 minutes and a few rupees. Add everyday or follow_up to run only those
 uv run uvicorn app.voice.dev:app
 ```
 
@@ -45,7 +45,7 @@ cd backend && uv run python -m app.db.migrate                # again whenever a 
 
 `docker compose down` stops it and keeps the data. Adding `-v` deletes the data. Voice files stay in `backend/.local/files`.
 
-`DEMO_DATA=true` starts the demo with a few thoughts. With a Sarvam key, that makes paid calls once with a database, and at every start without one.
+`DEMO_DATA=true` starts the app with a chat that is under way between Om, Riya and Dadi. It is free, and added once a day. Only `app.voice.dev`, the voice half on its own, still makes paid calls with it.
 
 While editing the frontend, also run `npm run dev` and open <http://localhost:5173/record.html>. Phones only allow the microphone on `https`, so test on the deployed link.
 
@@ -90,7 +90,13 @@ install_voice(app, context, current_user=current_user)   # current_user returns 
 
 Phone numbers need their country code (`+91…`). One without it is ignored, not guessed.
 
-`moments` (`0005_moments.sql`, `features/moments`) is the shared request to talk, with the spec's names and states. The other person already gets the times as buttons. Their agent can answer first:
+`moments` (`0005_moments.sql`, `features/moments`) is the shared request to talk, with the spec's names and states. The other person gets the times as buttons. Their agent looks first (`features/moments/agents.py`):
+
+- **Before they see it:** times they are busy at are dropped. If none is left, both agents look for others.
+- **"None of these":** both calendars are read again and new times are offered, never one that was turned down. This goes on until a time is agreed or the asker's days run out. The asker can then tap "Try later days".
+- **Agreeing alone:** only for someone whose person tapped "Let my agent agree" (`agent_allowed`, `0007_agents_agree.sql`), and never while a calendar can't be read.
+
+Someone with no app has no agent, so "none of these" still ends it there. Another agent can be added the same way:
 
 ```python
 async def their_agent(moment: Moment) -> None:       # called once for each new request
@@ -98,7 +104,22 @@ async def their_agent(moment: Moment) -> None:       # called once for each new 
     await moments.answer(context, moment, start)     # agrees, books the call and tells both people
 ```
 
-`moment.windows` holds all the time the asker said would do, for suggesting another time. Suggesting one (state `suggesting`), withdrawing and the standing yes are not built. Two answers at once can never make two calls.
+`moment.windows` holds all the time the asker said would do. State `suggesting` means no time is left in it that suits both. Either person can move or cancel a call by telling their agent; the calendar event goes too (`Calendars.cancel`).
+
+### What the chat remembers
+
+`features/chat/recall.py` gathers the last few messages, the calls that are still ahead, and who was talked about last. With it:
+
+- **"I'm busy then, find another time"** moves the call that was just agreed. The agent shows new times that suit both, and the agreed one stands until the yes (`agent/follow_up.py`).
+- **"Cancel it"** and **"when is it?"** work the same way. A name they say always wins over the last one talked about.
+- **"her", "usse"** mean the person talked about last.
+- **"yes" and "no"**, typed on their own, answer what the agent just proposed. That is plain code (`agent/replies.py`).
+
+The AI has to quote the words it took a day or a person from. If they are not in the message, code drops them. Two answers at once can never make two calls.
+
+### A time in a guest's answer
+
+Dadi says "Sunday evening" in her answer, typed or spoken, and the sender's agent offers times then when the sender is free (`agent/hear_time.py`, `features/chat/heard.py`). After a yes they are on the page she already has, also if she had turned down every time. If a call is agreed, it only comes up when that time no longer suits her. The page doesn't tell her that there are new times, so the sender sends the link again.
 
 ### Gauravi: calendars, Meet and who to call
 
@@ -110,6 +131,8 @@ async def book(self, moment) -> str | None               # adds the event, and r
 ```
 
 - `free` is asked when times are offered, and again for both people when one is picked. Return the windows unchanged for someone with no calendar. Calls agreed in the app count as busy already.
+- **Both calendars get the call.** Google hides an invitation from someone unknown until they answer its email, and neither accepting it nor importing it over the API changes that. So the other person gets an event of their own with the same Meet link, unless the invitation did show up.
+- **A call deleted in Google Calendar** is noticed within about two minutes (`scheduler/deleted_calls.py`). Only the person who deleted it is asked: find another time, cancel, or keep it and put it back. Google marks their own deleted event `cancelled`, and a deleted invitation `declined`. A call that is dragged to another time in Google is not noticed.
 - `book` runs once for each agreed moment. If it fails, the time stands and the card asks for a pasted Meet link.
 - **To put something in someone's chat**, such as a suggestion to call: `tell(context, user_id, card, about, event)` in `features/chat/inbox.py`. `CallCard(person_id=..., best_time=...)` shows a Call button.
 - **Pull request 3 and this branch both have `features/chat/api.py` and `app/agent/`.** Keep this branch's, and drop `agent/loop.py`, `agent/prompts` and `TalkScreen.tsx`.
@@ -120,6 +143,15 @@ async def book(self, moment) -> str | None               # adds the event, and r
 server = build_connect_server(context, approvals, ToolTokens(signing_key))
 app.mount("/mcp/connect", connect_app(server, public_url))   # and run server.session_manager.run() in lifespan
 ```
+
+## A guest's yes, and taking it back
+
+- **Before the microphone or the text box opens**, the page says who gets the answer, that Sarvam writes it down, and that it is kept until they delete it. They are asked on each visit, as a link that is passed on may be opened by someone else.
+- **The server refuses an answer without `agrees=true`**, and keeps when they agreed (`thoughts.agreed_at`). Tapping a time needs no yes, as nothing is recorded.
+- **"Delete my answer"** (`DELETE /v1/guest/{token}/reply`) removes everything answered through that letter: recordings, words, translations and read-aloud audio. It also works once the link has expired or was cancelled. A time they chose stays.
+- **The sender can delete a thought too** (`DELETE /v1/thoughts/{id}`), with the answers to it and its links. A letter that holds a coming call for someone with no app stays until the call is off.
+- **Deleting a whole person or account** is not built. It can use `thoughts.service.delete(ctx, thought)`, which takes the files along. `Files.delete_folder` only accepts the folder of one thought.
+- **Not done yet:** these words exist in English and Hindi only, so a guest with another language reads them in English. A native speaker should write the others, and a lawyer should read them all.
 
 ## Privacy of phone numbers
 
@@ -135,7 +167,7 @@ app.mount("/mcp/connect", connect_app(server, public_url))   # and run server.se
 | Listening to a voice note | ₹0.49 a minute | up to 25 paise |
 | Translating and reading aloud | ₹2 each per 1,000 letters | about ₹1.60 for a 30-second note |
 
-[Prices](https://docs.sarvam.ai/api/pricing) are before GST, from 25 December 2026. `SARVAM_DAILY_RUPEES` stops all calls for the day once it is reached. The count is ours, made before each call, so Sarvam's own bill can differ slightly.
+[Prices](https://docs.sarvam.ai/api/pricing) are before GST, from 25 December 2026. `SARVAM_DAILY_RUPEES` stops all calls for the day once it is reached, and `SARVAM_DAILY_RUPEES_EACH` those of one person. A guest's answer counts for whoever sent the link. The count is ours, made before each call, so Sarvam's own bill can differ slightly.
 
 ## Where this differs from the documents
 
@@ -154,5 +186,4 @@ app.mount("/mcp/connect", connect_app(server, public_url))   # and run server.se
 
 - Bulbul audio is kept with the thought, and not removed after 7 days.
 - The interface is in English and Hindi. Thoughts can be carried into all 11 languages.
-- The agent does not read a time from what Dadi says or writes. She taps one, or Om reads her answer in the chat.
 - A voice note goes to the other person exactly as it was spoken to the agent. "Tell him I got the job" stays "tell him".

@@ -6,6 +6,7 @@ sent until the person taps yes.
 
 import json
 import re
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from typing import Any, Literal, Protocol, get_args
 from uuid import UUID
@@ -14,22 +15,33 @@ from pydantic import BaseModel, ConfigDict
 
 from app.voice.context import Person
 
+from .plain_words import (
+    LIKING,
+    MAX_DAYS_AHEAD,
+    NEAR_DAYS,
+    TODAY_OR_SOON,
+    days_in,
+    days_ruled_out,
+    hour_said,
+    hour_said_after,
+    hours_between,
+    is_again_and_again,
+    second_person,
+    split_words,
+    week_of_month,
+    without_words,
+)
 from .relatives import are_different
 from .times import Day, Part, When
 
-Intent = Literal["find_moment", "send_thought", "start_now", "something_else"]
+# What the form below can hold. `errands.py` reads the others.
+TalkIntent = Literal["find_moment", "send_thought", "start_now", "something_else"]
+Intent = Literal[TalkIntent, "remind", "see_reminders", "see_calendar"]
 By = Literal["phone", "video"]
 
-# The AI mixes up "kal" and "parso" now and then, so these words are settled in code.
-NEAR_DAYS: dict[Day, set[str]] = {
-    "today": {"today", "tonight", "aaj", "आज"},
-    "tomorrow": {"tomorrow", "kal", "कल"},
-    "day_after_tomorrow": {"parso", "parson", "परसों"},
-}
 # What the AI answers for someone who is not in the list. An empty value made it pick a person.
 NOBODY = "nobody"
 SHORTEST, LONGEST = 5, 240
-MAX_DAYS_AHEAD = 60
 
 
 class Reader(Protocol):
@@ -53,6 +65,16 @@ class Request(BaseModel):
     words_to_send: str | None = None
     # The first voice note of this request, which can go along with it.
     voice_id: UUID | None = None
+    # A second person they asked for in the same message, who is not part of this request.
+    left_out: str | None = None
+    # They asked for it every week or every day, and this is only the next time.
+    is_only_once: bool = False
+    # What to remind them of, in their words.
+    remind_of: str | None = None
+    # "In ten minutes", counted from when they said it.
+    in_minutes: int | None = None
+    # A reminder that is on their list already and has no time yet, which these words may give it.
+    reminder_id: UUID | None = None
 
 
 async def understand(
@@ -62,24 +84,74 @@ async def understand(
     now: datetime,
     earlier: Request | None = None,
     voice_id: UUID | None = None,
+    last_person: Person | None = None,
 ) -> Request:
     """Raises SpeechError when the AI cannot be reached.
 
     `earlier` is a request that is still open, which these words may answer or change.
-    `voice_id` is the voice note they were spoken in.
+    `voice_id` is the voice note they were spoken in. `last_person` is who the chat was about just
+    before, for words like "her" or "again".
     """
     message = said
     if earlier:
+        # An open request holds its own person.
+        last_person = None
+    elif last_person:
+        message = f"<talked_about_last>{last_person.nickname}</talked_about_last>\n"
+        message += f"<new_words>{said}</new_words>"
+    if earlier:
         so_far = json.dumps(as_form(earlier, people), ensure_ascii=False)
         message = f"<request_so_far>{so_far}</request_so_far>\n<new_words>{said}</new_words>"
-    filled = await reader.fill_in(_form(people), _instructions(people, now), message)
+    form, instructions = _form(people), _instructions(people, now)
+    if last_person:
+        form["properties"]["points_back"] = {"type": ["string", "null"]}
+        form["required"].append("points_back")
+        instructions += _POINTS_BACK
+    filled = await reader.fill_in(form, instructions, message)
     if earlier and filled.get("is_new_request") is False:
         changed = _checked(filled, f"{said} {earlier.words_to_send or ''}", people, now)
         # What was said for one person never goes to another, whatever the AI makes of it.
         if earlier.person_id in (None, changed.person_id):
             # The first note holds the request. "No, Sunday" is not something to send to anyone.
-            return changed.model_copy(update={"voice_id": earlier.voice_id})
-    return _checked(filled, said, people, now).model_copy(update={"voice_id": voice_id})
+            return changed.model_copy(
+                update={
+                    "voice_id": earlier.voice_id,
+                    "when": _still_meant(changed.when, earlier.when),
+                    "left_out": changed.left_out or earlier.left_out,
+                    "is_only_once": changed.is_only_once or earlier.is_only_once,
+                }
+            )
+    request = _checked(filled, said, people, now).model_copy(update={"voice_id": voice_id})
+    if request.when == When("today") and said.isascii() and not split_words(said) & TODAY_OR_SOON:
+        # The AI likes to add today to "I miss Dadi". "In the evening" can well be today.
+        request = request.model_copy(update={"when": When()})
+    word = only_their_words(text_of(filled.get("points_back")), said)
+    if last_person and word and word.casefold() not in _NOBODY_KNOWN and _names_nobody(request):
+        # They see who it is before anything is sent.
+        request = request.model_copy(update={"person_id": last_person.id, "name_said": None})
+    return request
+
+
+_POINTS_BACK = """
+talked_about_last is the person the last messages were about.
+points_back: the one word in new_words that stands for that person, copied exactly, such as "her", \
+"him", "them", "usse", "unse", "unko" or "उनसे", or "again" or "phir" when they name nobody. \
+name_said is then null. points_back is null if they name anyone, and if no word stands for that \
+person. "you" and "aap" are the assistant, and "someone" and "kisi" are nobody yet. It never \
+changes the intent: a greeting is something_else, and "I want to talk to someone" is find_moment.
+"Usse Tuesday ko baat karni hai": find_moment, name_said null, day tuesday, points_back "Usse"
+"Tell him I reached": send_thought, name_said null, words_to_send "I reached", points_back "him"
+"Good morning": something_else, points_back null
+"""
+_PRONOUNS = {"her", "him", "them", "usse", "unse", "use", "unko", "usko"}
+_PRONOUNS |= {"उससे", "उनसे", "उसे", "उन्हें", "उनको", "उसको"}
+
+
+_NOBODY_KNOWN = {"you", "aap", "tum", "आप", "तुम", "someone", "somebody", "kisi", "किसी"}
+
+
+def _names_nobody(request: Request) -> bool:
+    return request.name_said is None or request.name_said.casefold() in _PRONOUNS
 
 
 def _instructions(people: list[Person], now: datetime) -> str:
@@ -96,7 +168,9 @@ intent: the first of these that fits
 - find_moment: they want to talk, call, meet or catch up, or they miss someone. Also when they \
 ask when someone is free, even if they have some words to pass on too.
 - send_thought: they asked you to tell or send someone something, and nothing about talking.
-- something_else: none of these, such as a greeting or a question about the weather.
+- something_else: none of these, such as a greeting or a question about the weather. Also a \
+fact about someone, such as what they like or when their birthday is, and a question about what \
+someone said, when you last talked, or what to say to them.
 name_said: the name or word they used for the person they want to reach, exactly as they said \
 it. null if they named nobody, or only said "someone" or "kisi se".
 person: who name_said is in the list. The same name in another script or spelling counts, and \
@@ -137,6 +211,7 @@ Examples
 "मामा को बताना कि ट्रेन छूट गई": intent send_thought, name_said मामा, words_to_send "ट्रेन छूट गई"
 "Bua ko bolo sab theek hai, aur Sunday shaam ko baat karni hai": intent find_moment, name_said \
 Bua, day sunday, part evening, words_to_send "sab theek hai"
+"Mausi loves long calls": intent something_else, name_said Mausi
 request_so_far has day sunday, and the new words are "nahi, 7 ke baad": day sunday, after 19:00, \
 is_new_request false
 """
@@ -148,7 +223,7 @@ def _form(people: list[Person]) -> dict[str, Any]:
 
     text = {"type": ["string", "null"]}
     fields = {
-        "intent": one_of(Intent),
+        "intent": one_of(TalkIntent),
         # Before `person`, so that it hears the name first and matches it second.
         "name_said": text,
         "person": {"enum": [*dict.fromkeys(person.nickname for person in people), NOBODY]},
@@ -197,50 +272,90 @@ def as_form(request: Request, people: list[Person]) -> dict[str, Any]:
 
 def _checked(filled: dict[str, Any], said: str, people: list[Person], now: datetime) -> Request:
     """Keep only what can be true. A field that makes no sense is left empty, never repaired."""
-    name_said = _text(filled.get("name_said"))
+    name_said = text_of(filled.get("name_said"))
     named = [p for p in people if p.nickname.casefold() == str(filled.get("person")).casefold()]
     # Two people with one nickname means asking which. So does a person nobody named.
     is_sure = name_said and len(named) == 1 and not are_different(name_said, named[0].nickname)
-    intent = _choice(Intent, filled.get("intent"), "something_else")
+    intent = one_of_kind(TalkIntent, filled.get("intent"), "something_else")
+    if intent == "find_moment" and LIKING.search(said):
+        intent = "something_else"
+    words_to_send = only_their_words(text_of(filled.get("words_to_send")), said)
+    # "Tell her dinner is at 8" says nothing about when to talk.
+    asked = without_words(said, words_to_send)
+    when = When()
+    if intent == "find_moment":  # Only a time to talk has a day.
+        when = when_of(filled, asked, now.date())
+        if not (when.at or when.after or when.before):
+            after = hour_said_after(asked, when.part)
+            at = None if after else hour_said(asked, when.part)
+            when = replace(when, at=at, after=after, part="any" if at or after else when.part)
+        if not_days := days_ruled_out(asked):
+            day = "any" if when.day in not_days else when.day
+            when = replace(when, day=day, not_days=not_days)
+    second = second_person(asked, named[0] if is_sure else None, people)
+    if second and when != When() and len(days := days_in(second[1])) == 1:
+        # The AI takes the day that was meant for the second person.
+        when = replace(when, day=days[0])
     return Request(
         intent=intent,
         person_id=named[0].id if is_sure else None,
         name_said=name_said,
+        left_out=second[0] if second else None,
+        is_only_once=intent == "find_moment" and is_again_and_again(said),
         minutes=_minutes(filled.get("minutes")),
-        by=_choice(By, filled.get("by"), None),
-        # Only a time to talk has a day.
-        when=_when(filled, said, now.date()) if intent == "find_moment" else When(),
-        words_to_send=_only_their_words(_text(filled.get("words_to_send")), said),
+        by=one_of_kind(By, filled.get("by"), None),
+        when=when,
+        words_to_send=words_to_send,
     )
 
 
-def _when(filled: dict[str, Any], said: str, today: date) -> When:
+def when_of(filled: dict[str, Any], said: str, today: date) -> When:
     at, after, before = (_clock(filled.get(name)) for name in ("at", "after", "before"))
+    part = one_of_kind(Part, filled.get("part"), "any")
+    if not filled.get("date") and (hours := hours_between(said, part)):
+        at, (after, before) = None, hours
     if at in (after, before):
         # "Before 11" is a limit, and not also a time to start.
         at = None
+    day = _near_day_said(one_of_kind(Day, filled.get("day"), "any"), said)
+    on, until = _date(filled.get("date"), today), None
+    if week := week_of_month(said, today):
+        day, (on, until) = "any", week
     return When(
-        day=_near_day_said(_choice(Day, filled.get("day"), "any"), said),
-        on=_date(filled.get("date"), today),
+        day=day,
+        on=on,
+        until=until,
         # "7:15 in the evening" is a time already, so the evening adds nothing.
-        part="any" if at or after else _choice(Part, filled.get("part"), "any"),
+        part="any" if at or after else part,
         at=at,
         after=after,
         before=before,
     )
 
 
+def _still_meant(when: When, earlier: When) -> When:
+    """What code found in the first words, which the AI can't copy. "In the evening" leaves "the
+    first week of January" as it was, and "on Monday" does not."""
+    if (when.day, when.on) != (earlier.day, earlier.on):
+        return when
+    return replace(
+        when,
+        until=when.until or earlier.until,
+        not_days=tuple(dict.fromkeys([*earlier.not_days, *when.not_days])),
+    )
+
+
 def _near_day_said(day: Day, said: str) -> Day:
-    words = _split(said)
+    words = split_words(said)
     named = [near for near, spellings in NEAR_DAYS.items() if words & spellings]
     return named[0] if day in NEAR_DAYS and len(named) == 1 else day
 
 
-def _choice(kind: Any, value: Any, otherwise: Any) -> Any:
+def one_of_kind(kind: Any, value: Any, otherwise: Any) -> Any:
     return value if value in get_args(kind) else otherwise
 
 
-def _text(value: Any) -> str | None:
+def text_of(value: Any) -> str | None:
     return (value.strip() or None) if isinstance(value, str) else None
 
 
@@ -261,13 +376,8 @@ def _date(value: Any, today: date) -> date | None:
     return named if today <= named <= today + timedelta(days=MAX_DAYS_AHEAD) else None
 
 
-def _only_their_words(words: str | None, said: str) -> str | None:
+def only_their_words(words: str | None, said: str) -> str | None:
     """Nothing the AI added may ever be sent in someone's name."""
     if words is None:
         return None
-    return words if _split(words) <= _split(said) else None
-
-
-def _split(text: str) -> set[str]:
-    # Split at spaces and punctuation. "\w" would break Hindi words at their vowel signs.
-    return set(re.split(r"[\s.,!?;:'\"“”‘’()।…-]+", text.casefold())) - {""}
+    return words if split_words(words) <= split_words(said) else None

@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Card, Message, MomentCard, PlanCard } from "../src/features/chat/api";
 import { ChatScreen } from "../src/features/chat/ChatScreen";
 import { flush } from "../src/voice/outbox";
+import type { ThoughtView } from "../src/voice/thought";
 import { json } from "./media";
 
 const [SUNDAY, MONDAY] = ["2026-12-27T13:30:00Z", "2026-12-28T13:30:00Z"] as const;
@@ -18,6 +19,9 @@ const plan = (changes: Partial<PlanCard> = {}): PlanCard => ({
   voice_url: null,
   voice_ms: null,
   voice_words: null,
+  from_answer: false,
+  left_out: null,
+  is_only_once: false,
   ...changes,
 });
 
@@ -30,6 +34,10 @@ const moment = (changes: Partial<MomentCard> = {}): MomentCard => ({
   minutes: 20,
   way: "meet",
   state: "asking",
+  round: 1,
+  is_again: false,
+  agent_may_agree: false,
+  moved_from: null,
   options: TIMES,
   chosen_start: null,
   join_url: null,
@@ -180,7 +188,7 @@ test("someone who was asked hears why, and taps a time", async () => {
   fireEvent.click(button(/28 December/));
 
   await screen.findByText("You and Om will talk");
-  expect(chat.bodies).toEqual([{ start: MONDAY }]);
+  expect(chat.bodies).toEqual([{ start: MONDAY, round: 1 }]);
   // The first card steps back, so the time is shown once.
   expect(screen.getByText("Your request with Om")).toBeTruthy();
 });
@@ -198,6 +206,146 @@ test("an agreed call has a link to join, or a place to paste one", async () => {
   fireEvent.change(await screen.findByLabelText("Google Meet link"), { target: { value: link } });
   fireEvent.click(button("Add the link"));
   expect(await screen.findByRole("link", { name: "Join the call" })).toHaveProperty("href", link);
+});
+
+test("turning down every time shows the new ones the agents found", async () => {
+  const incoming = moment({ nickname: "Om", is_mine: false, thought_id: null });
+  const chat = serve([agent(incoming)], {
+    "POST /v1/moments/m1/answer": () => {
+      const again = { ...incoming, round: 2, is_again: true, options: [MONDAY] };
+      chat.messages = [agent(again), agent(again, "a2")];
+      return new Response(null, { status: 204 });
+    },
+  });
+  render(<ChatScreen />);
+  fireEvent.click(await screen.findByRole("button", { name: "None of these, find other times" }));
+  await screen.findByText("Other times to talk to Om for 20 minutes");
+  expect(chat.bodies).toEqual([{ start: null, round: 1 }]);
+  expect(screen.queryByRole("button", { name: /27 December/ })).toBeNull();
+  expect(button(/28 December/)).toBeTruthy();
+});
+
+test("your agent can be allowed to agree, and told to ask first again", async () => {
+  const incoming = moment({ nickname: "Om", is_mine: false, thought_id: null });
+  const agreed = moment({ ...incoming, state: "agreed", chosen_start: SUNDAY, way: "phone" });
+  const chat = serve([agent(incoming)], {
+    "PUT /v1/moments/m1/allow": () => {
+      chat.messages = [agent({ ...agreed, agent_may_agree: true })];
+      return new Response(null, { status: 204 });
+    },
+    "DELETE /v1/moments/m1/allow": () => {
+      chat.messages = [agent(agreed)];
+      return new Response(null, { status: 204 });
+    },
+  });
+  render(<ChatScreen />);
+  fireEvent.click(await screen.findByRole("button", { name: "Let my agent agree" }));
+  await screen.findByText("Your agent can agree to times with Om by itself.");
+  fireEvent.click(button("Ask me first from now on"));
+  await waitFor(() => expect(screen.queryByText(/by itself/)).toBeNull());
+  expect(screen.getByText("You and Om will talk")).toBeTruthy();
+});
+
+test("the asker sees new times, and can look later when none are left", async () => {
+  const again = moment({ round: 2, is_again: true });
+  const chat = serve([agent(again)], {
+    "POST /v1/moments/m1/later": () => {
+      chat.messages = [agent(again)];
+      return new Response(null, { status: 204 });
+    },
+  });
+  chat.messages = [agent(moment({ state: "out_of_times", options: [], round: 3 }))];
+  render(<ChatScreen />);
+  fireEvent.click(await screen.findByRole("button", { name: "Try later days" }));
+  await screen.findByText("I've offered Riya other times:");
+  expect(screen.getAllByRole("listitem").some((item) => /28 December/.test(item.textContent ?? ""))).toBe(true);
+});
+
+test("moving a call shows the new times, and changes it only after a yes", async () => {
+  const chat = serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [MONDAY], from_answer: false })], {
+    "POST /v1/chat/messages/a1/yes": () => {
+      chat.messages = [agent(moment({ round: 2, is_again: true, moved_from: SUNDAY }))];
+      return json(chat.messages[0]);
+    },
+  });
+  render(<ChatScreen />);
+  await screen.findByText("Move your call with Riya?");
+  expect(screen.getByText(/^Agreed now: Sunday/)).toBeTruthy();
+  fireEvent.click(button("Yes, change it"));
+  await screen.findByText(/The call on Sunday.* is off\./);
+  expect(chat.bodies).toEqual([{ words: null }]);
+});
+
+test("cancelling asks first, and says so afterwards", async () => {
+  const chat = serve([agent({ kind: "cancel", nickname: "Dadi", has_app: false, start: SUNDAY })], {
+    "POST /v1/chat/messages/a1/yes": () => {
+      chat.messages = [
+        agent(moment({ nickname: "Dadi", state: "cancelled", moved_from: SUNDAY, options: [] })),
+      ];
+      return json(chat.messages[0]);
+    },
+  });
+  render(<ChatScreen />);
+  await screen.findByText("Cancel your call with Dadi?");
+  expect(screen.getByText(/please let them know yourself/)).toBeTruthy();
+  fireEvent.click(button("Yes, cancel it"));
+  await screen.findByText("Your call with Dadi is cancelled");
+});
+
+test("when no other time fits, the agreed one stands", async () => {
+  serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [], from_answer: false })]);
+  render(<ChatScreen />);
+  await screen.findByText(/is still on/);
+  expect(screen.queryByRole("button", { name: "Yes, change it" })).toBeNull();
+});
+
+test("a call deleted in Google can be moved, cancelled or kept", async () => {
+  const dropped = { kind: "dropped", nickname: "Om", has_app: true, start: SUNDAY } as const;
+  const chat = serve([agent(dropped)], {
+    "POST /v1/chat/messages/a1/dropped": () => {
+      chat.messages = [agent(moment({ nickname: "Om", state: "agreed", chosen_start: SUNDAY }))];
+      return json(chat.messages[0]);
+    },
+  });
+  render(<ChatScreen />);
+  await screen.findByText("You deleted your call with Om from Google Calendar");
+  expect(button("Find another time")).toBeTruthy();
+  expect(button("Cancel the call")).toBeTruthy();
+  fireEvent.click(button("Keep it, and put it back"));
+  await screen.findByText("You and Om will talk");
+  expect(chat.bodies).toEqual([{ choice: "keep" }]);
+});
+
+test("a thought is deleted after asking once, and says so", async () => {
+  const thought = { kind: "text", voice_url: null, words: "I'm home", words_state: "ready" } as ThoughtView;
+  const sent = { kind: "thought", nickname: "Riya", is_mine: true, has_app: true, thought, thought_id: "t1" } as const;
+  const chat = serve([agent(sent)], {
+    "DELETE /v1/thoughts/t1": () => {
+      chat.messages = [agent(null)];
+      return new Response(null, { status: 204 });
+    },
+  });
+  render(<ChatScreen />);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete this" }));
+  expect(chat.calls).not.toContain("DELETE /v1/thoughts/t1");
+  fireEvent.click(button("Yes, delete it"));
+  await screen.findByText("This is no longer here.");
+});
+
+test("someone else's thought has nothing to delete", async () => {
+  const thought = { kind: "text", voice_url: null, words: "I'm home", words_state: "ready" } as ThoughtView;
+  serve([agent({ kind: "thought", nickname: "Om", is_mine: false, has_app: true, thought, thought_id: null })]);
+  render(<ChatScreen />);
+  await screen.findByText("From Om");
+  expect(screen.queryByRole("button", { name: "Delete this" })).toBeNull();
+});
+
+test("a time that Dadi named in her answer says where it is from", async () => {
+  serve([agent({ kind: "move", nickname: "Dadi", start: null, options: [MONDAY], from_answer: true })]);
+  render(<ChatScreen />);
+  await screen.findByText("Dadi said when they can talk, so I looked for a time then.");
+  expect(screen.getByText("Offer Dadi other times?")).toBeTruthy();
+  expect(button("Yes, offer these times")).toBeTruthy();
 });
 
 test("a WhatsApp link is only made when it is asked for", async () => {
@@ -246,8 +394,8 @@ test("without internet the message is kept, and goes out later", async () => {
 
 test("a call card rings the number, or says one is missing", async () => {
   serve([
-    agent({ kind: "call", nickname: "Nana", phone: "+919876543210", best_time: SUNDAY }),
-    agent({ kind: "call", nickname: "Dadi", phone: null, best_time: null }, "a2"),
+    agent({ kind: "call", nickname: "Nana", phone: "+919876543210", best_time: SUNDAY, left_out: "Riya" }),
+    agent({ kind: "call", nickname: "Dadi", phone: null, best_time: null, left_out: null }, "a2"),
   ]);
   render(<ChatScreen />);
   expect(await screen.findByRole("link", { name: "Call Nana" })).toHaveProperty(
@@ -255,6 +403,14 @@ test("a call card rings the number, or says one is missing", async () => {
     "tel:+919876543210",
   );
   expect(screen.getByText("Add Dadi's phone number to call from here.")).toBeTruthy();
+  expect(screen.getAllByText(/Tell me about Riya next/)).toHaveLength(1);
+});
+
+test("a plan says what it leaves out", async () => {
+  serve([agent(plan({ left_out: "Dadi", is_only_once: true }))]);
+  render(<ChatScreen />);
+  expect(await screen.findByText(/Tell me about Dadi next/)).toBeTruthy();
+  expect(screen.getByText(/only for the next one/)).toBeTruthy();
 });
 
 test("what you just said is shown once, however long the agent thinks", async () => {
@@ -279,4 +435,65 @@ test("what you just said is shown once, however long the agent thinks", async ()
   await waitFor(() => expect(screen.queryByText("Thinking…")).toBeNull());
   expect(screen.getAllByText("hello there")).toHaveLength(1);
   vi.useRealTimers();
+});
+
+test("a reminder shows when it will come, and can be removed", async () => {
+  const kept = {
+    kind: "reminder" as const,
+    reminder_id: "r1",
+    what: "buy medicine",
+    at: SUNDAY,
+    state: "pending" as const,
+    is_due: false,
+    is_only_once: true,
+  };
+  const chat = serve([agent(kept)], {
+    "DELETE /v1/reminders/r1": () => {
+      chat.messages = [agent({ ...kept, state: "cancelled" })];
+      return new Response(null, { status: 204 });
+    },
+  });
+  render(<ChatScreen />);
+  await screen.findByText("buy medicine");
+  expect(screen.getByText(/remind you only this once/)).toBeTruthy();
+  expect(screen.getByText(/Sunday.*7:00/)).toBeTruthy();
+  fireEvent.click(button("Remove"));
+  expect(await screen.findByRole("heading", { name: "Reminder removed" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+});
+
+test("a due reminder and the list can both be ticked off", async () => {
+  const line = { reminder_id: "r1", what: "call Amma", at: null, state: "fired" as const };
+  const chat = serve(
+    [
+      agent({ ...line, kind: "reminder", is_due: true, is_only_once: false }, "a1"),
+      agent({ kind: "reminders", reminders: [{ ...line, reminder_id: "r2", what: "pay rent" }] }, "a2"),
+    ],
+    {
+      "POST /v1/reminders/r1/done": () => new Response(null, { status: 204 }),
+      "POST /v1/reminders/r2/done": () => new Response(null, { status: 204 }),
+    },
+  );
+  render(<ChatScreen />);
+  fireEvent.click(await screen.findByRole("button", { name: "Done" }));
+  await waitFor(() => expect(chat.calls).toContain("POST /v1/reminders/r1/done"));
+  fireEvent.click(button("Done: pay rent"));
+  await waitFor(() => expect(chat.calls).toContain("POST /v1/reminders/r2/done"));
+});
+
+test("the calendar lists the day, or says how to connect it", async () => {
+  const day = { kind: "calendar" as const, start: "2026-12-26T18:30:00Z", end: "2026-12-27T18:30:00Z" };
+  const dentist = { title: "Dentist", start: SUNDAY, end: "2026-12-27T14:30:00Z", all_day: false };
+  serve([
+    agent({ ...day, state: "found", events: [dentist, { ...dentist, title: "", all_day: true }] }, "a1"),
+    agent({ ...day, state: "found", events: [] }, "a2"),
+    agent({ ...day, state: "not_connected", events: [] }, "a3"),
+  ]);
+  render(<ChatScreen />);
+  expect(await screen.findByText("Dentist")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Sunday, 27 December" })).toBeTruthy();
+  expect(screen.getByText("7:00 pm – 8:00 pm")).toBeTruthy();
+  expect(screen.getByText("All day")).toBeTruthy();
+  expect(screen.getByText("Nothing in your calendar: Sunday, 27 December")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Connect it in Settings" })).toBeTruthy();
 });

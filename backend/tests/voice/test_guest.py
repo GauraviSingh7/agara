@@ -23,7 +23,7 @@ def link(om):
 
 
 def answer(guest, token, kind="voice", file=WEBM, **fields):
-    data = {"kind": kind, "client_id": str(uuid4()), **fields}
+    data = {"kind": kind, "client_id": str(uuid4()), "agrees": "true", **fields}
     files = {"file": ("reply", file)} if file else None
     return guest.post(f"/v1/guest/{token}/reply", data=data, files=files)
 

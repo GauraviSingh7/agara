@@ -1,14 +1,18 @@
 """The whole app: login, the chat and voice notes, nudges, and the built web pages.
 
-    uv run uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload
 """
 
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, nullcontext
+from contextlib import asynccontextmanager, nullcontext, suppress
 
 from fastapi import FastAPI, HTTPException
 from psycopg.conninfo import conninfo_to_dict
 
+from app.calendar.api import router as calendar_router
+from app.calendar.calendars import GoogleCalendars
+from app.calendar.tokens import GoogleTokens, MemoryCalendarAccounts, PostgresCalendarAccounts
 from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
 from app.db.migrate import is_up_to_date
@@ -19,13 +23,18 @@ from app.features.auth.api import router as account_router
 from app.features.auth.queries import MemoryAccounts, PostgresAccounts
 from app.features.auth.service import AccountDirectory, NoPeople
 from app.features.calls.api import router as calls_router
+from app.features.chat.demo import add_demo_chat
 from app.features.nudges.api import router as nudges_router
+from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 
 # Importing it also registers its executor with actions.
 from app.features.reminders import service as _reminders  # noqa: F401
 from app.features.reminders.api import router as reminders_router
-from app.scheduler.tick import start_scheduler, stop_scheduler
-from app.voice.dev import DemoDirectory, add_demo_users
+from app.features.reminders.mine import keep_reminding
+from app.scheduler.before_call import keep_reminding_before_calls
+from app.scheduler.deleted_calls import keep_asking_about_deleted_calls
+from app.scheduler.tick import keep_nudging
+from app.voice.dev import DEMO_RIYA, DEMO_USER, DemoDirectory, add_demo_users
 from app.voice.install import build_context, install_voice
 from app.voice.settings import VoiceSettings, get_voice_settings
 
@@ -45,7 +54,18 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         if pool
         else MemoryAccounts()
     )
+    use_store(PostgresNudges(pool) if pool else MemoryNudges())
     circle = DemoDirectory(voice.demo_phone) if settings.has_demo_login else NoPeople()
+
+    context = build_context(voice, AccountDirectory(accounts, circle), pool)
+    google = None
+    if settings.google_client_id and settings.google_client_secret:
+        google = GoogleTokens(
+            settings.google_client_id,
+            settings.google_client_secret,
+            PostgresCalendarAccounts(pool) if pool else MemoryCalendarAccounts(),
+        )
+        context.calendars = GoogleCalendars(google.access_token, google.email)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -54,18 +74,33 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         async with pool or nullcontext():
             if pool and settings.has_demo_login:
                 await add_demo_users(pool)
-            scheduler = start_scheduler(settings)
+            if settings.has_demo_login and voice.demo_data:
+                await add_demo_chat(context, DEMO_USER, DEMO_RIYA)
+            # TODO(akshat): nudge every signed-up user once accounts can be listed.
+            nudged = [DEMO_USER, DEMO_RIYA] if settings.has_demo_login else []
+            tasks = [
+                asyncio.create_task(keep_reminding(context)),
+                asyncio.create_task(keep_nudging(context, accounts, settings, nudged)),
+                asyncio.create_task(keep_reminding_before_calls(context, nudged)),
+                asyncio.create_task(keep_asking_about_deleted_calls(context)),
+            ]
             try:
                 yield
             finally:
-                stop_scheduler(scheduler)
+                for task in tasks:
+                    task.cancel()
+                for task in tasks:
+                    with suppress(asyncio.CancelledError):
+                        await task
 
     app = FastAPI(title="Agara", lifespan=lifespan)
     app.state.settings = settings
     app.state.accounts = accounts
+    app.state.google = google
     install_error_handlers(app)
-    install_voice(app, build_context(voice, AccountDirectory(accounts, circle), pool), ready_user)
+    install_voice(app, context, ready_user)
     app.include_router(account_router)
+    app.include_router(calendar_router)
     app.include_router(actions_router)
     app.include_router(nudges_router)
     app.include_router(calls_router)

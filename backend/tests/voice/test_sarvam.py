@@ -148,6 +148,12 @@ def test_a_half_filled_form_is_an_error(answer):
     assert error.value.reason == "bad_answer"
 
 
+def test_a_form_that_breaks_off_is_filled_in_once_more():
+    answers = [filled_in('{"day": "sun', "length"), filled_in('{"day": "sunday"}')]
+    sarvam = client(lambda r: answers.pop(0))
+    assert asyncio.run(sarvam.fill_in(FORM, "", "")) == {"day": "sunday"}
+
+
 def test_nothing_is_called_once_the_day_is_spent():
     calls = []
 
