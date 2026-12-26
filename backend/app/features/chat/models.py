@@ -74,6 +74,8 @@ class CallCard(_Kept):
     kind: Literal["call"] = "call"
     person_id: UUID
     best_time: datetime | None = None
+    # A second person they asked for in the same message.
+    left_out: str | None = None
 
 
 class MomentCard(_Kept):
@@ -137,6 +139,8 @@ class ReminderCard(_Kept):
     is_due: bool = False
     # Only when they said no time. "Tomorrow at 6" then still makes sense.
     request: Request | None = None
+    # They asked for it every day or every week.
+    is_only_once: bool = False
 
 
 class RemindersCard(_Kept):
@@ -216,6 +220,9 @@ class PlanOut(BaseModel):
     voice_ms: int | None
     voice_words: str | None
     from_answer: bool
+    # What they asked for that this plan does not do.
+    left_out: str | None
+    is_only_once: bool
 
 
 class NoTimesOut(BaseModel):
@@ -228,6 +235,7 @@ class CallOut(BaseModel):
     nickname: str
     phone: str | None
     best_time: datetime | None
+    left_out: str | None
 
 
 class MomentOut(BaseModel):
@@ -303,6 +311,7 @@ class ReminderLine(BaseModel):
 class ReminderOut(ReminderLine):
     kind: Literal["reminder"] = "reminder"
     is_due: bool
+    is_only_once: bool
 
 
 class RemindersOut(BaseModel):

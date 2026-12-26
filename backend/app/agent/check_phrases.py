@@ -1,8 +1,9 @@
 """How well sentences are understood: `uv run python -m app.agent.check_phrases`.
 
 Sends each sentence in tests/phrases to Sarvam-105B and prints the fields that came back wrong.
-Takes about four minutes and a few rupees. Run it after changing the instructions. After the
-command, name a file (listener, follow_up, last_person, heard_time), or words the phrases hold.
+Takes about six minutes and a few rupees. Run it after changing the instructions. After the
+command, name a file (listener, everyday, follow_up, last_person, heard_time), or words the
+phrases hold.
 """
 
 import asyncio
@@ -34,12 +35,16 @@ NOW = datetime(2026, 12, 25, 11, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
 SECONDS_A_CALL = 1.1
 # Left out of a phrase, a field should come back like this.
 USUAL = {"intent": "find_moment", "person": NOBODY, "day": "any", "part": "any"}
+USUAL |= {"not_days": (), "is_only_once": False}
 FIELDS = [
     "intent",
     "person",
+    "also",
     "minutes",
     "day",
+    "not_days",
     "date",
+    "until",
     "part",
     "at",
     "after",
@@ -47,6 +52,7 @@ FIELDS = [
     "words_to_send",
     "remind_of",
     "in_minutes",
+    "is_only_once",
 ]
 
 
@@ -94,26 +100,55 @@ async def wrong_heard_time(reader: Reader, phrase: dict) -> dict[str, tuple]:
     return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}
 
 
+def found_in_words(request: Request) -> dict:
+    """What code finds without the AI."""
+    when = request.when
+    until = when.until and when.until.isoformat()
+    return {"also": request.left_out, "not_days": when.not_days, "until": until}
+
+
 async def wrong_fields(reader: Reader, phrase: dict) -> dict[str, tuple]:
     earlier: Request | None = None
     if first := phrase.get("after_saying"):
         earlier = await understand_all(reader, first, PEOPLE, NOW)
     last = PEOPLE[1] if phrase["file"] == "last_person" else None
     request = await understand_all(reader, phrase["said"], PEOPLE, NOW, earlier, last_person=last)
-    got = as_form(request, PEOPLE) | as_errand(request)
+    got = as_form(request, PEOPLE) | as_errand(request) | found_in_words(request)
     # A nickname that was not known, and the kind of call, only matter where the phrase has them.
     fields = FIELDS + [name for name in ("name_said", "by") if name in phrase]
     wanted = {name: phrase.get(name, USUAL.get(name)) for name in fields}
+    wanted["not_days"] = tuple(wanted["not_days"])
     return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}
+
+
+async def wrong_everyday(reader: Reader, phrase: dict) -> dict[str, tuple]:
+    """Read as in a chat with calls already in it. They must not change one by accident."""
+    names = [person.nickname for person in PEOPLE]
+    wrong, found = await asyncio.gather(
+        wrong_fields(reader, phrase),
+        follow_up(reader, phrase["said"], NOW, CALLS, names, CONVERSATION),
+    )
+    if phrase.get("intent") in ("any", "something_else"):
+        # Nobody and no time matters then, and with "any" the call in the chat is all that does.
+        is_open = phrase["intent"] == "any"
+        wrong = {name: pair for name, pair in wrong.items() if name == "intent" and not is_open}
+    about = found.what if found else "other"
+    # "any": the same words could as well be about the call.
+    if phrase.get("about") != "any" and about != phrase.get("about", "other"):
+        wrong["about"] = (phrase.get("about", "other"), about)
+    return wrong
 
 
 # These are read with one form, and the others with two at once.
 ONE_CALL = {"follow_up": wrong_follow_up, "heard_time": wrong_heard_time}
+CHECKS = ONE_CALL | {"everyday": wrong_everyday}
 
 
 def _calls(phrase: dict) -> int:
     if phrase["file"] in ONE_CALL:
         return 1
+    if phrase["file"] == "everyday":
+        return 3
     return 4 if "after_saying" in phrase else 2
 
 
@@ -131,7 +166,7 @@ async def main() -> int:
     async def check(calls_before: int, phrase: dict) -> dict[str, tuple] | str:
         await asyncio.sleep(calls_before * SECONDS_A_CALL)
         try:
-            check_one = ONE_CALL.get(phrase["file"], wrong_fields)
+            check_one = CHECKS.get(phrase["file"], wrong_fields)
             return await check_one(sarvam, phrase)
         except SpeechError as error:
             return error.reason

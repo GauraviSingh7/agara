@@ -32,6 +32,9 @@ export function ReminderView({ card, isBusy, run }: Doing & { card: ReminderCard
       {!isOver && !card.is_due && (
         <p className="note">{card.at ? whenOf(card.at, words.locale) : chat.reminderNoTime}</p>
       )}
+      {!isOver && !card.is_due && card.is_only_once && (
+        <p className="note">{chat.reminderOnlyOnce}</p>
+      )}
       {!isOver && (
         <button
           type="button"

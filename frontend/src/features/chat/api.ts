@@ -25,6 +25,10 @@ export interface PlanCard {
   voice_words: string | null;
   /** They named the time themselves, in an answer from their page. */
   from_answer: boolean;
+  /** A second person they asked for in the same message, who is not part of this plan. */
+  left_out: string | null;
+  /** They asked for it every week, and this is only the next call. */
+  is_only_once: boolean;
 }
 
 export interface CallCard {
@@ -32,6 +36,7 @@ export interface CallCard {
   nickname: string;
   phone: string | null;
   best_time: string | null;
+  left_out: string | null;
 }
 
 /** A request to talk, as this person sees it. */
@@ -108,6 +113,8 @@ export interface ReminderCard extends ReminderLine {
   kind: "reminder";
   /** It is time. Otherwise it was only just kept. */
   is_due: boolean;
+  /** They asked for it again and again. */
+  is_only_once: boolean;
 }
 
 export interface CalendarCard {

@@ -163,6 +163,7 @@ function CallView({ card }: { card: CallCard }) {
       ) : (
         <p className="note">{words.chat.noNumber(card.nickname)}</p>
       )}
+      {card.left_out && <p className="note">{words.chat.leftOut(card.left_out)}</p>}
     </>
   );
 }

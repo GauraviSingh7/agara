@@ -26,7 +26,7 @@ cp .env.example .env          # add SARVAM_API_KEY; keep APP_ENV=development
 cd frontend && npm install && npm run build
 cd ../backend && uv sync
 uv run python -m app.voice.check_sarvam                      # one real call to each voice model
-uv run python -m app.agent.check_phrases                     # about 100 sentences, 4 minutes and a few rupees. Add follow_up to run only those
+uv run python -m app.agent.check_phrases                     # about 150 sentences, 6 minutes and a few rupees. Add everyday or follow_up to run only those
 uv run uvicorn app.voice.dev:app
 ```
 

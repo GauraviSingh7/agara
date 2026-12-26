@@ -45,7 +45,7 @@ from .models import (
     WhoCard,
     WhyWho,
 )
-from .recall import Recall, recall
+from .recall import Recall, person_in, recall
 
 log = logging.getLogger("agara.chat")
 
@@ -190,8 +190,10 @@ async def _answer(
             return mine, RemindersCard()
     # "What do I have on Sunday?" is about the whole day, and not only the call in it.
     asks_for_day = request.intent == "see_calendar" and about and about.what == "show"
-    if about and (about.is_named or not asks_for_day):
-        return mine, await _change_call(ctx, mine.owner_id, about)
+    # "Tell Riya I'm late" has the words for her already.
+    has_words = request.intent == "send_thought" and about and about.what == "late"
+    if about and not has_words and (about.is_named or not asks_for_day):
+        return mine, await _change_call(ctx, mine, about)
     match request.intent:
         case "see_calendar":
             return mine, await _look_in_calendar(ctx, mine.owner_id, request, here)
@@ -222,7 +224,8 @@ async def _about_a_call(
         return None
 
 
-async def _change_call(ctx: VoiceContext, me: UUID, about: FollowUp) -> Card:
+async def _change_call(ctx: VoiceContext, mine: ChatMessage, about: FollowUp) -> Card:
+    me = mine.owner_id
     moment = about.moment_id and await ctx.moments.get(about.moment_id)
     if not moment:
         return HelpCard(why="no_call")
@@ -230,6 +233,16 @@ async def _change_call(ctx: VoiceContext, me: UUID, about: FollowUp) -> Card:
         return MomentCard(moment_id=moment.id)
     if about.what == "cancel":
         return CancelCard(moment_id=moment.id)
+    if about.what == "late":
+        # The call stays as it is. The other person hears of it, in their words.
+        person = await person_in(ctx, me, moment)
+        request = Request(
+            intent="send_thought",
+            person_id=person and person.id,
+            words_to_send=mine.words,
+            voice_id=mine.id if mine.voice_path else None,
+        )
+        return await _card_for(ctx, me, request)
     draft = await agents.other_times(ctx, me, moment, about.wanted, about.busy)
     if me == moment.other_id and moment.state == "asking":
         # They were asked and can't make it, so there is nothing to give up. New times come at once.
@@ -287,7 +300,11 @@ async def _remind(ctx: VoiceContext, mine: ChatMessage, request: Request, here: 
         Reminder(id=reminder_id, owner_id=mine.owner_id, what=request.remind_of, at=at)
     )
     still_open = request.model_copy(update={"reminder_id": reminder_id})
-    return ReminderCard(reminder_id=reminder_id, request=None if at else still_open)
+    return ReminderCard(
+        reminder_id=reminder_id,
+        request=None if at else still_open,
+        is_only_once=request.is_only_once,
+    )
 
 
 async def _look_in_calendar(
@@ -322,15 +339,19 @@ async def _card_for(ctx: VoiceContext, owner_id: UUID, request: Request) -> Card
     if not person:
         why = "not_in_circle" if request.name_said else "nobody_named"
         return WhoCard(why=why, request=request)
+    if (request.left_out or "").casefold() == person.nickname.casefold():
+        # They tapped the second name themselves.
+        request = request.model_copy(update={"left_out": None})
+    call = CallCard(person_id=person.id, left_out=request.left_out)
     if request.intent == "start_now":
-        return CallCard(person_id=person.id)
+        return call
     can_be_sent_to = person.user_id is not None or person.has_whatsapp
     if request.intent == "send_thought":
-        return PlanCard(request=request) if can_be_sent_to else CallCard(person_id=person.id)
+        return PlanCard(request=request) if can_be_sent_to else call
 
     options = await _times(ctx, owner_id, person, request)
     if not can_be_sent_to:
-        return CallCard(person_id=person.id, best_time=options[0] if options else None)
+        return call.model_copy(update={"best_time": options[0] if options else None})
     if not options:
         return NoTimesCard(request=request)
     # Someone with no app picks up a phone more easily than a video call.
