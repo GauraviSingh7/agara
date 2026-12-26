@@ -25,6 +25,7 @@ from app.features.auth.service import AccountDirectory, NoPeople
 from app.features.calls.api import router as calls_router
 from app.features.chat.demo import add_demo_chat
 from app.features.nudges.api import router as nudges_router
+from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 
 # Importing it also registers its executor with actions.
 from app.features.reminders import service as _reminders  # noqa: F401
@@ -53,6 +54,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         if pool
         else MemoryAccounts()
     )
+    use_store(PostgresNudges(pool) if pool else MemoryNudges())
     circle = DemoDirectory(voice.demo_phone) if settings.has_demo_login else NoPeople()
 
     context = build_context(voice, AccountDirectory(accounts, circle), pool)

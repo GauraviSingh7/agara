@@ -23,13 +23,13 @@ class _StartCallInputWithPerson(StartCallRequest):
 
 
 @router.post("", response_model=StartCallResponse)
-def start(
+async def start(
     body: _StartCallInputWithPerson,
     user: Annotated[CurrentUser, Depends(require_current_user)],
 ) -> StartCallResponse:
     if not body.phone:
         raise HTTPException(status_code=400, detail="phone is required (stub)")
-    return service.start_call(
+    return await service.start_call(
         owner_id=user.id,
         person_id=body.person_id,
         person_name=body.person_name,

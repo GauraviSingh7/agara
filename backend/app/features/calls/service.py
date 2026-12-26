@@ -24,7 +24,7 @@ def build_link(channel: CallChannel, phone: str, message: str | None = None) -> 
     return url
 
 
-def start_call(
+async def start_call(
     owner_id: UUID,
     person_id: UUID,
     person_name: str,
@@ -41,7 +41,7 @@ def start_call(
     )
     queries.put(log)
     if nudge_id:
-        nudge_service.mark_acted(owner_id, nudge_id)
+        await nudge_service.mark_acted(owner_id, nudge_id)
     return StartCallResponse(call_id=log.id, link=build_link(channel, phone))
 
 
