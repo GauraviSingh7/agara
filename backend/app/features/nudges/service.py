@@ -50,7 +50,7 @@ def pick_one(
     return candidates[0]
 
 
-def create_nudge(
+async def create_nudge(
     owner_id: UUID, person: PersonRhythm, reason: str, now: datetime, asked: bool = False
 ) -> Nudge:
     nudge = Nudge(
@@ -61,19 +61,20 @@ def create_nudge(
         created_at=now,
         asked=asked,
     )
-    queries.put(nudge)
+    await queries.store().add(nudge)
     return nudge
 
 
-def mark_opened(owner_id: UUID, nudge_id: UUID) -> Nudge | None:
-    n = queries.get(nudge_id)
-    if n is None or n.owner_id != owner_id:
-        return None
-    return queries.set_state(nudge_id, NudgeState.opened)
+async def mark_opened(owner_id: UUID, nudge_id: UUID) -> Nudge | None:
+    return await _set_own(owner_id, nudge_id, NudgeState.opened)
 
 
-def mark_acted(owner_id: UUID, nudge_id: UUID) -> Nudge | None:
-    n = queries.get(nudge_id)
+async def mark_acted(owner_id: UUID, nudge_id: UUID) -> Nudge | None:
+    return await _set_own(owner_id, nudge_id, NudgeState.acted)
+
+
+async def _set_own(owner_id: UUID, nudge_id: UUID, state: NudgeState) -> Nudge | None:
+    n = await queries.store().get(nudge_id)
     if n is None or n.owner_id != owner_id:
         return None
-    return queries.set_state(nudge_id, NudgeState.acted)
+    return await queries.store().set_state(nudge_id, state)

@@ -8,7 +8,6 @@ import pytest
 from app.core.rhythm import PersonRhythm, Rhythm
 from app.features.auth.models import Account
 from app.features.auth.queries import MemoryAccounts
-from app.features.nudges import queries as nudge_queries
 from app.features.nudges.service import create_nudge
 from app.scheduler.nudge_job import nudge_into_chat
 from app.scheduler.tick import nudge_everyone
@@ -30,13 +29,6 @@ def account(user_id=OM, zone="Asia/Kolkata", quiet_from=time(22), quiet_until=ti
 
 
 OM_ACCOUNT = account()
-
-
-@pytest.fixture(autouse=True)
-def _clean_nudges():
-    nudge_queries.clear()
-    yield
-    nudge_queries.clear()
 
 
 @pytest.fixture
@@ -80,7 +72,7 @@ async def test_one_call_card_a_day_however_many_ticks(context, om):
 
 async def test_a_reminder_they_asked_for_does_not_use_up_the_day(context, om):
     dadi = PersonRhythm(person_id=DADI.id, name="Dadi", rhythm=Rhythm.weekly)
-    create_nudge(OM, dadi, "you asked to be reminded", FREE.replace(hour=9), asked=True)
+    await create_nudge(OM, dadi, "you asked to be reminded", FREE.replace(hour=9), asked=True)
 
     result = await nudge_into_chat(context, OM_ACCOUNT, FREE)
 

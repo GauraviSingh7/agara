@@ -40,7 +40,7 @@ def _reason_for(person: PersonRhythm, now: datetime) -> str:
     return "a good moment to call"
 
 
-def run_for_user(
+async def run_for_user(
     user_id: UUID,
     now: datetime,
     people: list[PersonRhythm] | None = None,
@@ -55,22 +55,22 @@ def run_for_user(
         now + timedelta(hours=settings.scheduler_tick_minutes * 4 / 60),
     )
 
-    fired = reminders.fire_due_reminders(user_id, fb.slots, now)
+    fired = await reminders.fire_due_reminders(user_id, fb.slots, now)
 
     if people is None:
         people = get_people_provider().for_user(user_id, now)
     enriched: list[PersonRhythm] = []
     for p in people:
-        stored = nudge_queries.latest_nudged_date_for(user_id, p.person_id)
+        stored = await nudge_queries.store().last_for(user_id, p.person_id)
         last_nudged = stored if stored is not None else p.last_nudged
         enriched.append(p.model_copy(update={"last_nudged": last_nudged}))
     pick = None
-    if nudge_queries.unasked_on_day(user_id, now) < settings.daily_nudge_limit:
+    if await nudge_queries.store().unasked_on_day(user_id, now) < settings.daily_nudge_limit:
         pick = nudges.pick_one(enriched, fb.slots, now, quiet)
 
     nudge_id: UUID | None = None
     if pick is not None:
-        nudge = nudges.create_nudge(user_id, pick, reason=_reason_for(pick, now), now=now)
+        nudge = await nudges.create_nudge(user_id, pick, reason=_reason_for(pick, now), now=now)
         nudge_id = nudge.id
 
     return {
@@ -100,7 +100,7 @@ async def nudge_into_chat(ctx: VoiceContext, account: Account, now: datetime) ->
         PersonRhythm(person_id=p.id, name=p.nickname, rhythm=Rhythm.weekly)
         for p in await ctx.directory.people(user_id)
     ]
-    result = run_for_user(
+    result = await run_for_user(
         user_id,
         now.astimezone(_zone_of(account)),
         people,
