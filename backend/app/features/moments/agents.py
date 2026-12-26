@@ -13,6 +13,7 @@ from uuid import UUID
 from app.agent.times import NOTICE, When, span_of, times_to_offer, windows_for
 from app.features.chat.inbox import tell
 from app.features.chat.models import MomentCard
+from app.features.memories.service import about_times, best_first
 from app.voice.context import VoiceContext
 from app.voice.errors import Refused
 
@@ -104,6 +105,23 @@ async def other_times(
     return replace(draft, options=options)
 
 
+async def other_length(ctx: VoiceContext, user_id: UUID, moment: Moment, minutes: int) -> Moment:
+    """The same call, longer or shorter. It keeps its time where both are free for the rest of it.
+    Nothing changes yet."""
+    draft = replace(moment, minutes=minutes)
+    if not moment.chosen_start:
+        return replace(draft, options=await _times_for_both(ctx, draft))
+    slot, new_slot = moment.slot(moment.chosen_start), draft.slot(moment.chosen_start)
+    # The call itself fills their calendars until then, so only what comes after it counts.
+    extra = [Window(slot.end, new_slot.end)] if slot.end < new_slot.end else []
+    free = extra
+    for who in _users(moment):
+        free = await moments.free_for(ctx, who, free) if free else []
+    if free == extra:
+        return replace(draft, options=[moment.chosen_start])
+    return await other_times(ctx, user_id, draft, When(), When())
+
+
 async def move(ctx: VoiceContext, moment: Moment, draft: Moment) -> Moment:
     """Offer the times in `draft` instead. An agreed time is given up, and leaves the calendars."""
     return await _propose(ctx, draft, gives_up=moment if moment.chosen_start else None)
@@ -116,21 +134,25 @@ async def _look(ctx: VoiceContext, moment: Moment) -> Moment:
 async def _times_for_both(ctx: VoiceContext, moment: Moment) -> list[datetime]:
     soonest = now() + NOTICE
     free = [Window(max(w.start, soonest), w.end) for w in moment.windows if w.end > soonest]
+    person = await ctx.directory.person(moment.asker_id, moment.person_id)
     zones = []
     for user_id in _users(moment):
         free = await moments.free_for(ctx, user_id, free)
         zones.append((await ctx.directory.profile(user_id)).time_zone)
     if moment.other_id is None:
         # Someone with no app has no calendar here, but still sleeps at night.
-        person = await ctx.directory.person(moment.asker_id, moment.person_id)
         zones += [person.time_zone] if person else []
+    # What the asker once said about them. Only the asker can add to it, or see it.
+    known = await about_times(ctx, moment.asker_id, moment.person_id)
+    their_zone = person.time_zone if person else zones[0]
     for margin in (AROUND_A_NO, timedelta()):
         refused = [
             Window(slot.start - margin, slot.end + margin)
             for slot in map(moment.slot, moment.refused)
         ]
-        if options := times_to_offer(without(free, refused), moment.minutes, zones):
-            return options
+        for windows, _ in best_first(without(free, refused), known, their_zone):
+            if options := times_to_offer(windows, moment.minutes, zones):
+                return options
     return []
 
 

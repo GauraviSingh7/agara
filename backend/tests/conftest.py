@@ -16,6 +16,7 @@ from app.db.migrate import migrate
 from app.features.chat.queries import MemoryChat
 from app.features.guest.attempts import WrongGuesses
 from app.features.guest.queries import MemoryGuestLinks
+from app.features.memories.store import MemoriesInMemory
 from app.features.moments.allowed import MemoryAllowed
 from app.features.moments.queries import MemoryMoments
 from app.features.reminders.store import MemoryReminders
@@ -110,6 +111,7 @@ def context(tmp_path, speech, reader):
         allowed=MemoryAllowed(),
         chat=MemoryChat(),
         reminders=MemoryReminders(),
+        memories=MemoriesInMemory(),
         directory=FakeDirectory(),
     )
 

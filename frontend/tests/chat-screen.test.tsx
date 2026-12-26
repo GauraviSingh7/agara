@@ -21,7 +21,11 @@ const plan = (changes: Partial<PlanCard> = {}): PlanCard => ({
   voice_words: null,
   from_answer: false,
   left_out: null,
+  is_apart: false,
   is_only_once: false,
+  repeats: null,
+  is_again_this_week: false,
+  because: [],
   ...changes,
 });
 
@@ -36,6 +40,7 @@ const moment = (changes: Partial<MomentCard> = {}): MomentCard => ({
   state: "asking",
   round: 1,
   is_again: false,
+  is_weekly: false,
   agent_may_agree: false,
   moved_from: null,
   options: TIMES,
@@ -262,7 +267,7 @@ test("the asker sees new times, and can look later when none are left", async ()
 });
 
 test("moving a call shows the new times, and changes it only after a yes", async () => {
-  const chat = serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [MONDAY], from_answer: false })], {
+  const chat = serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [MONDAY], from_answer: false, minutes: null })], {
     "POST /v1/chat/messages/a1/yes": () => {
       chat.messages = [agent(moment({ round: 2, is_again: true, moved_from: SUNDAY }))];
       return json(chat.messages[0]);
@@ -293,7 +298,7 @@ test("cancelling asks first, and says so afterwards", async () => {
 });
 
 test("when no other time fits, the agreed one stands", async () => {
-  serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [], from_answer: false })]);
+  serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [], from_answer: false, minutes: null })]);
   render(<ChatScreen />);
   await screen.findByText(/is still on/);
   expect(screen.queryByRole("button", { name: "Yes, change it" })).toBeNull();
@@ -341,7 +346,7 @@ test("someone else's thought has nothing to delete", async () => {
 });
 
 test("a time that Dadi named in her answer says where it is from", async () => {
-  serve([agent({ kind: "move", nickname: "Dadi", start: null, options: [MONDAY], from_answer: true })]);
+  serve([agent({ kind: "move", nickname: "Dadi", start: null, options: [MONDAY], from_answer: true, minutes: null })]);
   render(<ChatScreen />);
   await screen.findByText("Dadi said when they can talk, so I looked for a time then.");
   expect(screen.getByText("Offer Dadi other times?")).toBeTruthy();
@@ -410,7 +415,7 @@ test("a plan says what it leaves out", async () => {
   serve([agent(plan({ left_out: "Dadi", is_only_once: true }))]);
   render(<ChatScreen />);
   expect(await screen.findByText(/Tell me about Dadi next/)).toBeTruthy();
-  expect(screen.getByText(/only for the next one/)).toBeTruthy();
+  expect(screen.getByText(/just the next one/)).toBeTruthy();
 });
 
 test("what you just said is shown once, however long the agent thinks", async () => {
@@ -444,6 +449,7 @@ test("a reminder shows when it will come, and can be removed", async () => {
     what: "buy medicine",
     at: SUNDAY,
     state: "pending" as const,
+    repeats: null,
     is_due: false,
     is_only_once: true,
   };
@@ -463,7 +469,7 @@ test("a reminder shows when it will come, and can be removed", async () => {
 });
 
 test("a due reminder and the list can both be ticked off", async () => {
-  const line = { reminder_id: "r1", what: "call Amma", at: null, state: "fired" as const };
+  const line = { reminder_id: "r1", what: "call Amma", at: null, state: "fired" as const, repeats: null };
   const chat = serve(
     [
       agent({ ...line, kind: "reminder", is_due: true, is_only_once: false }, "a1"),
@@ -496,4 +502,86 @@ test("the calendar lists the day, or says how to connect it", async () => {
   expect(screen.getByText("All day")).toBeTruthy();
   expect(screen.getByText("Nothing in your calendar: Sunday, 27 December")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Connect it in Settings" })).toBeTruthy();
+});
+
+test("a plan says which times fit what they told their agent", async () => {
+  serve([agent(plan({ because: ["Riya prefers evenings"] }))]);
+  render(<ChatScreen />);
+  expect(await screen.findByText(/These times fit what you told me/)).toBeTruthy();
+  expect(screen.getByText("Riya prefers evenings")).toBeTruthy();
+});
+
+test("what the agent remembers can be forgotten, from its card and from the list", async () => {
+  const memory = { memory_id: "f1", nickname: "Riya", words: "Riya prefers evenings" };
+  const kept = { kind: "memory" as const, memory, is_used_for_times: true, reminds_at: null, is_changed: false };
+  const list = { kind: "memories" as const, nickname: null, to_forget: false };
+  const other = { memory_id: "f2", nickname: "Dadi", words: "Dadi loves roses" };
+  const chat = serve([agent(kept), agent({ ...list, memories: [other] }, "a2")], {
+    "DELETE /v1/memories/f1": () => {
+      chat.messages = [agent({ ...kept, memory: null }), agent({ ...list, memories: [other] }, "a2")];
+      return new Response(null, { status: 204 });
+    },
+    "DELETE /v1/memories/f2": () => {
+      chat.messages = [agent({ ...list, memories: [] }, "a2")];
+      return new Response(null, { status: 204 });
+    },
+  });
+  render(<ChatScreen />);
+  expect(await screen.findByRole("heading", { name: "I'll remember that" })).toBeTruthy();
+  expect(screen.getAllByText("Only you can see this.")).toHaveLength(2);
+  fireEvent.click(button("Forget this"));
+  expect(await screen.findByText("I've forgotten this.")).toBeTruthy();
+  fireEvent.click(button("Forget this: Dadi loves roses"));
+  expect(await screen.findByText("You haven't told me anything to remember yet.")).toBeTruthy();
+});
+
+test("a longer call says that its time stays", async () => {
+  const card = { kind: "move" as const, nickname: "Riya", from_answer: false, minutes: 45 };
+  serve([agent({ ...card, start: SUNDAY, options: [SUNDAY] })]);
+  render(<ChatScreen />);
+  expect(await screen.findByText("Make your call with Riya 45 minutes?")).toBeTruthy();
+  expect(screen.getByText(/stays at the same time/)).toBeTruthy();
+  expect(screen.queryByText(/^Agreed now/)).toBeNull();
+});
+
+test("a card each for two people says that it is no shared call", async () => {
+  serve([agent(plan({ is_apart: true })), agent(plan({ nickname: "Dadi", is_apart: true }), "a2")]);
+  render(<ChatScreen />);
+  expect(await screen.findByText("Ask Riya for 20 minutes?")).toBeTruthy();
+  expect(screen.getByText("Ask Dadi for 20 minutes?")).toBeTruthy();
+  expect(screen.getAllByText(/one with each of them/)).toHaveLength(2);
+});
+
+test("a reminder says how often it comes back, and can be stopped", async () => {
+  const kept = {
+    kind: "reminder" as const,
+    reminder_id: "r1",
+    what: "take the medicine",
+    at: SUNDAY,
+    state: "fired" as const,
+    repeats: "daily" as const,
+    is_due: true,
+    is_only_once: false,
+  };
+  const chat = serve([agent(kept), agent({ ...kept, repeats: "weekly", is_due: false }, "a2")], {
+    "DELETE /v1/reminders/r1": () => new Response(null, { status: 204 }),
+  });
+  render(<ChatScreen />);
+  expect(await screen.findByText(/^Every day at 7:00/)).toBeTruthy();
+  expect(screen.getByText(/^Every Sunday at 7:00/)).toBeTruthy();
+  fireEvent.click(screen.getAllByRole("button", { name: "Stop this reminder" })[0] as HTMLElement);
+  await waitFor(() => expect(chat.calls).toContain("DELETE /v1/reminders/r1"));
+});
+
+test("a weekly call says so to both, and either can stop it", async () => {
+  const mine = moment({ is_weekly: true, state: "agreed", chosen_start: SUNDAY, way: "phone" });
+  const chat = serve(
+    [agent(plan({ repeats: "weekly" })), agent(mine, "a2"), agent({ ...mine, is_mine: false }, "a3")],
+    { "DELETE /v1/moments/m1/weekly": () => new Response(null, { status: 204 }) },
+  );
+  render(<ChatScreen />);
+  expect(await screen.findByText(/I'll ask Riya again every week/)).toBeTruthy();
+  expect(screen.getByText(/^Riya would like this every week/)).toBeTruthy();
+  fireEvent.click(screen.getAllByRole("button", { name: "Stop asking every week" })[0] as HTMLElement);
+  await waitFor(() => expect(chat.calls).toContain("DELETE /v1/moments/m1/weekly"));
 });

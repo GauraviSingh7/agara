@@ -6,15 +6,21 @@ from datetime import timedelta
 
 import psycopg
 import pytest
+from cryptography.fernet import Fernet
 
 from app.agent.times import When
 from app.agent.understand import Request
 from app.db.pool import make_pool
 from app.features.chat.models import ChatMessage, MomentCard, PlanCard
 from app.features.chat.queries import PostgresChat
+from app.features.memories.models import Fact
+from app.features.memories.sealed import Seal
+from app.features.memories.store import PostgresMemories
 from app.features.moments.allowed import PostgresAllowed
 from app.features.moments.models import Moment, Window, expiry_of, now
 from app.features.moments.queries import PostgresMoments
+from app.features.moments.weekly_store import PostgresWeekly, WeeklyCall
+from app.features.reminders.store import PostgresReminders, Reminder
 from app.features.thoughts.queries import as_user
 
 from ..conftest import DADI, OM, RIYA
@@ -188,5 +194,85 @@ def test_the_chat_round_trips_and_belongs_to_one_person(with_pool):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             async with as_user(pool, OM) as db:
                 await db.execute("select * from ai_spend")
+
+    with_pool(work)
+
+
+def test_memories_are_encrypted_and_only_their_owner_can_read_them(with_pool, database_url):
+    fact = Fact(owner_id=OM, person_id=RIYA, kind="good_time", words="Riya prefers evenings")
+    fact = fact.model_copy(update={"when": When(part="evening", not_days=("monday",))})
+    newer = fact.model_copy(update={"id": STRANGER, "words": "Riya prefers mornings"})
+    key = Fernet.generate_key().decode()
+
+    async def work(pool):
+        store = PostgresMemories(pool, Seal(key))
+        for _ in range(2):
+            await store.save(fact, [])
+        assert await store.about(OM) == await store.about(OM, RIYA) == [fact]
+        assert await store.get(OM, fact.id) == fact
+        assert await store.about(RIYA) == [] and await store.get(RIYA, fact.id) is None
+        assert await store.about(OM, STRANGER) == []
+
+        async with as_user(pool, OM) as db:
+            sealed = (await (await db.execute("select * from memories")).fetchall())[0]
+        assert "evening" not in str(sealed)
+        async with as_user(pool, RIYA) as db:
+            assert await (await db.execute("select * from memories")).fetchall() == []
+        # With another key there is nothing to read, and nothing breaks.
+        assert await PostgresMemories(pool, Seal(Fernet.generate_key().decode())).about(OM) == []
+
+        await store.delete(RIYA, fact.id)
+        await store.save(newer, [fact.id])
+        assert await store.about(OM) == [newer]
+        await store.delete(OM, newer.id)
+        assert await store.about(OM) == []
+
+    with_pool(work)
+
+
+def test_a_key_that_makes_no_sense_stops_the_app():
+    with pytest.raises(RuntimeError, match="ENCRYPTION_KEY"):
+        Seal("too short")
+    assert Seal(None).open(Seal(None).close("on my own computer")) == "on my own computer"
+
+
+def test_a_weekly_call_is_asked_for_once_and_only_its_owner_reads_it(with_pool):
+    first, other = moment(), moment()
+    weekly = WeeklyCall(OM, DADI.id, 20, "meet", first.id)
+    start = now() + timedelta(days=7)
+
+    async def work(pool):
+        for one in (first, other):
+            await PostgresMoments(pool).add(one)
+        store = PostgresWeekly(pool)
+        await store.save(weekly)
+        assert await store.get(OM, DADI.id) == weekly and await store.everyone() == [weekly]
+        # Two servers look at the same second.
+        asked = await asyncio.gather(*(store.set_asked_for(weekly, start) for _ in range(2)))
+        assert sorted(asked) == [False, True]
+        assert (await store.get(OM, DADI.id)).asked_for == start
+        # Another one with the same person takes its place, and starts afresh.
+        await store.save(replace(weekly, moment_id=other.id, minutes=45))
+        [only] = await store.everyone()
+        assert (only.moment_id, only.minutes, only.asked_for) == (other.id, 45, None)
+
+        async with as_user(pool, RIYA) as db:
+            assert await (await db.execute("select * from weekly_calls")).fetchall() == []
+        await store.delete(OM, DADI.id)
+        assert await store.get(OM, DADI.id) is None
+        assert await store.set_asked_for(only, start) is False
+
+    with_pool(work)
+
+
+def test_how_often_a_reminder_comes_is_kept(with_pool):
+    daily = Reminder(owner_id=OM, what="water the plants", at=now(), repeats="daily")
+
+    async def work(pool):
+        store = PostgresReminders(pool)
+        await store.save(daily)
+        assert await store.get(OM, daily.id) == daily
+        await store.save(replace(daily, repeats=None))
+        assert (await store.get(OM, daily.id)).repeats is None
 
     with_pool(work)

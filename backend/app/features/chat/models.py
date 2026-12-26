@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.agent.repeats import Repeats
 from app.agent.understand import Intent, Request
 from app.calendar.events import CalendarEvent
 from app.features.moments.models import Way, Window, now
@@ -21,7 +22,10 @@ Author = Literal["me", "agent"]
 # Long enough to catch up, and short enough to say yes to.
 USUAL_MINUTES = 20
 # Why the agent asks who is meant.
-WhyWho = Literal["nobody_named", "not_in_circle", "not_heard", "no_answer", "daily_limit"]
+# With none_planned, only the people they have no call with are shown.
+WhyWho = Literal[
+    "nobody_named", "none_planned", "not_in_circle", "not_heard", "no_answer", "daily_limit"
+]
 # The last three are for someone with no people yet, who can't tap a name instead.
 WhyHelp = Literal[
     "not_understood",
@@ -34,6 +38,18 @@ WhyHelp = Literal[
     "no_call",
     # They said no to what the agent proposed.
     "left_alone",
+    # Something to remember about someone who is not in their circle, or whom they did not name.
+    "about_whom",
+    "hello",
+    "thanks",
+    "bye",
+    "no_message",
+    "no_calls",
+    # They said yes, and nothing waits for one.
+    "nothing_open",
+    "weekly_stopped",
+    # Several plans wait for a yes, so a typed one could be for any of them.
+    "tap_each",
 ]
 
 
@@ -59,6 +75,10 @@ class PlanCard(_Kept):
     way: Way = "meet"
     # They named the time themselves, in an answer from their page.
     from_answer: bool = False
+    # The agent brought this up by itself, for a call that is every week.
+    is_again_this_week: bool = False
+    # What they once said about this person that these times fit.
+    memory_ids: list[UUID] = []
 
 
 class NoTimesCard(_Kept):
@@ -98,6 +118,8 @@ class MoveCard(_Kept):
     windows: list[Window]
     refused: list[datetime]
     from_answer: bool = False
+    # How long it would be then, if that is what changes.
+    minutes: int | None = None
 
 
 class CancelCard(_Kept):
@@ -160,6 +182,25 @@ class CalendarCard(_Kept):
     events: list[CalendarEvent] = []
 
 
+class MemoryCard(_Kept):
+    """Something they said about a person, which the agent keeps from now on."""
+
+    kind: Literal["memory"] = "memory"
+    memory_id: UUID
+    person_id: UUID
+    # It took the place of something they said before.
+    is_changed: bool = False
+
+
+class MemoriesCard(_Kept):
+    """What they said about one person, or about everyone, as it is now."""
+
+    kind: Literal["memories"] = "memories"
+    person_id: UUID | None = None
+    # They asked to forget something, and choose what.
+    to_forget: bool = False
+
+
 Card = Annotated[
     WhoCard
     | PlanCard
@@ -173,6 +214,8 @@ Card = Annotated[
     | HelpCard
     | ReminderCard
     | RemindersCard
+    | MemoryCard
+    | MemoriesCard
     | CalendarCard,
     Field(discriminator="kind"),
 ]
@@ -222,7 +265,12 @@ class PlanOut(BaseModel):
     from_answer: bool
     # What they asked for that this plan does not do.
     left_out: str | None
+    # They asked for one call with several people, and get one with each.
+    is_apart: bool
     is_only_once: bool
+    repeats: Repeats | None
+    is_again_this_week: bool
+    because: list[str]
 
 
 class NoTimesOut(BaseModel):
@@ -254,6 +302,8 @@ class MomentOut(BaseModel):
     round: int
     # Other times were turned down before these.
     is_again: bool
+    # The asker's agent asks again each week.
+    is_weekly: bool
     # Your agent may agree with this person by itself. Never true for the asker.
     agent_may_agree: bool
     options: list[datetime]
@@ -271,6 +321,7 @@ class MoveOut(BaseModel):
     start: datetime | None
     options: list[datetime]
     from_answer: bool
+    minutes: int | None
 
 
 class CancelOut(BaseModel):
@@ -306,6 +357,7 @@ class ReminderLine(BaseModel):
     what: str
     at: datetime | None
     state: ReminderState
+    repeats: Repeats | None
 
 
 class ReminderOut(ReminderLine):
@@ -317,6 +369,30 @@ class ReminderOut(ReminderLine):
 class RemindersOut(BaseModel):
     kind: Literal["reminders"] = "reminders"
     reminders: list[ReminderLine]
+
+
+class MemoryLine(BaseModel):
+    memory_id: UUID
+    nickname: str
+    words: str
+
+
+class MemoryOut(BaseModel):
+    kind: Literal["memory"] = "memory"
+    # None once it is forgotten.
+    memory: MemoryLine | None
+    is_used_for_times: bool
+    # A birthday they are reminded of.
+    reminds_at: datetime | None
+    is_changed: bool
+
+
+class MemoriesOut(BaseModel):
+    kind: Literal["memories"] = "memories"
+    # None when it is about everyone.
+    nickname: str | None
+    to_forget: bool
+    memories: list[MemoryLine]
 
 
 CardOut = Annotated[
@@ -332,6 +408,8 @@ CardOut = Annotated[
     | HelpOut
     | ReminderOut
     | RemindersOut
+    | MemoryOut
+    | MemoriesOut
     | CalendarCard,
     Field(discriminator="kind"),
 ]

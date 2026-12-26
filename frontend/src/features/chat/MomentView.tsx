@@ -11,6 +11,7 @@ import {
   letAgentAgree,
   lookLater,
   type MomentCard,
+  stopWeekly,
 } from "./api";
 
 interface MomentViewProps {
@@ -21,7 +22,30 @@ interface MomentViewProps {
 }
 
 /** A request to talk, from the first question to the link both people join with. */
-export function MomentView({ messageId, card, isBusy, run }: MomentViewProps) {
+export function MomentView(props: MomentViewProps) {
+  const words = useWords().chat.weekly;
+  const { card, isBusy, run } = props;
+  return (
+    <>
+      <Request {...props} />
+      {card.is_weekly && (
+        <div className="card__more stack">
+          <p className="note">{card.is_mine ? words.mine(card.nickname) : words.theirs(card.nickname)}</p>
+          <button
+            type="button"
+            className="button button--plain"
+            disabled={isBusy}
+            onClick={() => run(() => stopWeekly(card.moment_id))}
+          >
+            {words.stop}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Request({ messageId, card, isBusy, run }: MomentViewProps) {
   const { chat: words, locale } = useWords();
   const { nickname } = card;
   const isOff = card.moved_from && <p>{words.isOff(whenOf(card.moved_from, locale))}</p>;

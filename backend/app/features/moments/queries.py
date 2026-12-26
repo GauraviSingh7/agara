@@ -116,7 +116,7 @@ class MemoryMoments:
 _OPEN = ("looking", "asking", "suggesting")
 _LIVE = (*_OPEN, "agreed")
 # What a new round may change.
-_ROUND = ("state", "windows", "options", "refused", "expires_at")
+_ROUND = ("state", "minutes", "windows", "options", "refused", "expires_at")
 
 
 class PostgresMoments:

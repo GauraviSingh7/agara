@@ -33,6 +33,7 @@ from app.features.reminders.mine import keep_reminding
 from app.scheduler.before_call import keep_reminding_before_calls
 from app.scheduler.deleted_calls import keep_asking_about_deleted_calls
 from app.scheduler.tick import keep_nudging
+from app.scheduler.weekly_calls import keep_asking_every_week
 from app.voice.dev import DEMO_RIYA, DEMO_USER, DemoDirectory, add_demo_users
 from app.voice.install import build_context, install_voice
 from app.voice.settings import VoiceSettings, get_voice_settings
@@ -81,6 +82,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
                 asyncio.create_task(keep_nudging(context, accounts, settings, nudged)),
                 asyncio.create_task(keep_reminding_before_calls(context, nudged)),
                 asyncio.create_task(keep_asking_about_deleted_calls(context)),
+                asyncio.create_task(keep_asking_every_week(context)),
             ]
             try:
                 yield

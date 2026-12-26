@@ -32,6 +32,9 @@ class VoiceSettings(BaseSettings):
     storage_bucket: str = "thoughts"
     local_files_dir: Path = REPO / "backend" / ".local" / "files"
 
+    # Encrypts what people tell their agent to remember. Without it, only development remembers.
+    encryption_key: SecretStr | None = None
+
     # Fills the demo with a chat that is under way when it starts. Never with real accounts.
     demo_data: bool = False
     # Your own number, to try the guest page's Call button. Empty shows no button.

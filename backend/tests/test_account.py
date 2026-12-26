@@ -236,7 +236,7 @@ async def test_the_agent_keeps_to_quiet_hours_unless_asked(context):
 
     async def offered(**when):
         request = Request(intent="find_moment", when=When(day="tomorrow", **when))
-        times = await chat._times(context, UUID(int=1), person, request)
+        times, _ = await chat._times(context, UUID(int=1), person, request)
         return [start.astimezone(TZ).time() for start in times]
 
     assert await offered(part="evening") == []

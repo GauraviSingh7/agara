@@ -11,6 +11,7 @@ _NO = {
 }  # fmt: skip
 # Words that may stand next to a yes or a no without changing it.
 _ALSO = {
+    "great", "good", "perfect",
     "please", "do", "it", "that", "go", "ahead", "send", "thanks", "thank", "you", "hai", "bhej",
     "kar", "karo", "karna", "de", "dijiye", "है", "भेज", "कर", "करो", "दो", "दीजिए", "ना", "na",
 }  # fmt: skip
@@ -24,6 +25,10 @@ def is_yes(said: str) -> bool:
 def is_no(said: str) -> bool:
     words = _words(said)
     return bool(words & _NO) and words <= _NO | _ALSO
+
+
+def says_cancel(said: str) -> bool:
+    return "cancel" in _words(said)
 
 
 def _words(said: str) -> set[str]:

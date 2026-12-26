@@ -1,9 +1,9 @@
 """How well sentences are understood: `uv run python -m app.agent.check_phrases`.
 
 Sends each sentence in tests/phrases to Sarvam-105B and prints the fields that came back wrong.
-Takes about six minutes and a few rupees. Run it after changing the instructions. After the
-command, name a file (listener, everyday, follow_up, last_person, heard_time), or words the
-phrases hold.
+Takes about nine minutes and a few rupees. Run it after changing the instructions. After the
+command, name a file (listener, everyday, follow_up, last_person, heard_time, memory, several), or
+words the phrases hold.
 """
 
 import asyncio
@@ -21,13 +21,20 @@ from app.voice.settings import get_voice_settings
 
 from .errands import as_errand, understand_all
 from .follow_up import Call, follow_up
+from .hear_fact import hear_facts, looks_like_a_fact
 from .hear_time import hear_time
+from .several import for_each, who_gets_what
 from .times import When
 from .understand import NOBODY, Reader, Request, as_form
 
 PHRASES = Path(__file__).resolve().parents[2] / "tests" / "phrases"
 PEOPLE = [
     Person(UUID(int=number), name, "hi-IN") for number, name in enumerate(["Dadi", "Riya", "Nana"])
+]
+# For the phrases about several people, in every language.
+MANY = [
+    Person(UUID(int=number), name, "hi-IN")
+    for number, name in enumerate(["Kabir", "Meera", "Riya", "Dadi", "Nana"], start=30)
 ]
 # A Friday. The sentences are written for this day.
 NOW = datetime(2026, 12, 25, 11, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
@@ -53,6 +60,7 @@ FIELDS = [
     "remind_of",
     "in_minutes",
     "is_only_once",
+    "repeats",
 ]
 
 
@@ -87,6 +95,44 @@ async def wrong_follow_up(reader: Reader, phrase: dict) -> dict[str, tuple]:
     return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}
 
 
+async def wrong_several(reader: Reader, phrase: dict) -> dict[str, tuple]:
+    """What each of several people gets: a day to talk, or a thought. Nothing, for just one."""
+    said = phrase["said"]
+    parts = await who_gets_what(reader, said, MANY)
+    if parts is None:
+        return {"parts": (phrase["for"], None)}
+    if len(parts) < 2:
+        return (
+            {} if not phrase["for"] else {"parts": (phrase["for"], [p.nickname for p, _ in parts])}
+        )
+    found = await for_each(reader, said, Request(), parts, NOW)
+    got = {r.name_said: r.when.day if r.intent == "find_moment" else r.intent for r in found}
+    return (
+        {} if got == phrase["for"] else {"for": (phrase["for"], got, [part for _, part in parts])}
+    )
+
+
+async def wrong_memory(reader: Reader, phrase: dict) -> dict[str, tuple]:
+    said = phrase["said"]
+    found = await hear_facts(reader, said, PEOPLE, NOW, last_person=PEOPLE[1])
+    heard = found[0] if found else None
+    got: dict = {"what": heard and heard.what, "second": found[1].words if found[1:] else None}
+    if heard:
+        got["person"] = heard.person and heard.person.nickname
+    if heard and heard.what == "remember":
+        when = heard.when
+        got |= {"about": heard.about, "day": when.day, "part": when.part}
+        got |= {"after": when.after and f"{when.after:%H:%M}", "at": when.at}
+        got |= {"before": when.before and f"{when.before:%H:%M}"}
+        got["weekdays"] = "weekend" in when.not_days
+        got |= {"words": heard.words} if "words" in phrase else {}
+    # Without these words the AI is not even asked.
+    got["is_asked"] = looks_like_a_fact(said) or "what" not in phrase
+    usual = {"day": "any", "part": "any", "weekdays": False, "is_asked": True}
+    wanted = {name: phrase.get(name, usual.get(name)) for name in got}
+    return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}
+
+
 async def wrong_heard_time(reader: Reader, phrase: dict) -> dict[str, tuple]:
     heard = await hear_time(reader, phrase["said"], NOW)
     if heard is None or "none" in phrase:
@@ -104,7 +150,12 @@ def found_in_words(request: Request) -> dict:
     """What code finds without the AI."""
     when = request.when
     until = when.until and when.until.isoformat()
-    return {"also": request.left_out, "not_days": when.not_days, "until": until}
+    return {
+        "repeats": request.repeats,
+        "also": request.left_out,
+        "not_days": when.not_days,
+        "until": until,
+    }
 
 
 async def wrong_fields(reader: Reader, phrase: dict) -> dict[str, tuple]:
@@ -140,11 +191,18 @@ async def wrong_everyday(reader: Reader, phrase: dict) -> dict[str, tuple]:
 
 
 # These are read with one form, and the others with two at once.
-ONE_CALL = {"follow_up": wrong_follow_up, "heard_time": wrong_heard_time}
+ONE_CALL = {
+    "follow_up": wrong_follow_up,
+    "heard_time": wrong_heard_time,
+    "memory": wrong_memory,
+    "several": wrong_several,
+}
 CHECKS = ONE_CALL | {"everyday": wrong_everyday}
 
 
 def _calls(phrase: dict) -> int:
+    if phrase["file"] == "several":
+        return 1 + len(phrase["for"])
     if phrase["file"] in ONE_CALL:
         return 1
     if phrase["file"] == "everyday":

@@ -187,13 +187,16 @@ def test_a_second_person_and_whose_day_it_is(said, filled, left_out, day):
     ],
 )
 def test_again_and_again_is_seen_in_their_words(said, again):
-    assert read(said)[0].is_only_once is again
+    request = read(said)[0]
+    assert (request.is_only_once or request.repeats is not None) is again
+    # Every week can be done, and every day can't.
+    assert request.is_only_once is (again and "roz" in said)
 
 
-def test_a_change_keeps_what_was_left_out():
+def test_a_change_keeps_that_it_was_for_every_week():
     first, _ = read("Talk to Riya every week, and Dadi")
     changed, _ = read("no, Sunday", earlier=first, day="sunday", is_new_request=False)
-    assert (changed.left_out, changed.is_only_once) == ("Dadi", True)
+    assert (first.left_out, changed.left_out, changed.repeats) == ("Dadi", None, "weekly")
 
 
 @pytest.mark.parametrize(
@@ -212,7 +215,6 @@ def test_a_change_keeps_what_was_left_out():
         ("Talk to Riya for 10 to 15 minutes", "any", None),
         ("Riya between 2 and 5 January", "any", None),
         ("Riya on 2027-01-05", "any", None),
-        ("Riya se 5 baje", "any", None),
     ],
 )
 def test_hours_with_two_ends(said, part, hours):
@@ -284,6 +286,8 @@ def test_what_someone_likes_is_no_request():
         ("Riya at 8 in the morning", "morning", time(8)),
         ("Riya at 11 am", "any", time(11)),
         ("Riya at 5pm", "any", time(17)),
+        ("Riya se 5 baje", "any", time(17)),
+        ("रिया से 10 बजे के बाद", "any", None),
         ("Riya at 2nd cross road", "any", None),
         ("Riya at home", "any", None),
     ],
@@ -310,3 +314,11 @@ def test_an_hour_in_the_words_for_them_is_not_when_to_talk():
     said = "Tell Riya dinner is at 8, and I want to talk on Sunday"
     when = read(said, day="sunday", words_to_send="dinner is at 8")[0].when
     assert (when.day, when.at) == ("sunday", None)
+
+
+def test_how_often_is_what_they_said_last():
+    first, _ = read("Riya every Sunday", day="sunday")
+    kept, _ = read("at 6 pm", earlier=first, day="sunday", at="18:00", is_new_request=False)
+    assert (kept.repeats, kept.is_only_once) == ("weekly", False)
+    daily, _ = read("no, every day", earlier=first, is_new_request=False)
+    assert (daily.repeats, daily.is_only_once) == (None, True)

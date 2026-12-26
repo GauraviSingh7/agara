@@ -12,5 +12,13 @@ export function clockOf(start: string, locale: string): string {
   return `${new Intl.DateTimeFormat(locale, { ...clock, dayPeriod: "short" }).format(date)} बजे`;
 }
 
+/** "Sunday", for something that is every week. */
+export const weekdayOf = (start: string, locale: string): string =>
+  new Intl.DateTimeFormat(locale, { weekday: "long" }).format(new Date(start));
+
+/** "27 December", for something that is every year. */
+export const dateOf = (start: string, locale: string): string =>
+  new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(new Date(start));
+
 export const whenOf = (start: string, locale: string): string =>
   `${dayOf(start, locale)}, ${clockOf(start, locale)}`;

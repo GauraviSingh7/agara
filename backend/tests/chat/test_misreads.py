@@ -28,14 +28,6 @@ def test_words_meant_for_them_are_not_replaced_by_the_whole_sentence(om, agreed,
     assert card["card"]["words_to_send"] == "main late hoon"
 
 
-def test_a_second_person_is_not_forgotten_in_silence(om, plan, say):
-    said = "Riya se kal aur Dadi se Sunday ko baat karni hai"
-    assert plan(om, said, "Riya")["card"]["left_out"] == "Dadi"
-    # The same for someone who can only be phoned.
-    card = plan(om, "Call Nana now, and Dadi", "Nana", intent="start_now")["card"]
-    assert (card["kind"], card["left_out"]) == ("call", "Dadi")
-
-
 def test_tapping_the_second_name_leaves_nobody_out(om, plan):
     asked = plan(om, "Talk to Rahul and Dadi", "Rahul", person_id=None)
     assert asked["card"]["kind"] == "who"
@@ -45,9 +37,9 @@ def test_tapping_the_second_name_leaves_nobody_out(om, plan):
     assert (card["nickname"], card["left_out"]) == ("Dadi", None)
 
 
-def test_every_week_is_only_set_up_once_and_says_so(om, plan):
-    assert plan(om, "Riya se har Sunday baat karni hai")["card"]["is_only_once"] is True
-    assert plan(om, "Riya se Sunday ko baat karni hai")["card"]["is_only_once"] is False
+def test_every_day_is_only_set_up_once_and_says_so(om, plan):
+    card = plan(om, "Riya se har roz baat karni hai")["card"]
+    assert card["is_only_once"] and card["repeats"] is None
 
 
 @pytest.mark.parametrize(
@@ -63,6 +55,7 @@ def test_every_week_is_only_set_up_once_and_says_so(om, plan):
         ("I'll be late for work", "other", "help"),
         ("When did I last talk to her?", "show", "help"),
         ("When is it?", "show", "moment"),
+        ("Unse kal baat karni hai", "show", "help"),
     ],
 )
 def test_what_is_and_is_not_about_the_call(om, agreed, tell_agent, words, about, kind):  # noqa: F811

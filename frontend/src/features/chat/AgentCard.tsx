@@ -16,6 +16,7 @@ import {
 } from "./api";
 import { CalendarView } from "./CalendarView";
 import { CancelView, DroppedView, MoveView } from "./ChangeViews";
+import { MemoryList, MemoryView } from "./MemoryViews";
 import { MomentView } from "./MomentView";
 import { PlanView } from "./PlanView";
 import { ReminderList, ReminderView } from "./ReminderViews";
@@ -70,6 +71,10 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
         return <ReminderView card={shown} isBusy={isBusy} run={run} />;
       case "reminders":
         return <ReminderList list={shown.reminders} isBusy={isBusy} run={run} />;
+      case "memory":
+        return <MemoryView card={shown} isBusy={isBusy} run={run} />;
+      case "memories":
+        return <MemoryList card={shown} isBusy={isBusy} run={run} />;
       case "calendar":
         return <CalendarView card={shown} />;
     }
