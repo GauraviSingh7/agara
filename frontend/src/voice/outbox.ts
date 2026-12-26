@@ -66,6 +66,11 @@ export async function waiting(path: string): Promise<Outgoing[]> {
     .sort((a, b) => a.createdAt - b.createdAt);
 }
 
+/** Lets go of everything still waiting for this path, unsent. */
+export async function dropWaiting(path: string): Promise<void> {
+  for (const item of await waiting(path)) await forget(item);
+}
+
 async function deliver<T>(item: Outgoing): Promise<T | "kept"> {
   const body = new FormData();
   body.set("client_id", item.clientId);

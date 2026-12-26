@@ -6,17 +6,13 @@ def now(tz: ZoneInfo) -> datetime:
     return datetime.now(tz)
 
 
-def is_quiet(moment: datetime, start_hour: int, end_hour: int) -> bool:
-    """True when `moment` falls inside the quiet-hours window.
-
-    start_hour / end_hour are local 24h ints; window may wrap midnight
-    (e.g. 22 -> 8 means 10pm through 8am).
-    """
-    h = moment.hour + moment.minute / 60
-    if start_hour <= end_hour:
-        return start_hour <= h < end_hour
-    # wrapped window
-    return h >= start_hour or h < end_hour
+def is_quiet(moment: datetime, start: time, end: time) -> bool:
+    """True when `moment`'s own clock time is inside [start, end). The window may wrap
+    midnight (22:00 -> 08:00). The same start and end means no quiet hours at all."""
+    t = moment.timetz().replace(tzinfo=None)
+    if start <= end:
+        return start <= t < end
+    return t >= start or t < end
 
 
 def floor_to_quarter(moment: datetime) -> datetime:

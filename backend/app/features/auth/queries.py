@@ -21,6 +21,9 @@ class AccountStore(Protocol):
     async def save(self, account: Account) -> Account:
         """Add or change it. The day they first agreed to Sarvam is kept."""
 
+    async def everyone(self) -> list[UUID]:
+        """Everyone who has set up their agent. Only for the server's own rounds."""
+
 
 class MemoryAccounts:
     """For tests, and for working without a database. Forgets everything on restart."""
@@ -36,6 +39,9 @@ class MemoryAccounts:
             account = replace(account, sarvam_agreed_at=earlier.sarvam_agreed_at)
         self.rows[account.user_id] = account
         return account
+
+    async def everyone(self):
+        return list(self.rows)
 
 
 class PostgresAccounts:
@@ -73,6 +79,11 @@ class PostgresAccounts:
             cursor = db.cursor(row_factory=class_row(Account))
             await cursor.execute(query, asdict(account))
             return await cursor.fetchone()
+
+    async def everyone(self):
+        async with self._pool.connection() as db:
+            rows = await (await db.execute("select user_id from profiles")).fetchall()
+        return [user_id for (user_id,) in rows]
 
 
 def _names(columns: list[str]) -> sql.Composed:

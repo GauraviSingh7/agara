@@ -133,3 +133,192 @@ def test_a_name_that_was_missing_can_be_added():
     nobody_yet = Request(voice_id=DADI.id, words_to_send="I got the job")
     request, _ = read("Riya", earlier=nobody_yet, is_new_request=False)
     assert (request.person_id, request.voice_id) == (RIYA.id, DADI.id)
+
+
+@pytest.mark.parametrize(
+    "said, picked, day, not_days",
+    [
+        ("Not Monday or Tuesday, any other day with Riya", "monday", "any", "monday tuesday"),
+        ("Riya se Sunday chhod ke kisi bhi din", "any", "any", "sunday"),
+        ("Any day but Friday with Riya", "friday", "any", "friday"),
+        ("रिया से सोमवार को नहीं, मंगलवार को बात करनी है", "tuesday", "tuesday", "monday"),
+        ("kal nahi, Riya se parso baat", "tomorrow", "any", "tomorrow"),
+        ("nahi, Monday ko Riya se", "monday", "monday", ""),
+        ("Riya on Monday, not for long", "monday", "monday", ""),
+    ],
+)
+def test_days_they_rule_out(said, picked, day, not_days):
+    # The AI can only name one day, and may pick the one they don't want.
+    when = read(said, day=picked)[0].when
+    assert (when.day, " ".join(when.not_days)) == (day, not_days)
+
+
+@pytest.mark.parametrize(
+    "said, filled, left_out, day",
+    [
+        ("Talk to Riya tomorrow and Dadi on Sunday", {}, "Dadi", "tomorrow"),
+        ("Riya se Monday aur Dadi se Sunday ko baat karni hai", {}, "Dadi", "monday"),
+        ("A call with Riya and Dadi on Sunday", {}, "Dadi", "sunday"),
+        ("Talk to Riya and me on Sunday", {}, None, "sunday"),
+        ("Talk to Riya on Sunday about Dadi's birthday", {}, None, "sunday"),
+        ("Talk to Riya on Sunday about me and Dadi's birthday", {}, None, "sunday"),
+        (
+            "Riya on Sunday, and tell her Nana and Dadi came",
+            {"words_to_send": "Nana and Dadi came"},
+            None,
+            "sunday",
+        ),
+    ],
+)
+def test_a_second_person_and_whose_day_it_is(said, filled, left_out, day):
+    request, _ = read(said, day="sunday", **filled)
+    assert (request.left_out, request.when.day) == (left_out, day)
+
+
+@pytest.mark.parametrize(
+    "said, again",
+    [
+        ("Talk to Riya every Sunday", True),
+        ("Riya se har roz baat karni hai", True),
+        ("रिया से हर रविवार बात करनी है", True),
+        ("Riya se roz baat karni hai", True),
+        ("Call Riya on Sunday, everyone is home", False),
+        ("Is shahar din mein aana hai, Riya se baat", False),
+    ],
+)
+def test_again_and_again_is_seen_in_their_words(said, again):
+    request = read(said)[0]
+    assert (request.is_only_once or request.repeats is not None) is again
+    # Every week can be done, and every day can't.
+    assert request.is_only_once is (again and "roz" in said)
+
+
+def test_a_change_keeps_that_it_was_for_every_week():
+    first, _ = read("Talk to Riya every week, and Dadi")
+    changed, _ = read("no, Sunday", earlier=first, day="sunday", is_new_request=False)
+    assert (first.left_out, changed.left_out, changed.repeats) == ("Dadi", None, "weekly")
+
+
+@pytest.mark.parametrize(
+    "said, part, hours",
+    [
+        ("Between 4 and 6 tomorrow with Riya", "any", "16:00 18:00"),
+        ("Riya se kal 5 se 7 ke beech", "any", "17:00 19:00"),
+        ("रिया से 5 से 7 बजे के बीच", "any", "17:00 19:00"),
+        ("Riya 9 to 11 tomorrow", "any", "09:00 11:00"),
+        ("Riya 9 to 10 in the evening", "evening", "21:00 22:00"),
+        ("Riya 8 to 10 in the morning", "morning", "08:00 10:00"),
+        ("Riya from 10 to 2 pm", "any", "10:00 14:00"),
+        ("Riya 11 am to 1 pm", "any", "11:00 13:00"),
+        ("Riya 4:30-6 pm", "any", "16:30 18:00"),
+        ("Riya 16:00 to 18:00", "any", "16:00 18:00"),
+        ("Talk to Riya for 10 to 15 minutes", "any", None),
+        ("Riya between 2 and 5 January", "any", None),
+        ("Riya on 2027-01-05", "any", None),
+    ],
+)
+def test_hours_with_two_ends(said, part, hours):
+    when = read(said, at="16:00" if hours else None, part=part)[0].when
+    found = f"{when.after:%H:%M} {when.before:%H:%M}" if when.after else None
+    assert found == hours and when.at is None
+
+
+@pytest.mark.parametrize(
+    "said, first, last",
+    [
+        ("Riya se first week of January mein baat", date(2027, 1, 1), date(2027, 1, 7)),
+        ("Riya se February ke doosre hafte mein baat", date(2027, 2, 8), date(2027, 2, 14)),
+        ("Riya, the last week of January", date(2027, 1, 25), date(2027, 1, 31)),
+        ("रिया से जनवरी के आख़िरी हफ़्ते में बात", date(2027, 1, 25), date(2027, 1, 31)),
+        # Part of it is over.
+        ("Riya in the fourth week of December", date(2026, 12, 25), date(2026, 12, 28)),
+        ("Riya se is hafte baat", None, None),
+        ("Riya in the first week of July", None, None),  # too far ahead
+        ("Riya in the first week of school", None, None),
+    ],
+)
+def test_a_week_of_a_month(said, first, last):
+    when = read(said, day="this_week")[0].when
+    assert (when.on, when.until) == (first, last)
+    assert when.day == ("any" if first else "this_week")
+
+
+@pytest.mark.parametrize(
+    "said, filled, day",
+    [
+        ("I miss Riya", {}, "any"),
+        ("Riya this evening", {"part": "evening"}, "today"),
+        ("Riya in the evening", {"part": "evening"}, "today"),
+        ("I'm free now, Riya", {}, "today"),
+        ("இன்று Riya", {}, "today"),
+    ],
+)
+def test_today_is_not_added(said, filled, day):
+    assert read(said, day="today", **filled)[0].when.day == day
+
+
+@pytest.mark.parametrize(
+    "said, part, after",
+    [
+        ("Riya se shaam ko, 6 baje ke baad", "evening", time(18)),
+        ("रिया से 10 बजे के बाद", "morning", time(10)),
+        ("Riya after 6 on Sunday", "any", time(18)),
+        ("Riya after 2 days", "any", None),
+    ],
+)
+def test_a_limit_the_ai_skipped(said, part, after):
+    when = read(said, part=part)[0].when
+    assert (when.after, when.at) == (after, None)
+
+
+def test_what_someone_likes_is_no_request():
+    assert read("Riya prefers evenings")[0].intent == "something_else"
+    assert read("Riya likes evenings, so talk on Sunday")[0].intent == "find_moment"
+    assert read("Riya ko subah baat karna pasand hai")[0].intent == "something_else"
+    assert read("रिया को शाम पसंद है, रविवार को बात करनी है")[0].intent == "find_moment"
+
+
+@pytest.mark.parametrize(
+    "said, part, at",
+    [
+        ("Riya every Sunday at 6", "any", time(18)),
+        ("Riya at 9:30 tomorrow", "any", time(9, 30)),
+        ("Riya at 8 in the morning", "morning", time(8)),
+        ("Riya at 11 am", "any", time(11)),
+        ("Riya at 5pm", "any", time(17)),
+        ("Riya se 5 baje", "any", time(17)),
+        ("रिया से 10 बजे के बाद", "any", None),
+        ("Riya at 2nd cross road", "any", None),
+        ("Riya at home", "any", None),
+    ],
+)
+def test_an_hour_the_ai_skipped(said, part, at):
+    assert read(said, part=part)[0].when.at == at
+
+
+def test_a_change_leaves_the_rest_of_the_time_as_it_was():
+    first, _ = read("Riya in the first week of January, not Monday")
+    same = {"date": "2027-01-01", "is_new_request": False}
+    when = read("in the evening", earlier=first, part="evening", **same)[0].when
+    assert (when.until, when.not_days, when.part) == (date(2027, 1, 7), ("monday",), "evening")
+    # Another day takes the place of all that.
+    when = read("no, Sunday", earlier=first, day="sunday", is_new_request=False)[0].when
+    assert (when.day, when.until, when.not_days) == ("sunday", None, ())
+
+    today, _ = read("Riya today", day="today")
+    longer = read("30 minutes", earlier=today, day="today", minutes=30, is_new_request=False)[0]
+    assert (longer.when.day, longer.minutes) == ("today", 30)
+
+
+def test_an_hour_in_the_words_for_them_is_not_when_to_talk():
+    said = "Tell Riya dinner is at 8, and I want to talk on Sunday"
+    when = read(said, day="sunday", words_to_send="dinner is at 8")[0].when
+    assert (when.day, when.at) == ("sunday", None)
+
+
+def test_how_often_is_what_they_said_last():
+    first, _ = read("Riya every Sunday", day="sunday")
+    kept, _ = read("at 6 pm", earlier=first, day="sunday", at="18:00", is_new_request=False)
+    assert (kept.repeats, kept.is_only_once) == ("weekly", False)
+    daily, _ = read("no, every day", earlier=first, is_new_request=False)
+    assert (daily.repeats, daily.is_only_once) == (None, True)

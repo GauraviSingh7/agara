@@ -1,0 +1,32 @@
+[
+  {"said": "Riya prefers evenings", "what": "remember", "person": "Riya", "about": "good_time", "part": "evening"},
+  {"said": "Dadi ko subah baat karna pasand hai", "what": "remember", "person": "Dadi", "about": "good_time", "part": "morning"},
+  {"said": "रिया को शाम को बात करना पसंद है", "what": "remember", "person": "Riya", "about": "good_time", "part": "evening"},
+  {"said": "Riya is usually free after 8 pm", "what": "remember", "person": "Riya", "about": "good_time", "after": "20:00"},
+  {"said": "Riya is only free on weekends", "what": "remember", "person": "Riya", "about": "good_time", "day": "weekend"},
+  {"said": "Dadi sleeps after 9 pm", "what": "remember", "person": "Dadi", "about": "bad_time", "after": "21:00"},
+  {"said": "Nana dopahar mein sote hain", "what": "remember", "person": "Nana", "about": "bad_time", "part": "afternoon"},
+  {"said": "Riya is always busy on Mondays", "what": "remember", "person": "Riya", "about": "bad_time", "day": "monday"},
+  {"said": "Riya works on weekdays from 9 to 6", "what": "remember", "person": "Riya", "about": "bad_time", "weekdays": true, "after": "09:00", "before": "18:00"},
+  {"said": "Dadi 9 baje ke baad so jaati hain", "what": "remember", "person": "Dadi", "about": "bad_time", "after": "21:00"},
+  {"said": "Riya is always busy on Mondays and prefers evenings", "what": "remember", "person": "Riya", "about": "bad_time", "day": "monday", "second": "Riya prefers evenings"},
+  {"said": "She prefers mornings", "what": "remember", "person": "Riya", "about": "good_time", "part": "morning"},
+  {"said": "Dadi's birthday is on 5 January", "what": "remember", "person": "Dadi", "about": "note"},
+  {"said": "Remember that Nana loves old Hindi songs", "what": "remember", "person": "Nana", "about": "note", "words": "Nana loves old Hindi songs"},
+  {"said": "Yaad rakhna, Riya ko chai pasand hai", "what": "remember", "person": "Riya", "about": "note", "words": "Riya ko chai pasand hai"},
+  {"said": "Rahul likes mornings", "what": "remember", "about": "good_time", "part": "morning"},
+
+  {"said": "What do you remember about Riya?", "what": "recall", "person": "Riya"},
+  {"said": "When is Dadi's birthday?", "what": "recall", "person": "Dadi"},
+  {"said": "Dadi ke baare mein tumhe kya pata hai?", "what": "recall", "person": "Dadi"},
+  {"said": "What do you know about my family?", "what": "recall"},
+  {"said": "Forget that Riya prefers evenings", "what": "forget", "person": "Riya"},
+  {"said": "Riya wali baat bhool jao", "what": "forget", "person": "Riya"},
+
+  {"said": "I want to talk to Riya on Sunday evening"},
+  {"said": "Riya is busy tomorrow"},
+  {"said": "Don't let me forget to call Dadi"},
+  {"said": "Tell Dadi I always think of her"},
+  {"said": "I usually sleep after 11"},
+  {"said": "Dadi is not feeling well"}
+]

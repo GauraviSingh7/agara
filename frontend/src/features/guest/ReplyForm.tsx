@@ -5,8 +5,10 @@ import { Recorder } from "../../voice/Recorder";
 import { useOutbox } from "../../voice/useOutbox";
 import { useWords } from "../../voice/words";
 import { replyPath } from "./api";
+import { DeleteAnswer } from "./DeleteAnswer";
 
-type Step = "choose" | "voice" | "text" | "sent" | "kept";
+type Way = "voice" | "text";
+type Step = "choose" | "ask" | Way | "sent" | "kept" | "deleted";
 
 interface ReplyFormProps {
   token: string;
@@ -17,19 +19,23 @@ interface ReplyFormProps {
 export function ReplyForm({ token, to, hasReplied }: ReplyFormProps) {
   const words = useWords().guest;
   const [step, setStep] = useState<Step>(hasReplied ? "sent" : "choose");
+  const [way, setWay] = useState<Way>("voice");
+  // Never remembered between visits: the next person to open this link may be someone else.
+  const [hasAgreed, setHasAgreed] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [line, setLine] = useState("");
   const path = replyPath(token);
 
   // An answer from an earlier visit, or from before the signal dropped, has now arrived.
-  useOutbox(path, () => setStep((now) => (now === "voice" || now === "text" ? now : "sent")));
+  const isAnswering = (now: Step) => now === "ask" || now === "voice" || now === "text";
+  useOutbox(path, () => setStep((now) => (isAnswering(now) ? now : "sent")));
 
   async function send(fields: Record<string, string>, file?: Blob) {
     setIsSending(true);
     setProblem(null);
     try {
-      const answer = await sendOrKeep({ path, fields, file });
+      const answer = await sendOrKeep({ path, fields: { ...fields, agrees: "true" }, file });
       setLine("");
       setStep(answer === "kept" ? "kept" : "sent");
     } catch (error) {
@@ -42,6 +48,26 @@ export function ReplyForm({ token, to, hasReplied }: ReplyFormProps) {
   function goTo(next: Step) {
     setProblem(null);
     setStep(next);
+  }
+
+  /** The microphone and the text box only open after a yes. */
+  function answerBy(chosen: Way) {
+    setWay(chosen);
+    goTo(hasAgreed ? chosen : "ask");
+  }
+
+  if (step === "deleted") {
+    return (
+      <section className="stack">
+        <div className="stack" role="status">
+          <h2 className="title">{words.deletedTitle}</h2>
+          <p className="note">{words.deletedBody}</p>
+        </div>
+        <button type="button" className="button button--quiet" onClick={() => goTo("choose")}>
+          {words.replyAgain}
+        </button>
+      </section>
+    );
   }
 
   if (step === "sent" || step === "kept") {
@@ -57,6 +83,31 @@ export function ReplyForm({ token, to, hasReplied }: ReplyFormProps) {
             {words.replyAgain}
           </button>
         )}
+        <DeleteAnswer token={token} onDeleted={() => goTo("deleted")} />
+      </section>
+    );
+  }
+
+  if (step === "ask") {
+    return (
+      <section className="stack">
+        <h2 className="title">{words.askTitle}</h2>
+        <p>{words.askWho(to)}</p>
+        <p>{words.askSarvam(to)}</p>
+        <p>{words.askDelete}</p>
+        <button
+          type="button"
+          className="button button--main"
+          onClick={() => {
+            setHasAgreed(true);
+            goTo(way);
+          }}
+        >
+          {words.agree}
+        </button>
+        <button type="button" className="button button--quiet" onClick={() => goTo("choose")}>
+          {words.disagree}
+        </button>
       </section>
     );
   }
@@ -67,10 +118,10 @@ export function ReplyForm({ token, to, hasReplied }: ReplyFormProps) {
 
       {step === "choose" && (
         <>
-          <button type="button" className="button button--main" onClick={() => goTo("voice")}>
+          <button type="button" className="button button--main" onClick={() => answerBy("voice")}>
             {words.replyByVoice}
           </button>
-          <button type="button" className="button button--quiet" onClick={() => goTo("text")}>
+          <button type="button" className="button button--quiet" onClick={() => answerBy("text")}>
             {words.writeBack}
           </button>
         </>
@@ -125,7 +176,6 @@ export function ReplyForm({ token, to, hasReplied }: ReplyFormProps) {
           {words.cancel}
         </button>
       )}
-      <p className="note">{words.privacy(to)}</p>
     </section>
   );
 }

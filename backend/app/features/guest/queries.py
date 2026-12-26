@@ -26,6 +26,9 @@ class GuestLinkStore(Protocol):
     async def share_phone(self, owner_id: UUID, thought_id: UUID, is_shared: bool) -> None:
         """Show or hide the sender's number on every link to this thought."""
 
+    async def take_reply(self, link_id: UUID, most: int) -> bool:
+        """Count one more answer. False if this link has had them all."""
+
 
 class MemoryGuestLinks:
     def __init__(self):
@@ -42,6 +45,13 @@ class MemoryGuestLinks:
 
     async def share_phone(self, owner_id, thought_id, is_shared):
         self._change(owner_id, thought_id, share_phone=is_shared)
+
+    async def take_reply(self, link_id, most):
+        for key, link in self.rows.items():
+            if link.id == link_id and link.replies_taken < most:
+                self.rows[key] = replace(link, replies_taken=link.replies_taken + 1)
+                return True
+        return False
 
     def _change(self, owner_id, thought_id, **changes):
         for key, link in self.rows.items():
@@ -85,3 +95,13 @@ class PostgresGuestLinks:
                 " where owner_id = %s and thought_id = %s and revoked_at is null",
                 (is_shared, owner_id, thought_id),
             )
+
+    async def take_reply(self, link_id, most):
+        async with self._pool.connection() as db:
+            # One statement, so two answers at the same moment cannot both be the last.
+            cursor = await db.execute(
+                "update guest_links set replies_taken = replies_taken + 1"
+                " where id = %s and replies_taken < %s",
+                (link_id, most),
+            )
+            return cursor.rowcount == 1

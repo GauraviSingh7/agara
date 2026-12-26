@@ -1,14 +1,20 @@
 """The whole app: login, the chat and voice notes, nudges, and the built web pages.
 
-    uv run uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload
 """
 
+import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, nullcontext
+from contextlib import asynccontextmanager, nullcontext, suppress
+from ipaddress import ip_address
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException
 from psycopg.conninfo import conninfo_to_dict
 
+from app.calendar.api import router as calendar_router
+from app.calendar.calendars import GoogleCalendars
+from app.calendar.tokens import GoogleTokens, MemoryCalendarAccounts, PostgresCalendarAccounts
 from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
 from app.db.migrate import is_up_to_date
@@ -18,14 +24,23 @@ from app.features.auth.api import ready_user
 from app.features.auth.api import router as account_router
 from app.features.auth.queries import MemoryAccounts, PostgresAccounts
 from app.features.auth.service import AccountDirectory, NoPeople
+from app.features.calls import talks
 from app.features.calls.api import router as calls_router
+from app.features.chat.demo import add_demo_chat
+from app.features.home.api import router as home_router
 from app.features.nudges.api import router as nudges_router
+from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 
 # Importing it also registers its executor with actions.
 from app.features.reminders import service as _reminders  # noqa: F401
 from app.features.reminders.api import router as reminders_router
-from app.scheduler.tick import start_scheduler, stop_scheduler
-from app.voice.dev import DemoDirectory, add_demo_users
+from app.features.reminders.mine import keep_reminding
+from app.scheduler.after_call import keep_asking_after_calls
+from app.scheduler.before_call import keep_reminding_before_calls
+from app.scheduler.deleted_calls import keep_asking_about_deleted_calls
+from app.scheduler.tick import keep_nudging
+from app.scheduler.weekly_calls import keep_asking_every_week
+from app.voice.dev import DEMO_RIYA, DEMO_USER, DemoDirectory, add_demo_users
 from app.voice.install import build_context, install_voice
 from app.voice.settings import VoiceSettings, get_voice_settings
 
@@ -38,6 +53,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
             "Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY for login."
             " Or set APP_ENV=development and leave SUPABASE_URL empty, to use made-up people."
         )
+    _check_address(settings)
     url = voice.database_url.get_secret_value() if voice.database_url else None
     pool = make_pool(url) if url else None
     accounts = (
@@ -45,27 +61,64 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         if pool
         else MemoryAccounts()
     )
+    use_store(PostgresNudges(pool) if pool else MemoryNudges())
+    talks.use_store(talks.PostgresTalks(pool) if pool else talks.MemoryTalks())
     circle = DemoDirectory(voice.demo_phone) if settings.has_demo_login else NoPeople()
+
+    context = build_context(voice, AccountDirectory(accounts, circle), pool)
+    google = None
+    if settings.google_client_id and settings.google_client_secret:
+        google = GoogleTokens(
+            settings.google_client_id,
+            settings.google_client_secret,
+            PostgresCalendarAccounts(pool) if pool else MemoryCalendarAccounts(),
+        )
+        context.calendars = GoogleCalendars(google.access_token, google.email)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if url and _is_proactor(asyncio.get_running_loop()):
+            # uvicorn picks it on Windows, and psycopg's async mode can't use it.
+            raise RuntimeError(
+                "On Windows, start with: uvicorn app.main:app --loop asyncio:SelectorEventLoop"
+            )
         if url and not is_up_to_date(url):
             raise RuntimeError("The database is behind. Run: uv run python -m app.db.migrate")
         async with pool or nullcontext():
             if pool and settings.has_demo_login:
                 await add_demo_users(pool)
-            scheduler = start_scheduler(settings)
+            if settings.has_demo_login and voice.demo_data:
+                await add_demo_chat(context, DEMO_USER, DEMO_RIYA)
+            tasks = [
+                asyncio.create_task(keep_reminding(context)),
+                asyncio.create_task(keep_nudging(context, accounts, settings)),
+                asyncio.create_task(keep_reminding_before_calls(context, accounts.everyone)),
+                asyncio.create_task(keep_asking_after_calls(context, accounts.everyone)),
+                asyncio.create_task(keep_asking_about_deleted_calls(context)),
+                asyncio.create_task(keep_asking_every_week(context)),
+            ]
             try:
                 yield
             finally:
-                stop_scheduler(scheduler)
+                for task in tasks:
+                    task.cancel()
+                for task in tasks:
+                    with suppress(asyncio.CancelledError):
+                        await task
 
-    app = FastAPI(title="Agara", lifespan=lifespan)
+    # The list of addresses is for us, and not for whoever finds the public one.
+    shown = (
+        {} if voice.is_development else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    )
+    app = FastAPI(title="Agara", lifespan=lifespan, **shown)
     app.state.settings = settings
     app.state.accounts = accounts
+    app.state.google = google
     install_error_handlers(app)
-    install_voice(app, build_context(voice, AccountDirectory(accounts, circle), pool), ready_user)
+    install_voice(app, context, ready_user)
     app.include_router(account_router)
+    app.include_router(home_router)
+    app.include_router(calendar_router)
     app.include_router(actions_router)
     app.include_router(nudges_router)
     app.include_router(calls_router)
@@ -85,6 +138,34 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         # Every other address opens the web app, which has its own pages.
         app.frontend("/", directory=built, fallback="index.html")
     return app
+
+
+def _check_address(settings: Settings) -> None:
+    """Stops two mistakes that nobody would notice until it is too late."""
+    url = urlsplit(settings.public_url)
+    if settings.has_demo_login and not _is_at_home(url.hostname or ""):
+        raise RuntimeError(
+            "This is the demo login, and PUBLIC_URL is a public address. Anyone could open the app"
+            " as somebody else. Set APP_ENV=production and the SUPABASE settings."
+        )
+    if settings.app_env != "development" and url.scheme != "https":
+        raise RuntimeError(
+            "Set PUBLIC_URL to the https address of the app. Links to WhatsApp are made with it,"
+            " and phones only allow the microphone on https."
+        )
+
+
+def _is_at_home(host: str) -> bool:
+    """This computer, or one on the same Wi-Fi, to try it on a phone."""
+    try:
+        return ip_address(host).is_private
+    except ValueError:
+        return host == "localhost" or host.endswith((".localhost", ".local"))
+
+
+def _is_proactor(loop: asyncio.AbstractEventLoop) -> bool:
+    proactor = getattr(asyncio, "ProactorEventLoop", None)  # only on Windows
+    return proactor is not None and isinstance(loop, proactor)
 
 
 def _is_on_this_computer(url: str) -> bool:

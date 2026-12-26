@@ -2,13 +2,12 @@ from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-import pytest
 from fastapi.testclient import TestClient
 
 from app.calendar.slots import FreeSlot
 from app.core.auth import DEMO_USER_ID
 from app.core.rhythm import PersonRhythm, Rhythm
-from app.features.nudges import queries, service
+from app.features.nudges import service
 from app.features.nudges.models import NudgeState
 from app.main import app
 
@@ -26,13 +25,6 @@ def _slot(h1, h2):
     d = datetime(2026, 12, 25, h1, 0, tzinfo=TZ)
     e = datetime(2026, 12, 25, h2, 0, tzinfo=TZ)
     return FreeSlot(start=d, end=e)
-
-
-@pytest.fixture(autouse=True)
-def _clean():
-    queries.clear()
-    yield
-    queries.clear()
 
 
 def test_pick_one_returns_overdue_person_in_free_slot():
@@ -69,10 +61,10 @@ def test_pick_one_respects_daily_cooldown():
     assert service.pick_one(people, [_slot(9, 13)], now) is None
 
 
-def test_create_nudge_persists_and_api_returns_it():
+async def test_create_nudge_persists_and_api_returns_it():
     now = datetime(2026, 12, 25, 10, 0, tzinfo=TZ)
     p = _person("Mom", Rhythm.weekly, last_talked=now - timedelta(days=30))
-    n = service.create_nudge(DEMO_USER_ID, p, reason="weekly check-in due", now=now)
+    n = await service.create_nudge(DEMO_USER_ID, p, reason="weekly check-in due", now=now)
     assert n.state == NudgeState.pending
 
     client = TestClient(app)
@@ -87,11 +79,11 @@ def test_create_nudge_persists_and_api_returns_it():
     assert len(r.json()) == 1
 
 
-def test_api_404_for_unknown_or_other_users_nudge():
+async def test_api_404_for_unknown_or_other_users_nudge():
     now = datetime(2026, 12, 25, 10, 0, tzinfo=TZ)
     p = _person("Mom", Rhythm.weekly, last_talked=now - timedelta(days=30))
     someone_else = UUID("00000000-0000-0000-0000-000000000099")
-    n = service.create_nudge(someone_else, p, "x", now)
+    n = await service.create_nudge(someone_else, p, "x", now)
     client = TestClient(app)
     assert client.get(f"/v1/nudges/{n.id}").status_code == 404
     assert client.get(f"/v1/nudges/{uuid4()}").status_code == 404

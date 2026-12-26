@@ -1,6 +1,4 @@
-"""
-Call flow (SRS flow A, steps 4-6).
-"""
+"""Ringing someone from the chat, and asking afterwards whether you talked."""
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -9,7 +7,12 @@ from uuid import UUID
 
 from app.features.calls import queries
 from app.features.calls.models import CallChannel, CallLog, StartCallResponse
+from app.features.chat.inbox import tell
+from app.features.chat.models import TalkedCard
 from app.features.nudges import service as nudge_service
+from app.voice.context import VoiceContext
+from app.voice.errors import NotFound, Refused
+from app.voice.phone import international
 
 
 def build_link(channel: CallChannel, phone: str, message: str | None = None) -> str:
@@ -24,29 +27,33 @@ def build_link(channel: CallChannel, phone: str, message: str | None = None) -> 
     return url
 
 
-def start_call(
+async def start_call(
+    ctx: VoiceContext,
     owner_id: UUID,
     person_id: UUID,
-    person_name: str,
-    channel: CallChannel,
-    phone: str,
+    channel: CallChannel = CallChannel.phone,
     nudge_id: UUID | None = None,
 ) -> StartCallResponse:
+    """The link that rings them. Asks "Did you two talk?" in the chat for when you come back."""
+    person = await ctx.directory.person(owner_id, person_id)
+    if person is None:
+        raise NotFound("We can't find that person.")
+    if channel == CallChannel.whatsapp:
+        number = international(person.whatsapp_phone)
+    else:
+        number = international(person.phone) or international(person.whatsapp_phone)
+    if number is None:
+        raise Refused(f"There's no number for {person.nickname} yet.")
+
     log = CallLog(
         owner_id=owner_id,
-        person_id=person_id,
-        person_name=person_name,
+        person_id=person.id,
+        person_name=person.nickname,
         channel=channel,
         started_at=datetime.now(UTC),
     )
     queries.put(log)
     if nudge_id:
-        nudge_service.mark_acted(owner_id, nudge_id)
-    return StartCallResponse(call_id=log.id, link=build_link(channel, phone))
-
-
-def record_result(owner_id: UUID, call_id: UUID, talked: bool) -> CallLog | None:
-    c = queries.get(call_id)
-    if c is None or c.owner_id != owner_id:
-        return None
-    return queries.set_talked(call_id, talked)
+        await nudge_service.mark_acted(owner_id, nudge_id)
+    await tell(ctx, owner_id, TalkedCard(person_id=person.id), log.id, "talked?")
+    return StartCallResponse(call_id=log.id, link=build_link(channel, number))

@@ -11,7 +11,7 @@ module stays dependency-free for unit tests.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, time
 from uuid import UUID
 
 from app.calendar.slots import FreeSlot
@@ -27,11 +27,15 @@ def pick_one(
     people: list[PersonRhythm],
     free_slots: list[FreeSlot],
     now: datetime,
+    quiet: tuple[time, time] | None = None,
 ) -> PersonRhythm | None:
     """One person who is due, outside quiet hours, with at most one unasked
-    nudge a day, inside a free calendar slot."""
+    nudge a day, inside a free calendar slot. `quiet` is the user's own
+    (from, until), read on `now`'s clock; without it, the app's default."""
     settings = get_settings()
-    if is_quiet(now, settings.quiet_hours_start, settings.quiet_hours_end):
+    if quiet is None:
+        quiet = (time(settings.quiet_hours_start), time(settings.quiet_hours_end))
+    if is_quiet(now, *quiet):
         return None
     if contains_now(free_slots, now) is None:
         return None
@@ -46,8 +50,8 @@ def pick_one(
     return candidates[0]
 
 
-def create_nudge(
-    owner_id: UUID, person: PersonRhythm, reason: str, now: datetime
+async def create_nudge(
+    owner_id: UUID, person: PersonRhythm, reason: str, now: datetime, asked: bool = False
 ) -> Nudge:
     nudge = Nudge(
         owner_id=owner_id,
@@ -55,20 +59,22 @@ def create_nudge(
         person_name=person.name,
         reason=reason,
         created_at=now,
+        asked=asked,
     )
-    queries.put(nudge)
+    await queries.store().add(nudge)
     return nudge
 
 
-def mark_opened(owner_id: UUID, nudge_id: UUID) -> Nudge | None:
-    n = queries.get(nudge_id)
-    if n is None or n.owner_id != owner_id:
-        return None
-    return queries.set_state(nudge_id, NudgeState.opened)
+async def mark_opened(owner_id: UUID, nudge_id: UUID) -> Nudge | None:
+    return await _set_own(owner_id, nudge_id, NudgeState.opened)
 
 
-def mark_acted(owner_id: UUID, nudge_id: UUID) -> Nudge | None:
-    n = queries.get(nudge_id)
+async def mark_acted(owner_id: UUID, nudge_id: UUID) -> Nudge | None:
+    return await _set_own(owner_id, nudge_id, NudgeState.acted)
+
+
+async def _set_own(owner_id: UUID, nudge_id: UUID, state: NudgeState) -> Nudge | None:
+    n = await queries.store().get(nudge_id)
     if n is None or n.owner_id != owner_id:
         return None
-    return queries.set_state(nudge_id, NudgeState.acted)
+    return await queries.store().set_state(nudge_id, state)

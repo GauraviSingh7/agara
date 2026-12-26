@@ -1,8 +1,10 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import "../../voice/voice.css";
+import { useEffect, useState, type FormEvent } from "react";
 import "./auth.css";
 import { HttpError } from "../../voice/http";
 import type { Gender, Me, Setup } from "./api";
+import { AppNav } from "../../ui/AppNav";
+import { Field } from "../../ui/Field";
+import { CalendarSection } from "../calendar/CalendarSection";
 import { DEMO_PEOPLE } from "./session";
 import { useAuthWords } from "./words";
 
@@ -60,135 +62,161 @@ export function SetupScreen({ me, onSave, onSignOut }: Props) {
     void attempt(() => onSave({ ...setup, phone: setup.phone?.trim() || null }));
   };
 
-  return (
-    <main className="screen">
-      <div className="stack">
-        <h1 className="title">{isFirstTime ? words.setUp : words.settings}</h1>
-        {isFirstTime && <p className="note">{words.setUpBody}</p>}
-      </div>
-      <form className="setup" onSubmit={save}>
-        <Field label={words.name}>
-          <input
-            required
-            maxLength={40}
-            autoComplete="name"
-            value={setup.name}
-            onChange={(event) => change({ name: event.target.value })}
-          />
-        </Field>
-        <Field label={words.agentName} note={words.agentNameNote}>
-          <input
-            required
-            maxLength={24}
-            autoComplete="off"
-            value={setup.agent_name}
-            onChange={(event) => change({ agent_name: event.target.value })}
-          />
-        </Field>
-        <Field label={words.language}>
-          <select
-            value={setup.language}
-            onChange={(event) => change({ language: event.target.value })}
-          >
-            {Object.entries(LANGUAGES).map(([code, name]) => (
-              <option key={code} value={code}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label={words.gender} note={words.genderNote}>
-          <select
-            value={setup.gender ?? ""}
-            onChange={(event) => change({ gender: (event.target.value || null) as Gender | null })}
-          >
-            <option value="">{words.notSaid}</option>
-            <option value="Female">{words.female}</option>
-            <option value="Male">{words.male}</option>
-          </select>
-        </Field>
-        <Field label={words.phone} note={words.phoneNote}>
-          <input
-            type="tel"
-            autoComplete="tel"
-            placeholder="+91 98765 43210"
-            value={setup.phone ?? ""}
-            onChange={(event) => change({ phone: event.target.value })}
-          />
-        </Field>
-        <fieldset className="setup__quiet">
-          <legend>{words.quiet}</legend>
-          <p className="note">{words.quietNote}</p>
-          <div className="setup__times">
-            <Field label={words.from}>
-              <input
-                type="time"
-                required
-                value={setup.quiet_from}
-                onChange={(event) => change({ quiet_from: event.target.value })}
-              />
-            </Field>
-            <Field label={words.until}>
-              <input
-                type="time"
-                required
-                value={setup.quiet_until}
-                onChange={(event) => change({ quiet_until: event.target.value })}
-              />
-            </Field>
-          </div>
-        </fieldset>
-        <Field label={words.timeZone}>
-          <select
-            value={setup.time_zone}
-            onChange={(event) => change({ time_zone: event.target.value })}
-          >
-            {timeZones(setup.time_zone).map((zone) => (
-              <option key={zone} value={zone}>
-                {zone.replaceAll("_", " ")}
-              </option>
-            ))}
-          </select>
-        </Field>
-        {isFirstTime && (
-          <label className="setup__agree">
-            <input
-              type="checkbox"
-              required
-              checked={setup.agrees_to_sarvam}
-              onChange={(event) => change({ agrees_to_sarvam: event.target.checked })}
-            />
-            <span>{words.agree}</span>
-          </label>
-        )}
-        {problem && (
-          <p className="note note--problem" role="alert">
-            {problem}
-          </p>
-        )}
-        <button type="submit" className="button button--main" disabled={isSaving}>
-          {isFirstTime ? words.finish : words.save}
-        </button>
-      </form>
-      <button
-        type="button"
-        className="button button--plain"
-        disabled={isSaving}
-        onClick={() => void attempt(onSignOut)}
-      >
-        {words.signOut}
-      </button>
-    </main>
-  );
-}
+  const title = isFirstTime ? words.setUp : words.settings;
 
-function Field({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
   return (
-    <label className="setup__field">
-      <span className="setup__label">{label}</span>
-      {children}
-      {note && <span className="note">{note}</span>}
-    </label>
+    <>
+      {!isFirstTime && <AppNav />}
+      <main className="setup">
+        <header className="setup__aside haze haze--day">
+          {isFirstTime && <span className="wordmark">agara</span>}
+          <div className="stack settle">
+            <h1 className="title">{title}</h1>
+            {isFirstTime && <p className="lede">{words.setUpBody}</p>}
+          </div>
+        </header>
+        <form className="setup__form" onSubmit={save}>
+          <fieldset className="setup__group">
+            <legend className="setup__legend" data-step="01">
+              {words.groupYou}
+            </legend>
+            <Field label={words.name}>
+              <input
+                required
+                maxLength={40}
+                autoComplete="name"
+                value={setup.name}
+                onChange={(event) => change({ name: event.target.value })}
+              />
+            </Field>
+            <Field label={words.agentName} note={words.agentNameNote}>
+              <input
+                required
+                maxLength={24}
+                autoComplete="off"
+                value={setup.agent_name}
+                onChange={(event) => change({ agent_name: event.target.value })}
+              />
+            </Field>
+          </fieldset>
+
+          <fieldset className="setup__group">
+            <legend className="setup__legend" data-step="02">
+              {words.groupVoice}
+            </legend>
+            <Field label={words.language}>
+              <select
+                value={setup.language}
+                onChange={(event) => change({ language: event.target.value })}
+              >
+                {Object.entries(LANGUAGES).map(([code, name]) => (
+                  <option key={code} value={code}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={words.gender} note={words.genderNote}>
+              <select
+                value={setup.gender ?? ""}
+                onChange={(event) => change({ gender: (event.target.value || null) as Gender | null })}
+              >
+                <option value="">{words.notSaid}</option>
+                <option value="Female">{words.female}</option>
+                <option value="Male">{words.male}</option>
+              </select>
+            </Field>
+          </fieldset>
+
+          <fieldset className="setup__group">
+            <legend className="setup__legend" data-step="03">
+              {words.groupReach}
+            </legend>
+            <Field label={words.phone} note={words.phoneNote}>
+              <input
+                type="tel"
+                autoComplete="tel"
+                placeholder="+91 98765 43210"
+                value={setup.phone ?? ""}
+                onChange={(event) => change({ phone: event.target.value })}
+              />
+            </Field>
+            <Field label={words.timeZone}>
+              <select
+                value={setup.time_zone}
+                onChange={(event) => change({ time_zone: event.target.value })}
+              >
+                {timeZones(setup.time_zone).map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone.replaceAll("_", " ")}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </fieldset>
+
+          <fieldset className="setup__group">
+            <legend className="setup__legend" data-step="04">
+              {words.quiet}
+            </legend>
+            <p className="note">{words.quietNote}</p>
+            <div className="setup__times">
+              <Field label={words.from}>
+                <input
+                  type="time"
+                  required
+                  value={setup.quiet_from}
+                  onChange={(event) => change({ quiet_from: event.target.value })}
+                />
+              </Field>
+              <Field label={words.until}>
+                <input
+                  type="time"
+                  required
+                  value={setup.quiet_until}
+                  onChange={(event) => change({ quiet_until: event.target.value })}
+                />
+              </Field>
+            </div>
+          </fieldset>
+
+            <div className="setup__actions">
+            {isFirstTime && (
+              <label className="check">
+                <input
+                  type="checkbox"
+                  required
+                  checked={setup.agrees_to_sarvam}
+                  onChange={(event) => change({ agrees_to_sarvam: event.target.checked })}
+                />
+                <span>{words.agree}</span>
+              </label>
+            )}
+            {problem && (
+              <p className="note note--problem" role="alert">
+                {problem}
+              </p>
+            )}
+            <button type="submit" className="button button--main" disabled={isSaving}>
+              {isFirstTime ? words.finish : words.save}
+            </button>
+            <button
+              type="button"
+              className="button button--plain"
+              disabled={isSaving}
+              onClick={() => void attempt(onSignOut)}
+            >
+              {words.signOut}
+            </button>
+          </div>
+        </form>
+        {!isFirstTime && (
+          <div className="setup__form">
+            <CalendarSection />
+          </div>
+        )}
+      </main>
+    </>
   );
 }
 

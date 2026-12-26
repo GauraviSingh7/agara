@@ -1,5 +1,6 @@
 """Signing in, setting up an agent, and what works before that."""
 
+from contextlib import nullcontext
 from dataclasses import replace
 from datetime import UTC, datetime, time, timedelta
 from types import SimpleNamespace
@@ -144,6 +145,42 @@ def test_the_app_refuses_to_start_without_a_login(tmp_path):
         create_app(Settings(app_env="production"), VoiceSettings(app_env="production"))
 
 
+@pytest.mark.parametrize(
+    "address, is_public",
+    [
+        ("https://agara.example", True),
+        ("http://8.8.8.8", True),
+        ("http://localhost:8000", False),
+        ("http://192.168.1.20:8000", False),  # a phone on the same Wi-Fi
+    ],
+)
+def test_the_demo_login_never_runs_on_a_public_address(make, address, is_public):
+    with pytest.raises(RuntimeError, match="demo login") if is_public else nullcontext():
+        make(public_url=address)
+
+
+def test_a_public_app_needs_https_and_hides_its_list_of_addresses(tmp_path):
+    def build(address):
+        login = {"supabase_url": SUPABASE, "supabase_publishable_key": "public"}
+        settings = Settings(_env_file=None, app_env="production", public_url=address, **login)
+        voice = VoiceSettings(
+            _env_file=None,
+            app_env="production",
+            database_url="postgresql://localhost:1/agara",
+            supabase_url=SUPABASE,
+            supabase_service_key="secret",
+            guest_page=tmp_path / "guest.html",
+        )
+        return create_app(settings, voice)
+
+    with pytest.raises(RuntimeError, match="PUBLIC_URL"):
+        build("http://localhost:8000")
+    client = TestClient(build("https://agara.example"))  # not started, so nothing connects
+    assert client.get("/healthz").status_code == 200
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert client.get(path).status_code == 404
+
+
 def test_nothing_works_until_the_agent_is_set_up(demo):
     assert demo.get("/v1/chat/messages").status_code == 403
     saved = demo.put("/v1/me", json=SETUP)
@@ -236,7 +273,7 @@ async def test_the_agent_keeps_to_quiet_hours_unless_asked(context):
 
     async def offered(**when):
         request = Request(intent="find_moment", when=When(day="tomorrow", **when))
-        times = await chat._times(context, UUID(int=1), person, request)
+        times, _ = await chat._times(context, UUID(int=1), person, request)
         return [start.astimezone(TZ).time() for start in times]
 
     assert await offered(part="evening") == []

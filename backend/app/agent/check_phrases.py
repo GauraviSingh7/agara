@@ -1,13 +1,16 @@
 """How well sentences are understood: `uv run python -m app.agent.check_phrases`.
 
-Sends each sentence in tests/phrases/listener.json to Sarvam-105B and prints the fields that came
-back wrong. Takes about a minute and a rupee or two. Run it after changing the instructions.
+Sends each sentence in tests/phrases to Sarvam-105B and prints the fields that came back wrong.
+Takes about nine minutes and a few rupees. Run it after changing the instructions. After the
+command, name a file (listener, everyday, follow_up, last_person, heard_time, memory, several), or
+words the phrases hold.
 """
 
 import asyncio
 import json
 import sys
 from datetime import datetime
+from itertools import accumulate
 from pathlib import Path
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -16,41 +19,195 @@ from app.voice.context import Person
 from app.voice.sarvam import Sarvam, SpeechError
 from app.voice.settings import get_voice_settings
 
-from .understand import NOBODY, Reader, Request, as_form, understand
+from .errands import as_errand, understand_all
+from .follow_up import Call, follow_up
+from .hear_fact import hear_facts, looks_like_a_fact
+from .hear_time import hear_time
+from .several import for_each, who_gets_what
+from .times import When
+from .understand import NOBODY, Reader, Request, as_form
 
-PHRASES = Path(__file__).resolve().parents[2] / "tests" / "phrases" / "listener.json"
+PHRASES = Path(__file__).resolve().parents[2] / "tests" / "phrases"
 PEOPLE = [
     Person(UUID(int=number), name, "hi-IN") for number, name in enumerate(["Dadi", "Riya", "Nana"])
 ]
+# For the phrases about several people, in every language.
+MANY = [
+    Person(UUID(int=number), name, "hi-IN")
+    for number, name in enumerate(["Kabir", "Meera", "Riya", "Dadi", "Nana"], start=30)
+]
 # A Friday. The sentences are written for this day.
 NOW = datetime(2026, 12, 25, 11, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
-# Sarvam allows 60 calls a minute for the whole account, and a follow-up makes two.
-SECONDS_APART = 1.15
+# Sarvam allows 60 calls a minute for the whole account.
+SECONDS_A_CALL = 1.1
 # Left out of a phrase, a field should come back like this.
 USUAL = {"intent": "find_moment", "person": NOBODY, "day": "any", "part": "any"}
+USUAL |= {"not_days": (), "is_only_once": False}
 FIELDS = [
     "intent",
     "person",
+    "also",
     "minutes",
     "day",
+    "not_days",
     "date",
+    "until",
     "part",
     "at",
     "after",
     "before",
     "words_to_send",
+    "remind_of",
+    "in_minutes",
+    "is_only_once",
+    "repeats",
 ]
+
+
+# What the follow_up phrases are said about.
+CALLS = [
+    Call(UUID(int=11), "Riya", "agreed for Sunday 27 December at 11:00"),
+    Call(
+        UUID(int=12),
+        "Dadi",
+        "the person asked them, no answer yet, on offer: Saturday 26 December at 17:00",
+    ),
+]
+CONVERSATION = [
+    "Person: Dadi se baat karni hai",
+    f"You: Dadi: {CALLS[1].status}",
+    "Person: I want to talk to Riya for 20 minutes",
+    f"You: Riya: {CALLS[0].status}",
+]
+
+
+async def wrong_follow_up(reader: Reader, phrase: dict) -> dict[str, tuple]:
+    names = [person.nickname for person in PEOPLE]
+    found = await follow_up(reader, phrase["said"], NOW, CALLS, names, CONVERSATION)
+    got: dict = {"about": found.what if found else "other"}
+    if found:
+        got["call"] = next((n for n, c in enumerate(CALLS, 1) if c.moment_id == found.moment_id), 0)
+        got["is_busy_then"] = found.busy != When()
+        when = found.busy if got["is_busy_then"] else found.wanted
+        got |= {"day": when.day, "part": when.part, "at": when.at and f"{when.at:%H:%M}"}
+    usual = {"call": 1, "is_busy_then": False, "day": "any", "part": "any", "at": None}
+    wanted = {name: phrase.get(name, usual.get(name)) for name in got}
+    return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}
+
+
+async def wrong_several(reader: Reader, phrase: dict) -> dict[str, tuple]:
+    """What each of several people gets: a day to talk, or a thought. Nothing, for just one."""
+    said = phrase["said"]
+    parts = await who_gets_what(reader, said, MANY)
+    if parts is None:
+        return {"parts": (phrase["for"], None)}
+    if len(parts) < 2:
+        return (
+            {} if not phrase["for"] else {"parts": (phrase["for"], [p.nickname for p, _ in parts])}
+        )
+    found = await for_each(reader, said, Request(), parts, NOW)
+    got = {r.name_said: r.when.day if r.intent == "find_moment" else r.intent for r in found}
+    return (
+        {} if got == phrase["for"] else {"for": (phrase["for"], got, [part for _, part in parts])}
+    )
+
+
+async def wrong_memory(reader: Reader, phrase: dict) -> dict[str, tuple]:
+    said = phrase["said"]
+    found = await hear_facts(reader, said, PEOPLE, NOW, last_person=PEOPLE[1])
+    heard = found[0] if found else None
+    got: dict = {"what": heard and heard.what, "second": found[1].words if found[1:] else None}
+    if heard:
+        got["person"] = heard.person and heard.person.nickname
+    if heard and heard.what == "remember":
+        when = heard.when
+        got |= {"about": heard.about, "day": when.day, "part": when.part}
+        got |= {"after": when.after and f"{when.after:%H:%M}", "at": when.at}
+        got |= {"before": when.before and f"{when.before:%H:%M}"}
+        got["weekdays"] = "weekend" in when.not_days
+        got |= {"words": heard.words} if "words" in phrase else {}
+    # Without these words the AI is not even asked.
+    got["is_asked"] = looks_like_a_fact(said) or "what" not in phrase
+    usual = {"day": "any", "part": "any", "weekdays": False, "is_asked": True}
+    wanted = {name: phrase.get(name, usual.get(name)) for name in got}
+    return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}
+
+
+async def wrong_heard_time(reader: Reader, phrase: dict) -> dict[str, tuple]:
+    heard = await hear_time(reader, phrase["said"], NOW)
+    if heard is None or "none" in phrase:
+        return {} if heard is None and "none" in phrase else {"heard": (phrase, heard)}
+    is_busy = heard.busy != When()
+    when = heard.busy if is_busy else heard.wanted
+    got = {"day": when.day, "part": when.part, "after": when.after and f"{when.after:%H:%M}"}
+    got["is_busy_then"] = is_busy
+    usual = {"part": "any", "is_busy_then": False}
+    wanted = {name: phrase.get(name, usual.get(name)) for name in got}
+    return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}
+
+
+def found_in_words(request: Request) -> dict:
+    """What code finds without the AI."""
+    when = request.when
+    until = when.until and when.until.isoformat()
+    return {
+        "repeats": request.repeats,
+        "also": request.left_out,
+        "not_days": when.not_days,
+        "until": until,
+    }
 
 
 async def wrong_fields(reader: Reader, phrase: dict) -> dict[str, tuple]:
     earlier: Request | None = None
     if first := phrase.get("after_saying"):
-        earlier = await understand(reader, first, PEOPLE, NOW)
-    got = as_form(await understand(reader, phrase["said"], PEOPLE, NOW, earlier), PEOPLE)
+        earlier = await understand_all(reader, first, PEOPLE, NOW)
+    last = PEOPLE[1] if phrase["file"] == "last_person" else None
+    request = await understand_all(reader, phrase["said"], PEOPLE, NOW, earlier, last_person=last)
+    got = as_form(request, PEOPLE) | as_errand(request) | found_in_words(request)
     # A nickname that was not known, and the kind of call, only matter where the phrase has them.
     fields = FIELDS + [name for name in ("name_said", "by") if name in phrase]
     wanted = {name: phrase.get(name, USUAL.get(name)) for name in fields}
+    wanted["not_days"] = tuple(wanted["not_days"])
     return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}
+
+
+async def wrong_everyday(reader: Reader, phrase: dict) -> dict[str, tuple]:
+    """Read as in a chat with calls already in it. They must not change one by accident."""
+    names = [person.nickname for person in PEOPLE]
+    wrong, found = await asyncio.gather(
+        wrong_fields(reader, phrase),
+        follow_up(reader, phrase["said"], NOW, CALLS, names, CONVERSATION),
+    )
+    if phrase.get("intent") in ("any", "something_else"):
+        # Nobody and no time matters then, and with "any" the call in the chat is all that does.
+        is_open = phrase["intent"] == "any"
+        wrong = {name: pair for name, pair in wrong.items() if name == "intent" and not is_open}
+    about = found.what if found else "other"
+    # "any": the same words could as well be about the call.
+    if phrase.get("about") != "any" and about != phrase.get("about", "other"):
+        wrong["about"] = (phrase.get("about", "other"), about)
+    return wrong
+
+
+# These are read with one form, and the others with two at once.
+ONE_CALL = {
+    "follow_up": wrong_follow_up,
+    "heard_time": wrong_heard_time,
+    "memory": wrong_memory,
+    "several": wrong_several,
+}
+CHECKS = ONE_CALL | {"everyday": wrong_everyday}
+
+
+def _calls(phrase: dict) -> int:
+    if phrase["file"] == "several":
+        return 1 + len(phrase["for"])
+    if phrase["file"] in ONE_CALL:
+        return 1
+    if phrase["file"] == "everyday":
+        return 3
+    return 4 if "after_saying" in phrase else 2
 
 
 async def main() -> int:
@@ -59,16 +216,21 @@ async def main() -> int:
         print("SARVAM_API_KEY is empty.")
         return 1
     sarvam = Sarvam(settings.sarvam_api_key.get_secret_value(), settings.sarvam_base_url)
-    phrases = json.loads(PHRASES.read_text())
+    files = {path.stem: json.loads(path.read_text()) for path in sorted(PHRASES.glob("*.json"))}
+    phrases = [phrase | {"file": name} for name, rows in files.items() for phrase in rows]
+    if only := sys.argv[1:]:
+        phrases = [p for p in phrases if any(word in json.dumps(p) for word in only)]
 
-    async def check(place: int, phrase: dict) -> dict[str, tuple] | str:
-        await asyncio.sleep(place * SECONDS_APART)
+    async def check(calls_before: int, phrase: dict) -> dict[str, tuple] | str:
+        await asyncio.sleep(calls_before * SECONDS_A_CALL)
         try:
-            return await wrong_fields(sarvam, phrase)
+            check_one = CHECKS.get(phrase["file"], wrong_fields)
+            return await check_one(sarvam, phrase)
         except SpeechError as error:
             return error.reason
 
-    results = await asyncio.gather(*(check(*item) for item in enumerate(phrases)))
+    begins = accumulate(map(_calls, phrases), initial=0)
+    results = await asyncio.gather(*(check(*item) for item in zip(begins, phrases, strict=False)))
     await sarvam.close()
     for phrase, result in zip(phrases, results, strict=True):
         if result:

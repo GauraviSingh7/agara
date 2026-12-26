@@ -1,0 +1,191 @@
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useWords } from "../../voice/words";
+import { dayOf } from "../../voice/when";
+import type { Friend } from "./data";
+
+const TONES = ["rust", "blue", "ink"] as const;
+
+interface PeopleBookProps {
+  name: string;
+  friends: Friend[];
+  onSchedule: (friend: Friend) => void;
+  onRemind: (friend: Friend) => void;
+}
+
+const partOfDay = (hour: number) => (hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening");
+
+/** The letter an entry is filed under: its first letter, without accents, or # for anything else. */
+const letterOf = (name: string): string => {
+  const first = name.normalize("NFD").replace(/\p{M}/gu, "").charAt(0).toUpperCase();
+  return /\p{L}/u.test(first) ? first : "#";
+};
+
+/**
+ * Who would you like to talk to: one person in focus, and everyone in your circle in an address book
+ * beside them, filed A to Z, with an index down the side.
+ */
+export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookProps) {
+  const words = useWords();
+  const book = useRef<HTMLDivElement>(null);
+  // Filed the way an address book is, whatever order the server sent them in.
+  const entries = useMemo(
+    () => [...friends].sort((a, b) => a.name.localeCompare(b.name, words.locale)),
+    [friends, words.locale],
+  );
+  const soonest = entries.findIndex((friend) => friend.nextCall);
+  const [selected, setSelected] = useState(Math.max(0, soonest));
+  // The list can get shorter while it is open.
+  const place = Math.min(selected, entries.length - 1);
+  const friend = entries[place];
+  const letters = [...new Set(entries.map((entry) => letterOf(entry.name)))];
+
+  // Keep the chosen entry in view inside the book, without moving the page. Each row sits in its own
+  // wrapper, so it is the wrapper that is measured against the list.
+  useEffect(() => {
+    const list = book.current;
+    const entry = list?.querySelectorAll<HTMLElement>("[role=radio]")[place]?.parentElement;
+    if (!list || !entry) return;
+    if (entry.offsetTop < list.scrollTop) list.scrollTop = entry.offsetTop;
+    else if (entry.offsetTop + entry.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = entry.offsetTop + entry.offsetHeight - list.clientHeight;
+    }
+  }, [place]);
+
+  const move = (to: number) => {
+    const next = (to + entries.length) % entries.length;
+    setSelected(next);
+    book.current?.querySelectorAll<HTMLElement>("[role=radio]")[next]?.focus();
+  };
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") move(place + 1);
+    else if (event.key === "ArrowUp" || event.key === "ArrowLeft") move(place - 1);
+    else return;
+    event.preventDefault();
+  };
+
+  const status = (entry: Friend) =>
+    entry.nextCall ? words.home.callOn(dayOf(entry.nextCall, words.locale)) : null;
+
+  return (
+    <section className="people" aria-labelledby="people-title">
+      <div className="people__heading settle">
+        <p className="eyebrow">{words.home.greeting(partOfDay(new Date().getHours()), name)}</p>
+        <h1 id="people-title" className="display">
+          {words.chat.hello}
+        </h1>
+      </div>
+
+      {friend ? (
+        <>
+          <div className="people__focus" aria-live="polite">
+            <div className={`avatar avatar--${TONES[place % TONES.length]}`} aria-hidden="true">
+              <span>{friend.name.slice(0, 1)}</span>
+            </div>
+            <p className="people__name">{friend.name}</p>
+            <p className="note">{status(friend) ?? words.home.noCall}</p>
+            <div className="people__actions">
+              <button
+                type="button"
+                className="button button--main button--inline"
+                onClick={() => onSchedule(friend)}
+              >
+                {words.home.scheduleCall}
+              </button>
+              <button
+                type="button"
+                className="button button--quiet button--inline"
+                onClick={() => onRemind(friend)}
+              >
+                {words.home.addReminder}
+              </button>
+            </div>
+          </div>
+
+          <div className="book">
+            <header className="book__head haze haze--day" aria-hidden="true">
+              <div>
+                <p className="eyebrow">{words.home.people}</p>
+                <p className="book__note">{words.home.bookNote}</p>
+              </div>
+              <span className="book__count">{entries.length}</span>
+            </header>
+            <div className="book__leaves">
+              <div className="book__page">
+                <div
+                  ref={book}
+                  className="book__pages"
+                  role="radiogroup"
+                  aria-label={words.home.people}
+                  onKeyDown={onKeyDown}
+                >
+                  {entries.map((entry, index) => {
+                    const letter = letterOf(entry.name);
+                    const isFirstOfLetter =
+                      index === 0 || letterOf(entries[index - 1]?.name ?? "") !== letter;
+                    return (
+                      <div key={entry.id} className="book__entry">
+                        {isFirstOfLetter && (
+                          <span className="book__letter" aria-hidden="true">
+                            {letter}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={index === place}
+                          aria-label={entry.name}
+                          tabIndex={index === place ? 0 : -1}
+                          className="contact"
+                          onClick={() => setSelected(index)}
+                        >
+                          <span
+                            className={`contact__initial contact__initial--${TONES[index % TONES.length]}`}
+                            aria-hidden="true"
+                          >
+                            {entry.name.slice(0, 1)}
+                          </span>
+                          <span className="contact__who" aria-hidden="true">
+                            <span className="contact__name">{entry.name}</span>
+                            {status(entry) && <span className="contact__status">{status(entry)}</span>}
+                          </span>
+                          <Handset />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              <ol className="book__index" aria-hidden="true">
+                {letters.map((letter) => (
+                  <li key={letter}>
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      onClick={() =>
+                        setSelected(entries.findIndex((entry) => letterOf(entry.name) === letter))
+                      }
+                    >
+                      {letter}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </>
+      ) : (
+        <p className="lede">{words.home.nobodyYet}</p>
+      )}
+    </section>
+  );
+}
+
+/** A telephone handset, drawn small, at the end of each entry. */
+function Handset() {
+  return (
+    <svg className="contact__handset" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" />
+    </svg>
+  );
+}

@@ -1,0 +1,126 @@
+.tile {
+  /* Everything inside is sized in cqw, so a tile scales as one picture whatever its width. */
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: 0 24px 40px -22px rgb(0 0 0 / 0.8);
+}
+
+.tile--spiral {
+  aspect-ratio: 3 / 4;
+}
+
+.tile--spiral .artwork {
+  min-height: 0;
+}
+
+.tile--avatar {
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--color-ink) 38%, transparent) 1.1px, transparent 1.6px) 0 0 /
+      9px 9px,
+    var(--color-blue);
+}
+
+.tile__initial {
+  font: 400 38cqw / 1 var(--font-serif);
+}
+
+.tile--leaf {
+  aspect-ratio: 1;
+  align-items: center;
+  background: var(--color-raised);
+}
+
+.tile__band {
+  align-self: stretch;
+  padding: 4cqw 0;
+  background: var(--color-red);
+  font: 600 max(7px, 6cqw) / 1 var(--font-sans);
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.tile__day {
+  margin: auto;
+  font: 400 46cqw / 1 var(--font-serif);
+}
+
+.tile--cover {
+  aspect-ratio: 2 / 3;
+  justify-content: space-between;
+  background: var(--color-rust);
+  color: var(--color-paper);
+}
+
+/* A container cannot size its own padding in cqw, so the spacing sits on what is inside. */
+.tile--cover > *,
+.tile--note > * {
+  margin-inline: 11cqw;
+}
+
+.tile--cover > :first-child,
+.tile--note > :first-child {
+  margin-top: 11cqw;
+}
+
+.tile--cover > :last-child {
+  margin-bottom: 11cqw;
+}
+
+.tile__small {
+  font: 600 max(7px, 5.5cqw) / 1 var(--font-sans);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.tile__title {
+  font: 400 15cqw / 1 var(--font-serif);
+}
+
+.tile--note {
+  background: #1c1c1c;
+  color: var(--color-paper);
+}
+
+.tile--note .tile__small {
+  color: color-mix(in srgb, var(--color-paper) 55%, transparent);
+}
+
+.tile__mono {
+  margin-top: 6cqw;
+  font: 400 max(7px, 6cqw) / 1.6 ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.tile--envelope {
+  aspect-ratio: 5 / 2;
+  border: 1px solid var(--color-ink);
+}
+
+.tile__tab {
+  position: absolute;
+  top: 0;
+  left: 12cqw;
+  padding: 3cqw 8cqw;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font: 600 max(7px, 5cqw) / 1 var(--font-sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.tile--rings {
+  background: var(--color-red);
+}
+
+.tile--rings b {
+  position: absolute;
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+}

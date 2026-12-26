@@ -23,6 +23,8 @@ class VoiceSettings(BaseSettings):
     sarvam_voice: str | None = None
     # The most we spend on Sarvam in one day. A thought costs about 2 rupees.
     sarvam_daily_rupees: int = 50
+    # And the most for one person, so that nobody uses up everyone's. About eight voice notes.
+    sarvam_daily_rupees_each: int = 15
 
     database_url: SecretStr | None = None
     supabase_url: str | None = None
@@ -30,7 +32,10 @@ class VoiceSettings(BaseSettings):
     storage_bucket: str = "thoughts"
     local_files_dir: Path = REPO / "backend" / ".local" / "files"
 
-    # Fills the demo app with a few thoughts when it starts.
+    # Encrypts what people tell their agent to remember. Without it, only development remembers.
+    encryption_key: SecretStr | None = None
+
+    # Fills the demo with a chat that is under way when it starts. Never with real accounts.
     demo_data: bool = False
     # Your own number, to try the guest page's Call button. Empty shows no button.
     demo_phone: str | None = None

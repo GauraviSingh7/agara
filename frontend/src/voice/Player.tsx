@@ -1,3 +1,4 @@
+import "./voice.css";
 import { useEffect, useRef, useState } from "react";
 import { useWords } from "./words";
 
