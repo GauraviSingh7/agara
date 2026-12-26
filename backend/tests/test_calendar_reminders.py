@@ -14,3 +14,4 @@ def test_both_calendars_pop_up_15_minutes_before(google):  # noqa: F811
     # and wouldn't use the asker's reminders for a guest anyway.
     [om], [riya] = seen(google, "om"), seen(google, "riya")
     assert om["reminders"] == POPUP_15
+    assert riya["reminders"] == POPUP_15

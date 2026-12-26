@@ -326,7 +326,8 @@ async def _add_for_guest(token: str, moment: Moment, event: dict) -> None:
         r.raise_for_status()
         if r.json().get("items"):
             return
-        shared = ("summary", "start", "end", "conferenceData")
+        # With the reminders: made with the guest's own token, so the popup is on their phone.
+        shared = ("summary", "start", "end", "conferenceData", "reminders")
         own = {name: event[name] for name in shared if name in event}
         r = await client.post(
             events,
