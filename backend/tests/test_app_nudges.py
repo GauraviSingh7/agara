@@ -50,6 +50,7 @@ def test_the_app_runs_its_loops_for_the_demo_users(monkeypatch):
     seen = {}
     monkeypatch.setattr(main, "keep_nudging", recorder(seen, "nudging"))
     monkeypatch.setattr(main, "keep_reminding_before_calls", recorder(seen, "before calls"))
+    monkeypatch.setattr(main, "keep_asking_after_calls", recorder(seen, "after calls"))
     settings = get_settings()
     assert settings.has_demo_login, "tests run with the demo login"
 
@@ -63,4 +64,6 @@ def test_the_app_runs_its_loops_for_the_demo_users(monkeypatch):
     assert accounts is app.state.accounts
     _ctx, reminded = seen["before calls"]
     assert reminded == [DEMO_USER, DEMO_RIYA]
-    assert seen["nudging stopped"] and seen["before calls stopped"]
+    _ctx, asked = seen["after calls"]
+    assert asked == [DEMO_USER, DEMO_RIYA]
+    assert seen["nudging stopped"] and seen["before calls stopped"] and seen["after calls stopped"]

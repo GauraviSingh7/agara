@@ -31,6 +31,7 @@ from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 from app.features.reminders import service as _reminders  # noqa: F401
 from app.features.reminders.api import router as reminders_router
 from app.features.reminders.mine import keep_reminding
+from app.scheduler.after_call import keep_asking_after_calls
 from app.scheduler.before_call import keep_reminding_before_calls
 from app.scheduler.deleted_calls import keep_asking_about_deleted_calls
 from app.scheduler.tick import keep_nudging
@@ -87,6 +88,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
                 asyncio.create_task(keep_reminding(context)),
                 asyncio.create_task(keep_nudging(context, accounts, settings, nudged)),
                 asyncio.create_task(keep_reminding_before_calls(context, nudged)),
+                asyncio.create_task(keep_asking_after_calls(context, nudged)),
                 asyncio.create_task(keep_asking_about_deleted_calls(context)),
             ]
             try:
