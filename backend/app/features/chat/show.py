@@ -38,6 +38,8 @@ from .models import (
     ReminderOut,
     RemindersCard,
     RemindersOut,
+    TalkedCard,
+    TalkedOut,
     ThoughtCard,
     ThoughtCardOut,
     WhoCard,
@@ -92,6 +94,11 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
             return await _change(ctx, me, card)
         case DroppedCard():
             return await _dropped(ctx, me, card)
+        case TalkedCard():
+            person = await ctx.directory.person(me, card.person_id)
+            return person and TalkedOut(
+                nickname=person.nickname, person_id=person.id, answer=card.answer
+            )
         case ThoughtCard():
             return await _thought(ctx, me, card)
         case HelpCard():

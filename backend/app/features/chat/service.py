@@ -41,6 +41,7 @@ from .models import (
     PlanCard,
     ReminderCard,
     RemindersCard,
+    TalkedCard,
     ThoughtCard,
     WhoCard,
     WhyWho,
@@ -272,6 +273,16 @@ async def settle_dropped(
         else:
             # They see the times first, and the call stands until they say yes to them.
             done = _move_card(moment, await agents.other_times(ctx, me, moment, When(), When()))
+    await ctx.chat.set_card(me, message_id, done)
+    return replace(message, card=done)
+
+
+async def answer_talked(ctx: VoiceContext, me: UUID, message_id: UUID, talked: bool) -> ChatMessage:
+    """"Did you two talk?" The first answer counts."""
+    message = await get(ctx, me, message_id)
+    if not isinstance(message.card, TalkedCard) or message.card.answer is not None:
+        return message
+    done = message.card.model_copy(update={"answer": "yes" if talked else "no"})
     await ctx.chat.set_card(me, message_id, done)
     return replace(message, card=done)
 

@@ -107,6 +107,14 @@ class CancelCard(_Kept):
     moment_id: UUID
 
 
+class TalkedCard(_Kept):
+    """After a call: "Did you two talk?" The answer tells the agent who to suggest next."""
+
+    kind: Literal["talked"] = "talked"
+    person_id: UUID
+    answer: Literal["yes", "no"] | None = None
+
+
 class DroppedCard(_Kept):
     """They deleted an agreed call in Google Calendar. Asks what they would like."""
 
@@ -169,6 +177,7 @@ Card = Annotated[
     | MoveCard
     | CancelCard
     | DroppedCard
+    | TalkedCard
     | ThoughtCard
     | HelpCard
     | ReminderCard
@@ -280,6 +289,14 @@ class CancelOut(BaseModel):
     start: datetime | None
 
 
+class TalkedOut(BaseModel):
+    kind: Literal["talked"] = "talked"
+    nickname: str
+    # To open the recording screen for them after "No answer".
+    person_id: UUID
+    answer: Literal["yes", "no"] | None
+
+
 class DroppedOut(BaseModel):
     kind: Literal["dropped"] = "dropped"
     nickname: str
@@ -328,6 +345,7 @@ CardOut = Annotated[
     | MoveOut
     | CancelOut
     | DroppedOut
+    | TalkedOut
     | ThoughtCardOut
     | HelpOut
     | ReminderOut
@@ -349,6 +367,10 @@ class MessageOut(BaseModel):
 
 class PersonIn(BaseModel):
     person_id: UUID
+
+
+class TalkedIn(BaseModel):
+    talked: bool
 
 
 class DroppedIn(BaseModel):
