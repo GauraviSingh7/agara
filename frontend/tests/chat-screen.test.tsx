@@ -19,6 +19,7 @@ const plan = (changes: Partial<PlanCard> = {}): PlanCard => ({
   voice_url: null,
   voice_ms: null,
   voice_words: null,
+  from_answer: false,
   ...changes,
 });
 
@@ -259,7 +260,7 @@ test("the asker sees new times, and can look later when none are left", async ()
 });
 
 test("moving a call shows the new times, and changes it only after a yes", async () => {
-  const chat = serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [MONDAY] })], {
+  const chat = serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [MONDAY], from_answer: false })], {
     "POST /v1/chat/messages/a1/yes": () => {
       chat.messages = [agent(moment({ round: 2, is_again: true, moved_from: SUNDAY }))];
       return json(chat.messages[0]);
@@ -290,7 +291,7 @@ test("cancelling asks first, and says so afterwards", async () => {
 });
 
 test("when no other time fits, the agreed one stands", async () => {
-  serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [] })]);
+  serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [], from_answer: false })]);
   render(<ChatScreen />);
   await screen.findByText(/is still on/);
   expect(screen.queryByRole("button", { name: "Yes, change it" })).toBeNull();
@@ -335,6 +336,14 @@ test("someone else's thought has nothing to delete", async () => {
   render(<ChatScreen />);
   await screen.findByText("From Om");
   expect(screen.queryByRole("button", { name: "Delete this" })).toBeNull();
+});
+
+test("a time that Dadi named in her answer says where it is from", async () => {
+  serve([agent({ kind: "move", nickname: "Dadi", start: null, options: [MONDAY], from_answer: true })]);
+  render(<ChatScreen />);
+  await screen.findByText("Dadi said when they can talk, so I looked for a time then.");
+  expect(screen.getByText("Offer Dadi other times?")).toBeTruthy();
+  expect(button("Yes, change it")).toBeTruthy();
 });
 
 test("a WhatsApp link is only made when it is asked for", async () => {

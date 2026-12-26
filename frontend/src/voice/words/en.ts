@@ -173,6 +173,7 @@ export const en = {
     deleteThought: "Delete this",
     deleteThoughtBody: "It is deleted for both of you, with any answers and WhatsApp links. This can't be undone.",
     gone: "This is no longer here.",
+    fromAnswer: (name: string) => `${name} said when they can talk, so I looked for a time then.`,
     droppedTitle: (name: string) => `You deleted your call with ${name} from Google Calendar`,
     droppedBody: (name: string) => `${name} still expects it. What would you like to do?`,
     droppedMove: "Find another time",

@@ -23,6 +23,8 @@ export interface PlanCard {
   voice_url: string | null;
   voice_ms: number | null;
   voice_words: string | null;
+  /** They named the time themselves, in an answer from their page. */
+  from_answer: boolean;
 }
 
 export interface CallCard {
@@ -66,6 +68,7 @@ export interface MoveCard {
   start: string | null;
   /** Empty when nothing else suits both. */
   options: string[];
+  from_answer: boolean;
 }
 
 export interface CancelCard {

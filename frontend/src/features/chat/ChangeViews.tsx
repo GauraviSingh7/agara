@@ -31,6 +31,7 @@ export function MoveView({ messageId, card, isBusy, run }: ChangeProps<MoveCard>
   }
   return (
     <>
+      {card.from_answer && <p className="note">{words.chat.fromAnswer(nickname)}</p>}
       <h2 className="card__title">
         {start ? words.chat.moveTitle(nickname) : words.chat.offerOthers(nickname)}
       </h2>

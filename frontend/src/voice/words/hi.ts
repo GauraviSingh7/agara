@@ -172,6 +172,7 @@ export const hi: Words = {
     deleteThought: "इसे हटाएँ",
     deleteThoughtBody: "यह दोनों के लिए हट जाएगा, जवाबों और WhatsApp के लिंक के साथ। यह वापस नहीं आएगा।",
     gone: "यह अब यहाँ नहीं है।",
+    fromAnswer: (name) => `${name} ने बताया कि कब बात हो सकती है, इसलिए उसी के आसपास समय ढूँढे हैं।`,
     droppedTitle: (name) => `${name} के साथ आपकी कॉल Google Calendar से हट गई है`,
     droppedBody: (name) => `${name} के लिए यह कॉल अभी भी तय है। अब क्या करना है?`,
     droppedMove: "कोई और समय ढूँढें",

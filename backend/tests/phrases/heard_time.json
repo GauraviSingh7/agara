@@ -1,0 +1,17 @@
+[
+  {"said": "रविवार शाम को फ़ोन करना", "day": "sunday", "part": "evening"},
+  {"said": "Sunday ko baat karte hain beta", "day": "sunday"},
+  {"said": "kal 7 baje ke baad phone kar lena", "day": "tomorrow", "after": "19:00"},
+  {"said": "Call me on Monday morning, I'll be home", "day": "monday", "part": "morning"},
+  {"said": "मैं कल दोपहर को ख़ाली हूँ", "day": "tomorrow", "part": "afternoon"},
+  {"said": "ಭಾನುವಾರ ಸಂಜೆ ಫೋನ್ ಮಾಡು", "day": "sunday", "part": "evening"},
+  {"said": "अगली बार हींग थोड़ी पहले डालना। रविवार को फ़ोन करना।", "day": "sunday"},
+  {"said": "Saturday won't work, I'm at a wedding", "day": "saturday", "is_busy_then": true},
+  {"said": "रविवार को नहीं हो पाएगा, मेहमान आ रहे हैं", "day": "sunday", "is_busy_then": true},
+  {"said": "रविवार को खीर बनाई थी, तुम्हारी याद आई", "none": true},
+  {"said": "Your uncle is coming on Monday", "none": true},
+  {"said": "raat ko dawai lena mat bhoolna", "none": true},
+  {"said": "Jab mann kare phone kar lena", "none": true},
+  {"said": "ख़ुश रहो बेटा, बहुत अच्छा लगा", "none": true},
+  {"said": "Diwali kab hai is saal?", "none": true}
+]

@@ -10,6 +10,7 @@ from app.voice.context import VoiceContext
 from app.voice.phone import international
 
 from .models import (
+    USUAL_MINUTES,
     CalendarCard,
     CallCard,
     CallOut,
@@ -42,7 +43,7 @@ from .models import (
     WhoCard,
     WhoOut,
 )
-from .service import USUAL_MINUTES, is_still_agreed
+from .service import is_still_agreed
 
 
 async def show(ctx: VoiceContext, message: ChatMessage) -> MessageOut:
@@ -131,6 +132,7 @@ async def _plan(ctx: VoiceContext, me: UUID, card: PlanCard) -> PlanOut | None:
         voice_url=await _link(ctx, note.voice_path) if note else None,
         voice_ms=note.duration_ms if note else None,
         voice_words=note.words if note else None,
+        from_answer=card.from_answer,
     )
 
 
@@ -177,7 +179,12 @@ async def _change(ctx: VoiceContext, me: UUID, card: MoveCard | CancelCard) -> C
     if not nickname:
         return None
     if isinstance(card, MoveCard):
-        return MoveOut(nickname=nickname, start=card.start, options=card.options)
+        return MoveOut(
+            nickname=nickname,
+            start=card.start,
+            options=card.options,
+            from_answer=card.from_answer,
+        )
     return CancelOut(
         nickname=nickname, has_app=moment.other_id is not None, start=moment.chosen_start
     )

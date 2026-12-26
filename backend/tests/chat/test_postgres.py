@@ -73,6 +73,11 @@ def test_a_moment_round_trips_and_is_settled_once(with_pool):
 
         await store.add(declined)
         assert (await store.close(declined.id)).state == "closed"
+        # Only where they said later when they can.
+        assert await store.next_round(declined) is None
+        reopened = await store.next_round(declined, reopens=True)
+        assert (reopened.state, reopened.round) == ("asking", 2)
+        assert (await store.close(declined.id)).state == "closed"
         assert await store.agree(declined.id, declined.options[0]) is None
 
     with_pool(work)

@@ -72,18 +72,24 @@ async def ask_me_again(ctx: VoiceContext, moment: Moment) -> None:
 
 
 async def other_times(
-    ctx: VoiceContext, user_id: UUID, moment: Moment, wanted: When, busy: When
+    ctx: VoiceContext,
+    user_id: UUID,
+    moment: Moment,
+    wanted: When,
+    busy: When,
+    here: datetime | None = None,
 ) -> Moment:
     """The moment as it would be if this person moved it. Nothing changes yet.
 
-    `wanted` is when they would like it instead, and `busy` is when they can't.
+    `wanted` is when they would like it instead, and `busy` is when they can't. `here` is now, for
+    whoever said so, if that is someone else.
     """
-    here = now().astimezone((await ctx.directory.profile(user_id)).time_zone)
+    here = here or now().astimezone((await ctx.directory.profile(user_id)).time_zone)
     is_asker = user_id == moment.asker_id
     refused = moment.refused
     if moment.chosen_start:
         refused = [*refused, moment.chosen_start]
-    elif wanted == When():
+    elif wanted == When() or moment.state == "closed":
         refused = [*refused, *moment.options]
     taken = [span_of(busy, here)] if busy != When() else []
     named = windows_for(wanted, moment.minutes, here) if wanted != When() else moment.windows
@@ -140,6 +146,8 @@ async def _propose(
             expires_at=expiry_of(options) if options else now() + WAITS,
         ),
         gives_up=gives_up and gives_up.chosen_start,
+        # They said that none suits, and later when they can.
+        reopens=moment.state == "closed",
     )
     if saved is None:
         # Another tap settled it or moved it on a moment ago.

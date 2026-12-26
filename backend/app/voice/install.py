@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from psycopg_pool import AsyncConnectionPool
 
 from app.features.chat import api as chat_api
+from app.features.chat.heard import offer_heard_time
 from app.features.chat.inbox import tell_reply
 from app.features.chat.queries import MemoryChat, PostgresChat
 from app.features.guest import api as guest_api
@@ -63,6 +64,7 @@ def install_voice(
     install_errors(app)
     install_log_filter()
     context.on_reply.append(partial(tell_reply, context))
+    context.on_reply.append(partial(offer_heard_time, context))
     context.on_ask.append(partial(agents.first_look, context))
     app.include_router(chat_api.router)
     app.include_router(moments_api.router)

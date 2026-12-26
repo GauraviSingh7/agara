@@ -27,6 +27,7 @@ from app.voice.sarvam import DAILY_LIMIT, SpeechError
 
 from .inbox import tell
 from .models import (
+    USUAL_MINUTES,
     CalendarCard,
     CallCard,
     CancelCard,
@@ -48,8 +49,6 @@ from .recall import Recall, recall
 
 log = logging.getLogger("agara.chat")
 
-# Long enough to catch up, and short enough to say yes to.
-USUAL_MINUTES = 20
 # Sent with the times when they type "yes" and have not written a line of their own.
 USUAL_LINE = {
     "hi-IN": "हम कब बात कर सकते हैं? जो समय ठीक लगे, चुन लीजिए।",

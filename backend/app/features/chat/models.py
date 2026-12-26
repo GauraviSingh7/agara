@@ -18,6 +18,8 @@ from app.features.reminders.store import State as ReminderState
 from app.features.thoughts.models import SeenThought
 
 Author = Literal["me", "agent"]
+# Long enough to catch up, and short enough to say yes to.
+USUAL_MINUTES = 20
 # Why the agent asks who is meant.
 WhyWho = Literal["nobody_named", "not_in_circle", "not_heard", "no_answer", "daily_limit"]
 # The last three are for someone with no people yet, who can't tap a name instead.
@@ -55,6 +57,8 @@ class PlanCard(_Kept):
     # Times to offer. Empty when only a thought is sent.
     options: list[datetime] = []
     way: Way = "meet"
+    # They named the time themselves, in an answer from their page.
+    from_answer: bool = False
 
 
 class NoTimesCard(_Kept):
@@ -91,6 +95,7 @@ class MoveCard(_Kept):
     options: list[datetime]
     windows: list[Window]
     refused: list[datetime]
+    from_answer: bool = False
 
 
 class CancelCard(_Kept):
@@ -210,6 +215,7 @@ class PlanOut(BaseModel):
     voice_url: str | None
     voice_ms: int | None
     voice_words: str | None
+    from_answer: bool
 
 
 class NoTimesOut(BaseModel):
@@ -256,6 +262,7 @@ class MoveOut(BaseModel):
     # The agreed time. None while they are still being asked.
     start: datetime | None
     options: list[datetime]
+    from_answer: bool
 
 
 class CancelOut(BaseModel):
