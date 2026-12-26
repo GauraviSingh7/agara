@@ -73,6 +73,11 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if url and _is_proactor(asyncio.get_running_loop()):
+            # uvicorn picks it on Windows, and psycopg's async mode can't use it.
+            raise RuntimeError(
+                "On Windows, start with: uvicorn app.main:app --loop asyncio:SelectorEventLoop"
+            )
         if url and not is_up_to_date(url):
             raise RuntimeError("The database is behind. Run: uv run python -m app.db.migrate")
         async with pool or nullcontext():
@@ -150,6 +155,11 @@ def _is_at_home(host: str) -> bool:
         return ip_address(host).is_private
     except ValueError:
         return host == "localhost" or host.endswith((".localhost", ".local"))
+
+
+def _is_proactor(loop: asyncio.AbstractEventLoop) -> bool:
+    proactor = getattr(asyncio, "ProactorEventLoop", None)  # only on Windows
+    return proactor is not None and isinstance(loop, proactor)
 
 
 def _is_on_this_computer(url: str) -> bool:
