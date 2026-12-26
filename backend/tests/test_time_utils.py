@@ -1,19 +1,28 @@
-from datetime import datetime
+from datetime import datetime, time
 
 from app.core.time_utils import day_bounds, floor_to_quarter, is_quiet
 
 
 def test_quiet_hours_wrap_midnight(tz):
     # 22 -> 8: 11pm is quiet, 2am is quiet, 10am is not.
-    assert is_quiet(datetime(2026, 12, 25, 23, 0, tzinfo=tz), 22, 8) is True
-    assert is_quiet(datetime(2026, 12, 25, 2, 0, tzinfo=tz), 22, 8) is True
-    assert is_quiet(datetime(2026, 12, 25, 10, 0, tzinfo=tz), 22, 8) is False
+    assert is_quiet(datetime(2026, 12, 25, 23, 0, tzinfo=tz), time(22), time(8)) is True
+    assert is_quiet(datetime(2026, 12, 25, 2, 0, tzinfo=tz), time(22), time(8)) is True
+    assert is_quiet(datetime(2026, 12, 25, 10, 0, tzinfo=tz), time(22), time(8)) is False
 
 
 def test_quiet_hours_same_day(tz):
     # 13 -> 14: busy only in that one-hour slot.
-    assert is_quiet(datetime(2026, 12, 25, 13, 30, tzinfo=tz), 13, 14) is True
-    assert is_quiet(datetime(2026, 12, 25, 14, 30, tzinfo=tz), 13, 14) is False
+    assert is_quiet(datetime(2026, 12, 25, 13, 30, tzinfo=tz), time(13), time(14)) is True
+    assert is_quiet(datetime(2026, 12, 25, 14, 30, tzinfo=tz), time(13), time(14)) is False
+
+
+def test_quiet_hours_end_on_the_half_hour(tz):
+    assert is_quiet(datetime(2026, 12, 25, 8, 15, tzinfo=tz), time(22), time(8, 30)) is True
+    assert is_quiet(datetime(2026, 12, 25, 8, 30, tzinfo=tz), time(22), time(8, 30)) is False
+
+
+def test_same_start_and_end_means_no_quiet_hours(tz):
+    assert is_quiet(datetime(2026, 12, 25, 3, 0, tzinfo=tz), time(0), time(0)) is False
 
 
 def test_floor_to_quarter(tz):

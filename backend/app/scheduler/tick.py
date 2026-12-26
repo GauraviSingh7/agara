@@ -1,39 +1,42 @@
-"""
-APScheduler wiring. The job function itself lives in nudge_job.py so it is
-unit-testable without the scheduler.
+"""Runs the nudge job every few minutes, inside the app's own event loop.
 
-TODO(akshat): in prod, the scheduler iterates over all users. For the
-hackathon we schedule one demo user.
+An asyncio task rather than a scheduler thread, because the pick goes into the chat
+through `tell`, which is async. Same shape as `reminders.mine.keep_reminding`.
 """
 from __future__ import annotations
 
-from datetime import datetime
+import asyncio
+import logging
+from datetime import UTC, datetime
+from uuid import UUID
 
-from apscheduler.schedulers.background import BackgroundScheduler
-
-from app.core.auth import DEMO_USER_ID
 from app.core.config import Settings
-from app.scheduler.nudge_job import run_for_user
+from app.features.auth.queries import AccountStore
+from app.scheduler.nudge_job import nudge_into_chat
+from app.voice.context import VoiceContext
+
+log = logging.getLogger("agara.nudges")
 
 
-def _tick(settings: Settings) -> None:
-    now = datetime.now(settings.tz)
-    run_for_user(DEMO_USER_ID, now)
+async def nudge_everyone(
+    ctx: VoiceContext, accounts: AccountStore, user_ids: list[UUID], now: datetime
+) -> None:
+    for user_id in user_ids:
+        try:
+            account = await accounts.get(user_id)
+            if account is None:
+                # Not set up yet: no quiet hours or zone of their own, and the chat refuses them.
+                continue
+            await nudge_into_chat(ctx, account, now)
+        except Exception as error:  # noqa: BLE001
+            # Such as a database that is restarting. The next round tries again.
+            log.error("nudging failed: %s", type(error).__name__)
 
 
-def start_scheduler(settings: Settings) -> BackgroundScheduler:
-    scheduler = BackgroundScheduler(timezone=settings.default_tz)
-    scheduler.add_job(
-        _tick,
-        "interval",
-        minutes=settings.scheduler_tick_minutes,
-        id="nudge_tick",
-        args=[settings],
-        next_run_time=datetime.now(settings.tz),  # fire once at startup
-    )
-    scheduler.start()
-    return scheduler
-
-
-def stop_scheduler(scheduler: BackgroundScheduler) -> None:
-    scheduler.shutdown(wait=False)
+async def keep_nudging(
+    ctx: VoiceContext, accounts: AccountStore, settings: Settings, user_ids: list[UUID]
+) -> None:
+    """Runs for as long as the app does."""
+    while True:
+        await nudge_everyone(ctx, accounts, user_ids, datetime.now(UTC))
+        await asyncio.sleep(settings.scheduler_tick_minutes * 60)

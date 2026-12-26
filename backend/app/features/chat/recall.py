@@ -165,4 +165,6 @@ def _times(times: list[datetime], zone) -> str:
 
 
 def _time(start: datetime, zone) -> str:
-    return f"{start.astimezone(zone):%A %-d %B at %H:%M}"
+    local = start.astimezone(zone)
+    # Not %-d: Windows has no flag for a day without its leading zero.
+    return f"{local:%A} {local.day} {local:%B at %H:%M}"

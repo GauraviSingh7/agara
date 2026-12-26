@@ -3,7 +3,8 @@ Nudge store. In-memory for now; swap for Postgres (migration 0021_nudges.sql).
 """
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
+from datetime import datetime
 from uuid import UUID
 
 from app.features.nudges.models import Nudge, NudgeState
@@ -39,6 +40,16 @@ def latest_nudged_date_for(owner_id: UUID, person_id: UUID):
         if n.owner_id == owner_id and n.person_id == person_id
     ]
     return max(dates) if dates else None
+
+
+def unasked_on_day(owner_id: UUID, now: datetime) -> int:
+    """How many nudges the user didn't ask for went out on `now`'s day, in `now`'s zone."""
+    return sum(
+        1 for n in _STORE.values()
+        if n.owner_id == owner_id
+        and not n.asked
+        and n.created_at.astimezone(now.tzinfo).date() == now.date()
+    )
 
 
 def clear() -> None:

@@ -1,27 +1,31 @@
 """
 The 15-minute nudge job (SRS flow A, step 1).
 
-Pure enough to test: run_for_user(user_id, now) returns a dict summarising
-what the tick produced. It calls into calendar, reminders and nudges services
-but has no scheduling side-effects itself.
-
-After the 26 Dec plan shift, the created Nudge is intended to surface in the
-user's chat as a CallCard via Om's `tell(ctx, user_id, CallCard(...), nudge.id,
-"nudged")`. That wiring plugs in once `voice/context.py` is on this branch.
+`run_for_user(user_id, now)` is the pure tick body: fire due reminders, pick at
+most one person, record a Nudge. `nudge_into_chat` runs it for someone's real
+circle and puts the pick into their chat as a CallCard.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+import logging
+from datetime import datetime, time, timedelta, tzinfo
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.calendar.freebusy import get_calendar_client
 from app.core.config import get_settings
-from app.core.rhythm import PersonRhythm
+from app.core.rhythm import PersonRhythm, Rhythm
+from app.features.auth.models import Account
+from app.features.chat.inbox import tell
+from app.features.chat.models import CallCard
 from app.features.nudges import queries as nudge_queries
 from app.features.nudges import service as nudges
 from app.features.reminders import service as reminders
 from app.scheduler.people_provider import get_people_provider
+from app.voice.context import VoiceContext
+
+log = logging.getLogger("agara.nudges")
 
 
 def _reason_for(person: PersonRhythm, now: datetime) -> str:
@@ -36,7 +40,13 @@ def _reason_for(person: PersonRhythm, now: datetime) -> str:
     return "a good moment to call"
 
 
-def run_for_user(user_id: UUID, now: datetime) -> dict[str, Any]:
+def run_for_user(
+    user_id: UUID,
+    now: datetime,
+    people: list[PersonRhythm] | None = None,
+    quiet: tuple[time, time] | None = None,
+) -> dict[str, Any]:
+    """`now` is on the user's own clock: their free hours, quiet hours and day all read it."""
     settings = get_settings()
     cal = get_calendar_client()
     fb = cal.get_free_slots(
@@ -47,13 +57,16 @@ def run_for_user(user_id: UUID, now: datetime) -> dict[str, Any]:
 
     fired = reminders.fire_due_reminders(user_id, fb.slots, now)
 
-    people = get_people_provider().for_user(user_id, now)
+    if people is None:
+        people = get_people_provider().for_user(user_id, now)
     enriched: list[PersonRhythm] = []
     for p in people:
         stored = nudge_queries.latest_nudged_date_for(user_id, p.person_id)
         last_nudged = stored if stored is not None else p.last_nudged
         enriched.append(p.model_copy(update={"last_nudged": last_nudged}))
-    pick = nudges.pick_one(enriched, fb.slots, now)
+    pick = None
+    if nudge_queries.unasked_on_day(user_id, now) < settings.daily_nudge_limit:
+        pick = nudges.pick_one(enriched, fb.slots, now, quiet)
 
     nudge_id: UUID | None = None
     if pick is not None:
@@ -66,4 +79,34 @@ def run_for_user(user_id: UUID, now: datetime) -> dict[str, Any]:
         "reminders_fired": [str(x) for x in fired],
         "nudge_id": str(nudge_id) if nudge_id else None,
         "picked_person": pick.name if pick else None,
+        "picked_person_id": str(pick.person_id) if pick else None,
     }
+
+
+def _zone_of(account: Account) -> tzinfo:
+    try:
+        return ZoneInfo(account.time_zone)
+    except (ZoneInfoNotFoundError, ValueError):
+        log.warning("unknown time zone for a user, using the default")
+        return get_settings().tz
+
+
+async def nudge_into_chat(ctx: VoiceContext, account: Account, now: datetime) -> dict[str, Any]:
+    """Pick from the user's own circle, so the card can show who it is, at a time that suits
+    the quiet hours and time zone they chose when setting up."""
+    user_id = account.user_id
+    # TODO(vaishnavi): rhythm and last_talked come from the people table once it has them.
+    people = [
+        PersonRhythm(person_id=p.id, name=p.nickname, rhythm=Rhythm.weekly)
+        for p in await ctx.directory.people(user_id)
+    ]
+    result = run_for_user(
+        user_id,
+        now.astimezone(_zone_of(account)),
+        people,
+        quiet=(account.quiet_from, account.quiet_until),
+    )
+    if result["nudge_id"]:
+        card = CallCard(person_id=UUID(result["picked_person_id"]))
+        await tell(ctx, user_id, card, UUID(result["nudge_id"]), "nudged")
+    return result
