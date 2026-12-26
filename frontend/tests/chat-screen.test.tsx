@@ -30,6 +30,10 @@ const moment = (changes: Partial<MomentCard> = {}): MomentCard => ({
   minutes: 20,
   way: "meet",
   state: "asking",
+  round: 1,
+  is_again: false,
+  agent_may_agree: false,
+  moved_from: null,
   options: TIMES,
   chosen_start: null,
   join_url: null,
@@ -180,7 +184,7 @@ test("someone who was asked hears why, and taps a time", async () => {
   fireEvent.click(button(/28 December/));
 
   await screen.findByText("You and Om will talk");
-  expect(chat.bodies).toEqual([{ start: MONDAY }]);
+  expect(chat.bodies).toEqual([{ start: MONDAY, round: 1 }]);
   // The first card steps back, so the time is shown once.
   expect(screen.getByText("Your request with Om")).toBeTruthy();
 });
@@ -198,6 +202,97 @@ test("an agreed call has a link to join, or a place to paste one", async () => {
   fireEvent.change(await screen.findByLabelText("Google Meet link"), { target: { value: link } });
   fireEvent.click(button("Add the link"));
   expect(await screen.findByRole("link", { name: "Join the call" })).toHaveProperty("href", link);
+});
+
+test("turning down every time shows the new ones the agents found", async () => {
+  const incoming = moment({ nickname: "Om", is_mine: false, thought_id: null });
+  const chat = serve([agent(incoming)], {
+    "POST /v1/moments/m1/answer": () => {
+      const again = { ...incoming, round: 2, is_again: true, options: [MONDAY] };
+      chat.messages = [agent(again), agent(again, "a2")];
+      return new Response(null, { status: 204 });
+    },
+  });
+  render(<ChatScreen />);
+  fireEvent.click(await screen.findByRole("button", { name: "None of these, find other times" }));
+  await screen.findByText("Other times to talk to Om for 20 minutes");
+  expect(chat.bodies).toEqual([{ start: null, round: 1 }]);
+  expect(screen.queryByRole("button", { name: /27 December/ })).toBeNull();
+  expect(button(/28 December/)).toBeTruthy();
+});
+
+test("your agent can be allowed to agree, and told to ask first again", async () => {
+  const incoming = moment({ nickname: "Om", is_mine: false, thought_id: null });
+  const agreed = moment({ ...incoming, state: "agreed", chosen_start: SUNDAY, way: "phone" });
+  const chat = serve([agent(incoming)], {
+    "PUT /v1/moments/m1/allow": () => {
+      chat.messages = [agent({ ...agreed, agent_may_agree: true })];
+      return new Response(null, { status: 204 });
+    },
+    "DELETE /v1/moments/m1/allow": () => {
+      chat.messages = [agent(agreed)];
+      return new Response(null, { status: 204 });
+    },
+  });
+  render(<ChatScreen />);
+  fireEvent.click(await screen.findByRole("button", { name: "Let my agent agree" }));
+  await screen.findByText("Your agent can agree to times with Om by itself.");
+  fireEvent.click(button("Ask me first from now on"));
+  await waitFor(() => expect(screen.queryByText(/by itself/)).toBeNull());
+  expect(screen.getByText("You and Om will talk")).toBeTruthy();
+});
+
+test("the asker sees new times, and can look later when none are left", async () => {
+  const again = moment({ round: 2, is_again: true });
+  const chat = serve([agent(again)], {
+    "POST /v1/moments/m1/later": () => {
+      chat.messages = [agent(again)];
+      return new Response(null, { status: 204 });
+    },
+  });
+  chat.messages = [agent(moment({ state: "out_of_times", options: [], round: 3 }))];
+  render(<ChatScreen />);
+  fireEvent.click(await screen.findByRole("button", { name: "Try later days" }));
+  await screen.findByText("I've offered Riya other times:");
+  expect(screen.getAllByRole("listitem").some((item) => /28 December/.test(item.textContent ?? ""))).toBe(true);
+});
+
+test("moving a call shows the new times, and changes it only after a yes", async () => {
+  const chat = serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [MONDAY] })], {
+    "POST /v1/chat/messages/a1/yes": () => {
+      chat.messages = [agent(moment({ round: 2, is_again: true, moved_from: SUNDAY }))];
+      return json(chat.messages[0]);
+    },
+  });
+  render(<ChatScreen />);
+  await screen.findByText("Move your call with Riya?");
+  expect(screen.getByText(/^Agreed now: Sunday/)).toBeTruthy();
+  fireEvent.click(button("Yes, change it"));
+  await screen.findByText(/The call on Sunday.* is off\./);
+  expect(chat.bodies).toEqual([{ words: null }]);
+});
+
+test("cancelling asks first, and says so afterwards", async () => {
+  const chat = serve([agent({ kind: "cancel", nickname: "Dadi", has_app: false, start: SUNDAY })], {
+    "POST /v1/chat/messages/a1/yes": () => {
+      chat.messages = [
+        agent(moment({ nickname: "Dadi", state: "cancelled", moved_from: SUNDAY, options: [] })),
+      ];
+      return json(chat.messages[0]);
+    },
+  });
+  render(<ChatScreen />);
+  await screen.findByText("Cancel your call with Dadi?");
+  expect(screen.getByText(/please let them know yourself/)).toBeTruthy();
+  fireEvent.click(button("Yes, cancel it"));
+  await screen.findByText("Your call with Dadi is cancelled");
+});
+
+test("when no other time fits, the agreed one stands", async () => {
+  serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [] })]);
+  render(<ChatScreen />);
+  await screen.findByText(/is still on/);
+  expect(screen.queryByRole("button", { name: "Yes, change it" })).toBeNull();
 });
 
 test("a WhatsApp link is only made when it is asked for", async () => {

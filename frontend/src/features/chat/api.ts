@@ -41,12 +41,38 @@ export interface MomentCard {
   has_app: boolean;
   minutes: number;
   way: "meet" | "phone";
-  state: "asking" | "agreed" | "none_suited" | "over";
+  /** out_of_times: nothing left suits both, and the asker can let the agents look further. */
+  state: "asking" | "agreed" | "none_suited" | "out_of_times" | "cancelled" | "over";
+  /** The agreed time that was given up, when the call was moved or cancelled. */
+  moved_from: string | null;
+  /** Goes up each time the agents offer new times. */
+  round: number;
+  /** Other times were turned down before these. */
+  is_again: boolean;
+  /** Your agent may agree with this person by itself. Never true for the asker. */
+  agent_may_agree: boolean;
   options: string[];
   chosen_start: string | null;
   join_url: string | null;
   thought: ThoughtView | null;
   thought_id: string | null;
+}
+
+/** Other times for a call. The agreed time stands until they say yes. */
+export interface MoveCard {
+  kind: "move";
+  nickname: string;
+  /** The agreed time. Null while they are still being asked. */
+  start: string | null;
+  /** Empty when nothing else suits both. */
+  options: string[];
+}
+
+export interface CancelCard {
+  kind: "cancel";
+  nickname: string;
+  has_app: boolean;
+  start: string | null;
 }
 
 export interface ThoughtCard {
@@ -86,7 +112,9 @@ export type HelpWhy =
   | "time_passed"
   | "not_heard"
   | "no_answer"
-  | "daily_limit";
+  | "daily_limit"
+  | "no_call"
+  | "left_alone";
 
 export type Card =
   | WhoCard
@@ -94,6 +122,8 @@ export type Card =
   | { kind: "no_times"; nickname: string }
   | CallCard
   | MomentCard
+  | MoveCard
+  | CancelCard
   | ThoughtCard
   | ReminderCard
   | { kind: "reminders"; reminders: ReminderLine[] }
@@ -132,8 +162,20 @@ export const choosePerson = (id: string, personId: string) =>
 export const sayYes = (id: string, words: string | null) =>
   send<Message>(`${CHAT_PATH}/${id}/yes`, "POST", { words });
 
-export const answerMoment = (momentId: string, start: string | null) =>
-  send<void>(`/v1/moments/${momentId}/answer`, "POST", { start });
+/** With null, none of the times suit, and the two agents look for others. */
+export const answerMoment = (momentId: string, start: string | null, round: number) =>
+  send<void>(`/v1/moments/${momentId}/answer`, "POST", { start, round });
+
+export const declineMoment = (momentId: string) =>
+  request<void>(`/v1/moments/${momentId}/decline`, { method: "POST" });
+
+/** Lets the agents look past the days you first gave. */
+export const lookLater = (momentId: string) =>
+  request<void>(`/v1/moments/${momentId}/later`, { method: "POST" });
+
+/** Lets your agent agree with this person by itself, or takes that back. */
+export const letAgentAgree = (momentId: string, isAllowed: boolean) =>
+  request<void>(`/v1/moments/${momentId}/allow`, { method: isAllowed ? "PUT" : "DELETE" });
 
 export const addMeetLink = (momentId: string, url: string) =>
   send<void>(`/v1/moments/${momentId}/meet-link`, "PUT", { url });
