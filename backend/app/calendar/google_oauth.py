@@ -2,8 +2,8 @@
 Google OAuth 2.0 helpers for Calendar access.
 
 Scopes:
-- https://www.googleapis.com/auth/calendar.events  (create events, Meet links)
-- https://www.googleapis.com/auth/calendar.readonly (freeBusy)
+- https://www.googleapis.com/auth/calendar.events   (book, read and remove calls, Meet links)
+- https://www.googleapis.com/auth/calendar.freebusy (busy times only, never what they are)
 - openid email profile  (only for the account's email, to invite the other)
 
 Configure in .env:
@@ -26,7 +26,7 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 CALENDAR_SCOPES = {
     "https://www.googleapis.com/auth/calendar.events",
-    "https://www.googleapis.com/auth/calendar.readonly",
+    "https://www.googleapis.com/auth/calendar.freebusy",
 }
 SCOPES = [
     *sorted(CALENDAR_SCOPES),

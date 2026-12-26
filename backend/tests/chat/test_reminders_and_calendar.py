@@ -10,6 +10,7 @@ import pytest
 from app.calendar.events import CalendarEvent
 from app.calendar.tokens import CalendarAccount, PostgresCalendarAccounts
 from app.db.pool import make_pool
+from app.features.memories.sealed import Seal
 from app.features.moments.models import now
 from app.features.reminders.mine import remind_due
 from app.features.reminders.store import PostgresReminders, Reminder
@@ -166,7 +167,7 @@ def test_reminders_and_calendars_on_a_real_postgres(database_url):
             assert not await store.set_state(OM, someday.id, "cancelled")
             assert [r.id for r in await store.open(OM)] == [late.id, soon.id]
 
-            accounts = PostgresCalendarAccounts(pool)
+            accounts = PostgresCalendarAccounts(pool, Seal(None))
             assert await accounts.get(OM) is None
             for token in ("one", "two"):
                 await accounts.save(CalendarAccount(OM, "om@example.com", token))
