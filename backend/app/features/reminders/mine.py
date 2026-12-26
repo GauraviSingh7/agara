@@ -10,7 +10,7 @@ from uuid import UUID, uuid5
 
 from app.agent.repeats import Repeats, next_time
 from app.features.chat.inbox import tell
-from app.features.chat.models import ReminderCard
+from app.features.chat.models import CallCard, Card, ReminderCard
 from app.features.moments.models import now
 from app.voice.context import VoiceContext
 from app.voice.errors import NotFound
@@ -68,7 +68,10 @@ async def remind_due(ctx: VoiceContext) -> list[Reminder]:
     """Tell first and mark second. Cut off in between, it is told again, which adds nothing."""
     due = await ctx.reminders.due()
     for reminder in due:
-        card = ReminderCard(reminder_id=reminder.id, is_due=True)
+        card: Card = ReminderCard(reminder_id=reminder.id, is_due=True)
+        if reminder.person_id:
+            # Someone to ring: their card has the Call button.
+            card = CallCard(person_id=reminder.person_id, best_time=reminder.at)
         await tell(ctx, reminder.owner_id, card, reminder.id, "due")
         if reminder.repeats:
             await _plan_next(ctx, reminder)
