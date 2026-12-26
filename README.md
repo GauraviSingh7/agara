@@ -53,6 +53,7 @@ Open <http://localhost:8000> in two tabs. Choose Om in one and Riya in the other
 
 - **Without a key** it still runs. Voices play, but nothing is understood or translated, so you tap a name instead.
 - **Without a database** everything is forgotten when the server stops. [Keep it in Postgres](docs/voice-guest.md#keep-thoughts-after-a-restart) with Docker.
+- **On Windows with a database**, add `--loop asyncio:SelectorEventLoop` to the `uvicorn` command. Postgres needs that event loop, and Windows doesn't use it by default.
 - **Sarvam costs money.** All calls stop at ₹50 a day, and at ₹15 for one person. Change `SARVAM_DAILY_RUPEES` and `SARVAM_DAILY_RUPEES_EACH` in `.env`.
 - **For a chat that is already under way**, set `DEMO_DATA=true`.
 
