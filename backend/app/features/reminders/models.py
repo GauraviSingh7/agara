@@ -1,16 +1,16 @@
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field
 
 
-class ReminderCondition(str, Enum):
+class ReminderCondition(StrEnum):
     next_free = "next_free"  # SRS U3 / flow B
     at_time = "at_time"
 
 
-class ReminderState(str, Enum):
+class ReminderState(StrEnum):
     pending = "pending"
     fired = "fired"
     cancelled = "cancelled"

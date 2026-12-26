@@ -8,7 +8,7 @@ protocol with `MemoryActions` and `PostgresActions` implementations.
 """
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
 from uuid import UUID
 
 from app.features.actions.models import Action, ActionState
