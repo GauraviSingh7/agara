@@ -1,5 +1,7 @@
+import asyncio
 import io
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -34,6 +36,10 @@ VoiceSettings.model_config["env_file"] = None
 os.environ["APP_ENV"] = "development"
 for name in ("SUPABASE_URL", "DATABASE_URL", "SARVAM_API_KEY", "CALENDAR_PROVIDER"):
     os.environ.pop(name, None)
+
+if sys.platform == "win32":
+    # psycopg's async mode can't use Windows' default ProactorEventLoop.
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 OM = UUID(int=1)
 RIYA = UUID(int=2)
