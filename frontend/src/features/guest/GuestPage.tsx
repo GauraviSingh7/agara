@@ -1,5 +1,4 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import "../../voice/voice.css";
 import { HttpError } from "../../voice/http";
 import { Letter } from "../../voice/Letter";
 import { ThoughtContent } from "../../voice/ThoughtContent";
