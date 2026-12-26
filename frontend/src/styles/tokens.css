@@ -1,0 +1,38 @@
+/*
+ * Design tokens. Five inks, two typefaces, hairlines instead of boxes.
+ * Everything else in the app reads from here, so nothing hard-codes a colour or a size.
+ */
+:root {
+  color-scheme: light;
+
+  --color-ink: #080808;
+  --color-paper: #f2efe8;
+  --color-blue: #3999e8;
+  --color-red: #f04d38;
+  --color-rust: #b84b28;
+
+  /* Derived from the five, never new colours. */
+  --color-raised: color-mix(in srgb, #fff 55%, var(--color-paper));
+  --color-sunk: color-mix(in srgb, var(--color-ink) 5%, var(--color-paper));
+  --color-muted: color-mix(in srgb, var(--color-ink) 68%, var(--color-paper));
+  --color-line: color-mix(in srgb, var(--color-ink) 16%, transparent);
+  --color-line-strong: color-mix(in srgb, var(--color-ink) 82%, transparent);
+
+  --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, "Noto Serif Devanagari", serif;
+  --font-sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, "Noto Sans", "Noto Sans Devanagari",
+    sans-serif;
+
+  --text-base: 18px;
+  --text-small: 15px;
+  --text-label: 12px;
+
+  --radius: 2px;
+  --gutter: clamp(16px, 3.2vw, 48px);
+  --gap: 16px;
+  --measure: 36rem;
+  --page: 1320px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fast: 160ms;
+  --slow: 600ms;
+}

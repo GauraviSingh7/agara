@@ -1,3 +1,4 @@
+import "./voice.css";
 import { useWords } from "./words";
 import { clockOf, dayOf } from "./when";
 
