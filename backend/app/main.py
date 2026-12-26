@@ -22,6 +22,7 @@ from app.features.auth.api import ready_user
 from app.features.auth.api import router as account_router
 from app.features.auth.queries import MemoryAccounts, PostgresAccounts
 from app.features.auth.service import AccountDirectory, NoPeople
+from app.features.calls import talks
 from app.features.calls.api import router as calls_router
 from app.features.chat.demo import add_demo_chat
 from app.features.nudges.api import router as nudges_router
@@ -56,6 +57,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         else MemoryAccounts()
     )
     use_store(PostgresNudges(pool) if pool else MemoryNudges())
+    talks.use_store(talks.PostgresTalks(pool) if pool else talks.MemoryTalks())
     circle = DemoDirectory(voice.demo_phone) if settings.has_demo_login else NoPeople()
 
     context = build_context(voice, AccountDirectory(accounts, circle), pool)

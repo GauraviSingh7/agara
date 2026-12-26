@@ -7,6 +7,7 @@ from pydantic import SecretStr
 
 import app.main as main
 from app.core.config import get_settings
+from app.features.calls import talks
 from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 from app.features.nudges.queries import store as nudge_store
 from app.voice.dev import DEMO_RIYA, DEMO_USER
@@ -35,15 +36,18 @@ def test_nudges_are_kept_in_postgres_when_there_is_a_database():
     main.create_app(get_settings(), voice)  # the pool only connects once the app starts
 
     assert isinstance(nudge_store(), PostgresNudges)
+    assert isinstance(talks.store(), talks.PostgresTalks)
 
 
 def test_nudges_are_kept_in_memory_without_one():
     use_store(PostgresNudges(None))
+    talks.use_store(talks.PostgresTalks(None))
     voice = get_voice_settings().model_copy(update={"database_url": None})
 
     main.create_app(get_settings(), voice)
 
     assert isinstance(nudge_store(), MemoryNudges)
+    assert isinstance(talks.store(), talks.MemoryTalks)
 
 
 def test_the_app_runs_its_loops_for_the_demo_users(monkeypatch):

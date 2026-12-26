@@ -17,6 +17,7 @@ from app.calendar.freebusy import get_calendar_client
 from app.core.config import get_settings
 from app.core.rhythm import PersonRhythm, Rhythm
 from app.features.auth.models import Account
+from app.features.calls import talks
 from app.features.chat.inbox import tell
 from app.features.chat.models import CallCard
 from app.features.nudges import queries as nudge_queries
@@ -95,9 +96,15 @@ async def nudge_into_chat(ctx: VoiceContext, account: Account, now: datetime) ->
     """Pick from the user's own circle, so the card can show who it is, at a time that suits
     the quiet hours and time zone they chose when setting up."""
     user_id = account.user_id
-    # TODO(vaishnavi): rhythm and last_talked come from the people table once it has them.
+    # TODO(vaishnavi): each person's rhythm comes from the people table once it has one.
     people = [
-        PersonRhythm(person_id=p.id, name=p.nickname, rhythm=Rhythm.weekly)
+        PersonRhythm(
+            person_id=p.id,
+            name=p.nickname,
+            rhythm=Rhythm.weekly,
+            # From "Yes" to "Did you two talk?".
+            last_talked=await talks.store().last_talked(user_id, p.id),
+        )
         for p in await ctx.directory.people(user_id)
     ]
     result = await run_for_user(
