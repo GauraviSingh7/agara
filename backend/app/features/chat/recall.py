@@ -22,6 +22,7 @@ from .models import (
     NoTimesCard,
     PlanCard,
     ReminderCard,
+    TalkedCard,
     ThoughtCard,
     WhoCard,
 )
@@ -43,6 +44,8 @@ class Recall:
     are_several: bool = False
     # A question from the other person that was shown last, and that waits for this one's answer.
     asks_me: Moment | None = None
+    # "Did you two talk?" was shown last, and has no answer yet.
+    asks_talked: UUID | None = None
     # A "no" can say something about what was shown last, such as that no time suits.
     may_be_answered: bool = False
 
@@ -78,6 +81,7 @@ async def recall(ctx: VoiceContext, me: UUID, before: ChatMessage | None = None)
     waiting = [m for m in _last_answer(messages) if _waits(m.card)]
     last = messages[-1].card if messages else None
     moment = await _moment_of(ctx, me, last)
+    is_talked = isinstance(last, TalkedCard) and last.answer is None
     is_asked = isinstance(last, MomentCard) and moment and moment.state == "asking"
     return Recall(
         lines,
@@ -86,6 +90,7 @@ async def recall(ctx: VoiceContext, me: UUID, before: ChatMessage | None = None)
         proposed=waiting[-1] if waiting else None,
         are_several=len(waiting) > 1,
         asks_me=moment if is_asked and moment.other_id == me and moment.is_open else None,
+        asks_talked=messages[-1].id if is_talked else None,
         may_be_answered=is_asked or isinstance(last, DroppedCard | MoveCard | NoTimesCard),
     )
 
@@ -142,7 +147,7 @@ async def _person_of(
             return moment and await person_in(ctx, me, moment)
         case PlanCard() | NoTimesCard() | WhoCard():
             person_id = card.request.person_id
-        case CallCard() | MemoryCard() | MemoriesCard():
+        case CallCard() | TalkedCard() | MemoryCard() | MemoriesCard():
             person_id = card.person_id
         case ThoughtCard():
             thought = await ctx.thoughts.get(card.owner_id, card.thought_id)
@@ -180,6 +185,8 @@ async def _told(ctx: VoiceContext, me: UUID, card: Card | None, zone) -> str:
             return f"I found no time with {name} then."
         case CallCard():
             return f"You could phone {name}."
+        case TalkedCard():
+            return f"Did you and {name} talk?"
         case WhoCard():
             return "Who do you mean?"
         case ThoughtCard():

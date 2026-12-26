@@ -15,10 +15,11 @@ from app.agent.hear_fact import HeardFact, hear_facts, looks_like_a_fact, wants_
 from app.agent.names import in_order, names_in, one_named
 from app.agent.plain_words import is_together
 from app.agent.repeats import Repeats, next_time
-from app.agent.replies import is_no, is_yes, says_cancel
+from app.agent.replies import is_no, is_yes, says_cancel, says_they_talked
 from app.agent.several import MOST_AT_ONCE, also_asked, for_each, who_gets_what
 from app.agent.times import When, span_of, time_to_remind, times_to_offer, windows_for
 from app.agent.understand import SHORTEST, Request
+from app.features.calls import talks
 from app.features.memories import service as memories
 from app.features.memories.models import LONGEST_FACT, Fact
 from app.features.memories.service import about_times, best_first
@@ -53,6 +54,7 @@ from .models import (
     PlanCard,
     ReminderCard,
     RemindersCard,
+    TalkedCard,
     ThoughtCard,
     WhoCard,
     WhyWho,
@@ -131,6 +133,8 @@ async def _reply(
 ) -> tuple[Card, Thought | None] | None:
     """A typed yes or no to what the agent just proposed. It does the same as the button."""
     proposed = before.proposed
+    if before.asks_talked and (talked := says_they_talked(mine.words)) is not None:
+        return (await answer_talked(ctx, mine.owner_id, before.asks_talked, talked)).card, None
     # "Cancel it" is a no to a plan, and otherwise it is about a call.
     is_about_a_call = before.may_be_answered or says_cancel(mine.words)
     if is_no(mine.words) and (proposed or not is_about_a_call):
@@ -492,6 +496,18 @@ async def settle_dropped(
             # They see the times first, and the call stands until they say yes to them.
             done = _move_card(moment, await agents.other_times(ctx, me, moment, When(), When()))
     await ctx.chat.set_card(me, message_id, done)
+    return replace(message, card=done)
+
+
+async def answer_talked(ctx: VoiceContext, me: UUID, message_id: UUID, talked: bool) -> ChatMessage:
+    """ "Did you two talk?" The first answer counts."""
+    message = await get(ctx, me, message_id)
+    if not isinstance(message.card, TalkedCard) or message.card.answer is not None:
+        return message
+    done = message.card.model_copy(update={"answer": "yes" if talked else "no"})
+    await ctx.chat.set_card(me, message_id, done)
+    if talked:
+        await talks.store().record(me, done.person_id, now())
     return replace(message, card=done)
 
 

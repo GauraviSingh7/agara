@@ -96,6 +96,8 @@ class CallCard(_Kept):
     best_time: datetime | None = None
     # A second person they asked for in the same message.
     left_out: str | None = None
+    # Set when the agent suggested this call, so tapping Call marks the suggestion acted on.
+    nudge_id: UUID | None = None
 
 
 class MomentCard(_Kept):
@@ -127,6 +129,14 @@ class CancelCard(_Kept):
 
     kind: Literal["cancel"] = "cancel"
     moment_id: UUID
+
+
+class TalkedCard(_Kept):
+    """After a call: "Did you two talk?" The answer tells the agent who to suggest next."""
+
+    kind: Literal["talked"] = "talked"
+    person_id: UUID
+    answer: Literal["yes", "no"] | None = None
 
 
 class DroppedCard(_Kept):
@@ -210,6 +220,7 @@ Card = Annotated[
     | MoveCard
     | CancelCard
     | DroppedCard
+    | TalkedCard
     | ThoughtCard
     | HelpCard
     | ReminderCard
@@ -281,6 +292,9 @@ class NoTimesOut(BaseModel):
 class CallOut(BaseModel):
     kind: Literal["call"] = "call"
     nickname: str
+    # Sent back when Call is tapped, so the server can ask "Did you two talk?" afterwards.
+    person_id: UUID
+    nudge_id: UUID | None
     phone: str | None
     best_time: datetime | None
     left_out: str | None
@@ -329,6 +343,15 @@ class CancelOut(BaseModel):
     nickname: str
     has_app: bool
     start: datetime | None
+
+
+class TalkedOut(BaseModel):
+    kind: Literal["talked"] = "talked"
+    nickname: str
+    # To open the recording screen for them after "No answer".
+    person_id: UUID
+    language: str
+    answer: Literal["yes", "no"] | None
 
 
 class DroppedOut(BaseModel):
@@ -404,6 +427,7 @@ CardOut = Annotated[
     | MoveOut
     | CancelOut
     | DroppedOut
+    | TalkedOut
     | ThoughtCardOut
     | HelpOut
     | ReminderOut
@@ -427,6 +451,10 @@ class MessageOut(BaseModel):
 
 class PersonIn(BaseModel):
     person_id: UUID
+
+
+class TalkedIn(BaseModel):
+    talked: bool
 
 
 class DroppedIn(BaseModel):

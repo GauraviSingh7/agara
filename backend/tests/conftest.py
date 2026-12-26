@@ -15,6 +15,7 @@ from PIL import Image
 
 from app.core.config import Settings
 from app.db.migrate import migrate
+from app.features.calls import talks
 from app.features.chat.queries import MemoryChat
 from app.features.guest.attempts import WrongGuesses
 from app.features.guest.queries import MemoryGuestLinks
@@ -59,6 +60,7 @@ TZ = ZoneInfo("Asia/Kolkata")
 def _fresh_nudge_store():
     """The app keeps nudges in one store; each test starts with an empty one."""
     use_store(MemoryNudges())
+    talks.use_store(talks.MemoryTalks())
 
 
 @pytest.fixture

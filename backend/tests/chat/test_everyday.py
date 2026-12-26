@@ -1,15 +1,25 @@
 """Small talk, questions, several people at once, and changing a reminder or a call."""
 
+import asyncio
 from datetime import datetime, timedelta
+from uuid import uuid4
 
 import pytest
 
+from app.features.calls import talks
+from app.features.chat.inbox import tell
+from app.features.chat.models import TalkedCard
 from app.features.moments.models import Window
 
-from ..conftest import RIYA
+from ..conftest import DADI, OM, RIYA
 from .conftest import cards
 from .test_agents_agree import at, respond
 from .test_remembers import agreed, calendars, tap_yes, tell_agent  # noqa: F401
+
+
+@pytest.fixture(autouse=True)
+def nobody_talked_yet():
+    talks.use_store(talks.MemoryTalks())
 
 
 @pytest.fixture
@@ -313,3 +323,31 @@ def test_only_the_one_they_ask_for_every_week_is_every_week(om, say, reader):
     dadi, riya = (answer["card"] for answer in answers)
     assert (dadi["nickname"], dadi["repeats"], dadi["is_only_once"]) == ("Dadi", None, False)
     assert (riya["nickname"], riya["repeats"], riya["is_only_once"]) == ("Riya", "weekly", False)
+
+
+@pytest.mark.parametrize(
+    ("words", "answer"),
+    [
+        ("yes", "yes"),
+        ("हाँ, बात हो गई।", "yes"),
+        ("we talked", "yes"),
+        ("nahi", "no"),
+        ("No answer", "no"),
+        ("फ़ोन नहीं उठाया", "no"),
+    ],
+)
+def test_did_you_two_talk_can_be_answered_out_loud(om, say, speech, context, words, answer):
+    ask = tell(context, OM, TalkedCard(person_id=DADI.id), uuid4(), "talked")
+    asyncio.run(ask)
+    card = speak(om, say, speech, words)
+    assert (card["kind"], card["nickname"], card["answer"]) == ("talked", "Dadi", answer)
+    # The question itself is answered too, and is not asked twice.
+    assert [c["answer"] for c in cards(om)] == [answer, answer]
+    last = asyncio.run(talks.store().last_talked(OM, DADI.id))
+    assert (last is not None) is (answer == "yes")
+
+
+def test_something_else_after_that_question_is_not_an_answer(om, plan, context):
+    asyncio.run(tell(context, OM, TalkedCard(person_id=DADI.id), uuid4(), "talked"))
+    assert plan(om, "Riya se baat karni hai")["card"]["kind"] == "plan"
+    assert cards(om)[0]["answer"] is None

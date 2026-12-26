@@ -17,6 +17,7 @@ from app.core import auth
 from app.core.config import Settings, get_settings
 from app.features.actions.service import propose_action
 from app.features.calls import queries as calls
+from app.features.calls import talks
 from app.features.calls.models import CallLog
 from app.features.chat.models import ChatMessage, HelpCard
 from app.features.memories.models import Fact
@@ -45,6 +46,7 @@ WITH_AN_ID = {
     "POST /v1/chat/messages/{message_id}/person": {"person_id": str(DADI)},
     "POST /v1/chat/messages/{message_id}/yes": {"words": "hi"},
     "POST /v1/chat/messages/{message_id}/dropped": {"choice": "cancel"},
+    "POST /v1/chat/messages/{message_id}/talked": {"talked": True},
     "POST /v1/moments/{moment_id}/answer": {"start": None},
     "POST /v1/moments/{moment_id}/decline": None,
     "POST /v1/moments/{moment_id}/later": None,
@@ -67,7 +69,6 @@ WITH_AN_ID = {
     "POST /v1/actions/{action_id}/confirm": None,
     "POST /v1/actions/{action_id}/reject": None,
     "GET /v1/nudges/{nudge_id}": None,
-    "PATCH /v1/calls/{call_id}": {"talked": True},
 }
 # Deleting what isn't there is fine, so this says yes to anyone, and changes nothing.
 SAYS_NOTHING = ["DELETE /v1/memories/{fact_id}"]
@@ -194,6 +195,7 @@ def everything_of_oms(client, ids) -> list:
             await nudges().get(ids["nudge_id"]),
             await ctx.memories.get(OM, ids["fact_id"]),
             await ctx.weekly.get(OM, DADI),
+            await talks.store().last_talked(OM, DADI),
         ]
 
     return [*client.portal.call(read), calls.get(ids["call_id"])]

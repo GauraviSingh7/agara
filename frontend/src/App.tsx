@@ -3,9 +3,8 @@ import { useAccount, type SignedIn } from "./features/auth/useAccount";
 import { SetupScreen } from "./features/auth/SetupScreen";
 import { SignInScreen } from "./features/auth/SignInScreen";
 import { useAuthWords } from "./features/auth/words";
-import { MomentScreen } from "./features/calls/MomentScreen";
+import { LeaveNote } from "./features/calls/LeaveNote";
 import { Home } from "./features/home/Home";
-import { NudgeScreen } from "./features/nudges/NudgeScreen";
 import { useWords, WordsProvider, wordsFor } from "./voice/words";
 
 /** Sign in, then set up your agent, then talk to it. */
@@ -57,9 +56,8 @@ function Inside({ account }: { account: SignedIn }) {
           />
         }
       />
-      {/* Gauravi's screens. Nothing links to them yet. */}
-      <Route path="/nudge/:nudgeId" element={<NudgeScreen />} />
-      <Route path="/moment/:callId" element={<MomentScreen />} />
+      {/* From "No answer" to "Did you two talk?". */}
+      <Route path="/record" element={<LeaveNote myName={me.account.name} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

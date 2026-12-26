@@ -399,8 +399,27 @@ test("without internet the message is kept, and goes out later", async () => {
 
 test("a call card rings the number, or says one is missing", async () => {
   serve([
-    agent({ kind: "call", nickname: "Nana", phone: "+919876543210", best_time: SUNDAY, left_out: "Riya" }),
-    agent({ kind: "call", nickname: "Dadi", phone: null, best_time: null, left_out: null }, "a2"),
+    agent({
+      kind: "call",
+      nickname: "Nana",
+      person_id: "p-nana",
+      nudge_id: null,
+      phone: "+919876543210",
+      best_time: SUNDAY,
+      left_out: "Riya",
+    }),
+    agent(
+      {
+        kind: "call",
+        nickname: "Dadi",
+        person_id: "p-dadi",
+        nudge_id: null,
+        phone: null,
+        best_time: null,
+        left_out: null,
+      },
+      "a2",
+    ),
   ]);
   render(<ChatScreen />);
   expect(await screen.findByRole("link", { name: "Call Nana" })).toHaveProperty(

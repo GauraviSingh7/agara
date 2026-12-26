@@ -8,6 +8,7 @@ from pydantic import SecretStr
 
 import app.main as main
 from app.core.config import get_settings
+from app.features.calls import talks
 from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 from app.features.nudges.queries import store as nudge_store
 from app.voice.settings import get_voice_settings
@@ -37,21 +38,25 @@ def test_nudges_are_kept_in_postgres_when_there_is_a_database():
     main.create_app(get_settings(), voice)  # the pool only connects once the app starts
 
     assert isinstance(nudge_store(), PostgresNudges)
+    assert isinstance(talks.store(), talks.PostgresTalks)
 
 
 def test_nudges_are_kept_in_memory_without_one():
     use_store(PostgresNudges(None))
+    talks.use_store(talks.PostgresTalks(None))
     voice = get_voice_settings().model_copy(update={"database_url": None})
 
     main.create_app(get_settings(), voice)
 
     assert isinstance(nudge_store(), MemoryNudges)
+    assert isinstance(talks.store(), talks.MemoryTalks)
 
 
 async def test_the_app_runs_its_loops_for_everyone_who_is_set_up(monkeypatch):
     seen = {}
     monkeypatch.setattr(main, "keep_nudging", recorder(seen, "nudging"))
     monkeypatch.setattr(main, "keep_reminding_before_calls", recorder(seen, "before calls"))
+    monkeypatch.setattr(main, "keep_asking_after_calls", recorder(seen, "after calls"))
     app = main.create_app(
         get_settings(), get_voice_settings().model_copy(update={"database_url": None})
     )
@@ -65,4 +70,6 @@ async def test_the_app_runs_its_loops_for_everyone_who_is_set_up(monkeypatch):
     _ctx, everyone = seen["before calls"]
     # Asked again each round, so somebody who signed up a minute ago is in it.
     assert await everyone() == await accounts.everyone() == [user_id]
-    assert seen["nudging stopped"] and seen["before calls stopped"]
+    _ctx, everyone_after = seen["after calls"]
+    assert await everyone_after() == [user_id]
+    assert seen["nudging stopped"] and seen["before calls stopped"] and seen["after calls stopped"]
