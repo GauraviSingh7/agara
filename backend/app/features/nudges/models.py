@@ -20,6 +20,9 @@ class Nudge(BaseModel):
     reason: str
     created_at: datetime
     state: NudgeState = NudgeState.pending
+    # True when the user asked for it ("remind me to call Dadi"). Only unasked ones
+    # count toward the daily limit.
+    asked: bool = False
 
 
 class NudgeView(BaseModel):

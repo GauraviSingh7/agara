@@ -29,8 +29,8 @@ from app.features.nudges.api import router as nudges_router
 from app.features.reminders import service as _reminders  # noqa: F401
 from app.features.reminders.api import router as reminders_router
 from app.features.reminders.mine import keep_reminding
-from app.scheduler.tick import start_scheduler, stop_scheduler
-from app.voice.dev import DemoDirectory, add_demo_users
+from app.scheduler.tick import keep_nudging
+from app.voice.dev import DEMO_RIYA, DEMO_USER, DemoDirectory, add_demo_users
 from app.voice.install import build_context, install_voice
 from app.voice.settings import VoiceSettings, get_voice_settings
 
@@ -69,15 +69,20 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         async with pool or nullcontext():
             if pool and settings.has_demo_login:
                 await add_demo_users(pool)
-            scheduler = start_scheduler(settings)
-            reminding = asyncio.create_task(keep_reminding(context))
+            # TODO(akshat): nudge every signed-up user once accounts can be listed.
+            nudged = [DEMO_USER, DEMO_RIYA] if settings.has_demo_login else []
+            tasks = [
+                asyncio.create_task(keep_reminding(context)),
+                asyncio.create_task(keep_nudging(context, settings, nudged)),
+            ]
             try:
                 yield
             finally:
-                reminding.cancel()
-                with suppress(asyncio.CancelledError):
-                    await reminding
-                stop_scheduler(scheduler)
+                for task in tasks:
+                    task.cancel()
+                for task in tasks:
+                    with suppress(asyncio.CancelledError):
+                        await task
 
     app = FastAPI(title="Agara", lifespan=lifespan)
     app.state.settings = settings

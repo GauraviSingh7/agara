@@ -47,7 +47,7 @@ def pick_one(
 
 
 def create_nudge(
-    owner_id: UUID, person: PersonRhythm, reason: str, now: datetime
+    owner_id: UUID, person: PersonRhythm, reason: str, now: datetime, asked: bool = False
 ) -> Nudge:
     nudge = Nudge(
         owner_id=owner_id,
@@ -55,6 +55,7 @@ def create_nudge(
         person_name=person.name,
         reason=reason,
         created_at=now,
+        asked=asked,
     )
     queries.put(nudge)
     return nudge

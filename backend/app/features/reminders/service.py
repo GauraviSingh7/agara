@@ -86,6 +86,7 @@ def fire_due_reminders(owner_id: UUID, free_slots: list[FreeSlot], now: datetime
                 owner_id, person,
                 reason=f"you asked to be reminded to call {r.person_name}",
                 now=now,
+                asked=True,
             )
             queries.set_state(r.id, ReminderState.fired)
             nudge_ids.append(nudge.id)
