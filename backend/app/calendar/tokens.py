@@ -6,7 +6,8 @@ copy of the table alone opens nobody's calendar. Access tokens stay in memory.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import logging
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Protocol
 from uuid import UUID
@@ -16,7 +17,10 @@ from psycopg.rows import class_row
 from psycopg_pool import AsyncConnectionPool
 
 from app.calendar import google_oauth
+from app.features.memories.sealed import Seal
 from app.features.moments.models import now
+
+log = logging.getLogger("agara.calendar")
 
 
 @dataclass(frozen=True)
@@ -51,10 +55,11 @@ class MemoryCalendarAccounts:
 
 
 class PostgresCalendarAccounts:
-    """Nobody can read this table as themselves, so the server connects as itself."""
+    """Nobody can read this table as themselves, so the server connects as itself. The refresh
+    token is sealed with ENCRYPTION_KEY: one sealed with another key counts as not connected."""
 
-    def __init__(self, pool: AsyncConnectionPool):
-        self._pool = pool
+    def __init__(self, pool: AsyncConnectionPool, seal: Seal):
+        self._pool, self._seal = pool, seal
 
     async def get(self, user_id):
         async with self._pool.connection() as db:
@@ -63,7 +68,11 @@ class PostgresCalendarAccounts:
                 "select user_id, email, refresh_token from calendar_accounts where user_id = %s",
                 (user_id,),
             )
-            return await cursor.fetchone()
+            found = await cursor.fetchone()
+        token = found and self._seal.open(found.refresh_token)
+        if found and token is None:
+            log.error("a calendar sign-in was sealed with another ENCRYPTION_KEY")
+        return replace(found, refresh_token=token) if token else None
 
     async def save(self, account):
         async with self._pool.connection() as db:
@@ -72,7 +81,7 @@ class PostgresCalendarAccounts:
                 " values (%s, 'google', %s, %s) on conflict (user_id) do update"
                 " set email = excluded.email, refresh_token = excluded.refresh_token,"
                 " updated_at = now()",
-                (account.user_id, account.email, account.refresh_token),
+                (account.user_id, account.email, self._seal.close(account.refresh_token)),
             )
 
     async def remove(self, user_id):

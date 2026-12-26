@@ -4,6 +4,7 @@ uv run uvicorn app.main:app --reload
 """
 
 import asyncio
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, nullcontext, suppress
 from ipaddress import ip_address
@@ -11,6 +12,7 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException
 from psycopg.conninfo import conninfo_to_dict
+from psycopg_pool import AsyncConnectionPool
 
 from app.calendar.api import router as calendar_router
 from app.calendar.calendars import GoogleCalendars
@@ -28,6 +30,7 @@ from app.features.calls import talks
 from app.features.calls.api import router as calls_router
 from app.features.chat.demo import add_demo_chat
 from app.features.home.api import router as home_router
+from app.features.memories.sealed import Seal
 from app.features.nudges.api import router as nudges_router
 from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 
@@ -43,6 +46,8 @@ from app.scheduler.weekly_calls import keep_asking_every_week
 from app.voice.dev import DEMO_RIYA, DEMO_USER, DemoDirectory, add_demo_users
 from app.voice.install import build_context, install_voice
 from app.voice.settings import VoiceSettings, get_voice_settings
+
+log = logging.getLogger("agara.app")
 
 
 def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
@@ -66,13 +71,8 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
     circle = DemoDirectory(voice.demo_phone) if settings.has_demo_login else NoPeople()
 
     context = build_context(voice, AccountDirectory(accounts, circle), pool)
-    google = None
-    if settings.google_client_id and settings.google_client_secret:
-        google = GoogleTokens(
-            settings.google_client_id,
-            settings.google_client_secret,
-            PostgresCalendarAccounts(pool) if pool else MemoryCalendarAccounts(),
-        )
+    google = google_tokens(settings, voice, pool)
+    if google:
         context.calendars = GoogleCalendars(google.access_token, google.email)
 
     @asynccontextmanager
@@ -161,6 +161,21 @@ def _is_at_home(host: str) -> bool:
         return ip_address(host).is_private
     except ValueError:
         return host == "localhost" or host.endswith((".localhost", ".local"))
+
+
+def google_tokens(
+    settings: Settings, voice: VoiceSettings, pool: AsyncConnectionPool | None
+) -> GoogleTokens | None:
+    """Calendar sign-ins, kept sealed with ENCRYPTION_KEY. None without Google settings, and on a
+    real server without a key: a refresh token in the clear would open someone's calendar."""
+    if not (settings.google_client_id and settings.google_client_secret):
+        return None
+    key = voice.encryption_key and voice.encryption_key.get_secret_value()
+    if pool and not key and not voice.is_development:
+        log.warning("ENCRYPTION_KEY is not set, so Google Calendar can't be connected")
+        return None
+    accounts = PostgresCalendarAccounts(pool, Seal(key)) if pool else MemoryCalendarAccounts()
+    return GoogleTokens(settings.google_client_id, settings.google_client_secret, accounts)
 
 
 def _is_proactor(loop: asyncio.AbstractEventLoop) -> bool:
