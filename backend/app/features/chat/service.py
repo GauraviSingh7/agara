@@ -12,6 +12,7 @@ from app.agent.follow_up import FollowUp, follow_up
 from app.agent.replies import is_no, is_yes
 from app.agent.times import When, span_of, time_to_remind, times_to_offer, windows_for
 from app.agent.understand import Request
+from app.features.calls import talks
 from app.features.moments import agents
 from app.features.moments import service as moments
 from app.features.moments.models import Moment, expiry_of, now
@@ -41,6 +42,7 @@ from .models import (
     PlanCard,
     ReminderCard,
     RemindersCard,
+    TalkedCard,
     ThoughtCard,
     WhoCard,
     WhyWho,
@@ -273,6 +275,18 @@ async def settle_dropped(
             # They see the times first, and the call stands until they say yes to them.
             done = _move_card(moment, await agents.other_times(ctx, me, moment, When(), When()))
     await ctx.chat.set_card(me, message_id, done)
+    return replace(message, card=done)
+
+
+async def answer_talked(ctx: VoiceContext, me: UUID, message_id: UUID, talked: bool) -> ChatMessage:
+    """"Did you two talk?" The first answer counts."""
+    message = await get(ctx, me, message_id)
+    if not isinstance(message.card, TalkedCard) or message.card.answer is not None:
+        return message
+    done = message.card.model_copy(update={"answer": "yes" if talked else "no"})
+    await ctx.chat.set_card(me, message_id, done)
+    if talked:
+        await talks.store().record(me, done.person_id, now())
     return replace(message, card=done)
 
 

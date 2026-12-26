@@ -248,6 +248,11 @@ export const hi: Words = {
     callAt: (name) => `${name} को फ़ोन करने का अच्छा समय`,
     call: (name) => `${name} को फ़ोन करें`,
     noNumber: (name) => `यहाँ से फ़ोन करने के लिए ${name} का नंबर जोड़िए।`,
+    talkedTitle: (name) => `क्या आपकी ${name} से बात हुई?`,
+    talkedYes: "हाँ, बात हुई",
+    talkedNo: "फ़ोन नहीं उठा",
+    talkedNoted: "ठीक है, यह याद रहेगा।",
+    leaveNote: (name) => `${name} के लिए संदेश छोड़िए`,
     noTimes: (name) =>
       `उस समय ${name} से बात का समय नहीं मिला। सुबह 8 से रात 10 बजे के बीच, आपके आराम के समय को छोड़कर ही समय मिलता है। कोई और दिन या समय बताइए।`,
     helpFor: {

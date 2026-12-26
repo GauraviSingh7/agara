@@ -24,6 +24,7 @@ from app.features.auth.api import ready_user
 from app.features.auth.api import router as account_router
 from app.features.auth.queries import MemoryAccounts, PostgresAccounts
 from app.features.auth.service import AccountDirectory, NoPeople
+from app.features.calls import talks
 from app.features.calls.api import router as calls_router
 from app.features.chat.demo import add_demo_chat
 from app.features.home.api import router as home_router
@@ -34,6 +35,7 @@ from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 from app.features.reminders import service as _reminders  # noqa: F401
 from app.features.reminders.api import router as reminders_router
 from app.features.reminders.mine import keep_reminding
+from app.scheduler.after_call import keep_asking_after_calls
 from app.scheduler.before_call import keep_reminding_before_calls
 from app.scheduler.deleted_calls import keep_asking_about_deleted_calls
 from app.scheduler.tick import keep_nudging
@@ -59,6 +61,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         else MemoryAccounts()
     )
     use_store(PostgresNudges(pool) if pool else MemoryNudges())
+    talks.use_store(talks.PostgresTalks(pool) if pool else talks.MemoryTalks())
     circle = DemoDirectory(voice.demo_phone) if settings.has_demo_login else NoPeople()
 
     context = build_context(voice, AccountDirectory(accounts, circle), pool)
@@ -89,6 +92,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
                 asyncio.create_task(keep_reminding(context)),
                 asyncio.create_task(keep_nudging(context, accounts, settings)),
                 asyncio.create_task(keep_reminding_before_calls(context, accounts.everyone)),
+                asyncio.create_task(keep_asking_after_calls(context, accounts.everyone)),
                 asyncio.create_task(keep_asking_about_deleted_calls(context)),
             ]
             try:

@@ -47,6 +47,9 @@ async def test_a_pick_in_a_free_moment_shows_as_a_call_card(context, om):
     # Someone from Om's own circle, so the card can show their name.
     assert card["nickname"] in {"Dadi", "Riya", "Nana"}
     assert card["nickname"] == result["picked_person"]
+    # So the Call button can say who was rung, and which suggestion it answered.
+    assert card["person_id"] == result["picked_person_id"]
+    assert card["nudge_id"] == result["nudge_id"]
 
 
 @pytest.mark.parametrize(

@@ -254,6 +254,11 @@ export const en = {
     callAt: (name: string) => `A good time to call ${name}`,
     call: (name: string) => `Call ${name}`,
     noNumber: (name: string) => `Add ${name}'s phone number to call from here.`,
+    talkedTitle: (name: string) => `Did you and ${name} talk?`,
+    talkedYes: "Yes, we talked",
+    talkedNo: "No answer",
+    talkedNoted: "Good. I'll remember that.",
+    leaveNote: (name: string) => `Leave ${name} a note`,
     noTimes: (name: string) =>
       `I couldn't find a time with ${name} then. I only offer times between 8 am and 10 pm, outside your quiet hours. Try another day or hour.`,
     helpFor: {

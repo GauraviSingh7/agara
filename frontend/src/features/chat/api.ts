@@ -34,9 +34,21 @@ export interface PlanCard {
 export interface CallCard {
   kind: "call";
   nickname: string;
+  person_id: string;
+  /** Set when the agent suggested this call. */
+  nudge_id: string | null;
   phone: string | null;
   best_time: string | null;
   left_out: string | null;
+}
+
+/** After a call: "Did you two talk?" */
+export interface TalkedCard {
+  kind: "talked";
+  nickname: string;
+  person_id: string;
+  language: string;
+  answer: "yes" | "no" | null;
 }
 
 /** A request to talk, as this person sees it. */
@@ -144,6 +156,7 @@ export type Card =
   | MoveCard
   | CancelCard
   | DroppedCard
+  | TalkedCard
   | ThoughtCard
   | ReminderCard
   | { kind: "reminders"; reminders: ReminderLine[] }
@@ -181,6 +194,9 @@ export const choosePerson = (id: string, personId: string) =>
 /** Without words, the voice note from the chat is sent. */
 export const sayYes = (id: string, words: string | null) =>
   send<Message>(`${CHAT_PATH}/${id}/yes`, "POST", { words });
+
+export const answerTalked = (id: string, talked: boolean) =>
+  send<Message>(`${CHAT_PATH}/${id}/talked`, "POST", { talked });
 
 export const settleDropped = (id: string, choice: "move" | "cancel" | "keep") =>
   send<Message>(`${CHAT_PATH}/${id}/dropped`, "POST", { choice });
