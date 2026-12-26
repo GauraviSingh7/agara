@@ -29,6 +29,7 @@ from app.features.nudges.api import router as nudges_router
 from app.features.reminders import service as _reminders  # noqa: F401
 from app.features.reminders.api import router as reminders_router
 from app.features.reminders.mine import keep_reminding
+from app.scheduler.before_call import keep_reminding_before_calls
 from app.scheduler.tick import keep_nudging
 from app.voice.dev import DEMO_RIYA, DEMO_USER, DemoDirectory, add_demo_users
 from app.voice.install import build_context, install_voice
@@ -74,6 +75,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
             tasks = [
                 asyncio.create_task(keep_reminding(context)),
                 asyncio.create_task(keep_nudging(context, accounts, settings, nudged)),
+                asyncio.create_task(keep_reminding_before_calls(context, nudged)),
             ]
             try:
                 yield

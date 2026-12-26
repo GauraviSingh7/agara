@@ -11,9 +11,10 @@ Three concrete implementations:
 """
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, tzinfo
-from typing import Awaitable, Callable, Protocol
+from typing import Protocol
 from uuid import UUID
 
 from app.calendar.events import CalendarEvent
@@ -87,6 +88,8 @@ class MockCalendars:
 TokenProvider = Callable[[UUID], Awaitable[str | None]]
 
 GOOGLE_API = "https://www.googleapis.com"
+# Matches the reminder in the chat (scheduler/before_call.py).
+REMINDER_MINUTES = 15
 MOST_EVENTS = 20
 
 
@@ -256,6 +259,11 @@ async def _insert_event(
                 "requestId": conference_request_id,
                 "conferenceSolutionKey": {"type": "hangoutsMeet"},
             },
+        },
+        # On the asker's own calendar. Google gives guests their own default reminders instead.
+        "reminders": {
+            "useDefault": False,
+            "overrides": [{"method": "popup", "minutes": REMINDER_MINUTES}],
         },
     }
     params = {"conferenceDataVersion": "1", "sendUpdates": "all"}
