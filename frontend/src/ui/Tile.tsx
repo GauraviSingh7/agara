@@ -8,9 +8,40 @@ export type TileKind = "spiral" | "avatar" | "leaf" | "cover" | "haze" | "note" 
  * A small picture, drawn from shapes, for scattering around a page. They stand in for photographs:
  * the page lays them out by size and tilt, so a photo can take the place of any of them.
  */
-export function Tile({ kind, className = "", style }: { kind: TileKind; className?: string; style?: CSSProperties }) {
+/** What a page needs to move a tile: which way it flies, and how far. */
+export interface Flight {
+  dx: number;
+  dy: number;
+  depth: number;
+  narrowDx: number;
+  narrowDy: number;
+}
+
+export function Tile({
+  kind,
+  className = "",
+  style,
+  fly,
+}: {
+  kind: TileKind;
+  className?: string;
+  style?: CSSProperties;
+  fly?: Flight;
+}) {
   return (
-    <div className={`tile tile--${kind} ${kind === "haze" ? "haze haze--day" : ""} ${className}`} style={style} aria-hidden="true">
+    <div
+      className={`tile tile--${kind} ${kind === "haze" ? "haze haze--day" : ""} ${className}`}
+      style={style}
+      aria-hidden="true"
+      {...(fly && {
+        "data-fly": "tile",
+        "data-dx": fly.dx,
+        "data-dy": fly.dy,
+        "data-depth": fly.depth,
+        "data-narrow-dx": fly.narrowDx,
+        "data-narrow-dy": fly.narrowDy,
+      })}
+    >
       {kind === "spiral" && <Artwork hasTag={false} />}
       {kind === "avatar" && <span className="tile__initial">D</span>}
       {kind === "leaf" && (

@@ -5,11 +5,15 @@ there is such a call, and gets what was said before, so that "I'm busy then" mak
 """
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal, get_args
 from uuid import UUID
 
+from app.voice.context import Person
+
+from .names import one_named
 from .plain_words import LAST_TIME, LIKING, is_late, split_words
 from .relatives import is_someone_else
 from .times import Day, Part, When
@@ -67,8 +71,13 @@ async def follow_up(
     what = one_of_kind(Asked, filled.get("about"), None)
     if what == "show" and LAST_TIME.search(said):
         return None
+    if what in ("show", "cancel") and _WANTS_TO_TALK.search(said):
+        return None
     if _asks_to_move(said):
         what = what or "move"
+    elif what == "move" and _WANTS_TO_TALK.search(said) and _all_agreed(calls, said, people):
+        # It is settled when they talk, so this is about one more time, or about that same call.
+        return None
     elif what != "cancel" and is_late(said) and (what or split_words(said) & _A_CALL):
         what = "late"
     name = _name_in(said, people) or text_of(filled.get("name_said"))
@@ -96,16 +105,28 @@ _CHANGE = {"change", "reschedule", "shift", "postpone", "badal", "badlo", "badal
 _A_CALL = {"call", "slot", "time", "timing", "samay", "कॉल", "समय", "टाइम"}
 
 
+# A new request, whatever else is open with that person.
+_WANTS_TO_TALK = re.compile(
+    r"(?<!n't )(?<!n’t )(?<!not )\bwant\s+to\s+(talk|speak)|\bbaat\s+karn[ia]\s+hai|बात\s+करनी\s+है",
+    re.IGNORECASE,
+)
+
+
+def _all_agreed(calls: list[Call], said: str, people: list[str]) -> bool:
+    """The call with whoever they name. While it is still being asked for, new times are for it."""
+    name = _name_in(said, people)
+    return all(call.status.startswith("agreed") for call in calls if name in (None, call.nickname))
+
+
 def _asks_to_move(said: str) -> bool:
     words = split_words(said)
     return "reschedule" in words or bool(words & _CHANGE and words & _A_CALL)
 
 
 def _name_in(said: str, people: list[str]) -> str | None:
-    """The one person they named, where the spelling is ours. The AI now and then leaves it out."""
-    words = split_words(said)
-    named = [nickname for nickname in people if split_words(nickname) <= words]
-    return named[0] if len(named) == 1 else None
+    """The one person they named. The AI now and then leaves it out."""
+    named = one_named(said, [Person(UUID(int=n), name, "") for n, name in enumerate(people)])
+    return named and named.nickname
 
 
 def _count(calls: list[Call]):

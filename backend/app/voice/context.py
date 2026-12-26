@@ -24,9 +24,11 @@ if TYPE_CHECKING:
     from app.features.chat.queries import ChatStore
     from app.features.guest.attempts import WrongGuesses
     from app.features.guest.queries import GuestLinkStore
+    from app.features.memories.store import MemoryStore
     from app.features.moments.allowed import AllowedStore
     from app.features.moments.models import Moment, Window
     from app.features.moments.queries import MomentStore
+    from app.features.moments.weekly_store import WeeklyStore
     from app.features.reminders.store import ReminderStore
     from app.features.thoughts.models import Thought
     from app.features.thoughts.queries import ThoughtStore
@@ -124,6 +126,12 @@ class NoCalendars:
         return None
 
 
+def _memory_weekly() -> "WeeklyStore":
+    from app.features.moments.weekly_store import MemoryWeekly
+
+    return MemoryWeekly()
+
+
 ReplyHook = Callable[["Thought"], Awaitable[None]]
 AskHook = Callable[["Moment"], Awaitable[None]]
 
@@ -144,6 +152,10 @@ class VoiceContext:
     chat: "ChatStore"
     reminders: "ReminderStore"
     directory: Directory
+    # What people said about others in their circle. None without a key to encrypt it.
+    memories: "MemoryStore | None" = None
+    # Calls that come back every week.
+    weekly: "WeeklyStore" = field(default_factory=_memory_weekly)
     calendars: Calendars = field(default_factory=NoCalendars)
     # Called once a guest's reply has its written words, for example to read a time from it.
     on_reply: list[ReplyHook] = field(default_factory=list)

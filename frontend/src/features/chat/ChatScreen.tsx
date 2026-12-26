@@ -18,21 +18,30 @@ interface ChatScreenProps {
   title?: string;
   corner?: ReactNode;
   draft?: Draft;
+  /** Something in the chat is new or changed, such as a call that is agreed. */
+  onNews?: () => void;
 }
 
 /** The chat with your agent. It fills the space it is given, and keeps the message box in reach. */
-export function ChatScreen({ title, corner, draft }: ChatScreenProps) {
+export function ChatScreen({ title, corner, draft, onNews }: ChatScreenProps) {
   const allWords = useWords();
   const words = allWords.chat;
   const chat = useChat();
   const [line, setLine] = useState("");
-  const end = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const count = chat.messages?.length;
 
+  // Keep the newest message in view by moving the chat's own scroller. scrollIntoView would also move
+  // the page, which is not wanted when the chat sits among other things.
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: "end" });
+    const list = scroller.current;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [count, chat.sending]);
+
+  useEffect(() => {
+    if (chat.messages) onNews?.();
+  }, [chat.messages, onNews]);
 
   useEffect(() => {
     if (!draft) return;
@@ -49,7 +58,7 @@ export function ChatScreen({ title, corner, draft }: ChatScreenProps) {
         </div>
         {corner}
       </header>
-      <div className="chat__scroll">
+      <div ref={scroller} className="chat__scroll">
         {chat.hasFailed && (
           <div className="stack" role="alert">
             <p className="note note--problem">{words.offline}</p>
@@ -90,7 +99,6 @@ export function ChatScreen({ title, corner, draft }: ChatScreenProps) {
             {words.kept}
           </p>
         )}
-        <div ref={end} className="chat__end" />
       </div>
       <Composer
         line={line}

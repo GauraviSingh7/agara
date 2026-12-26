@@ -4,6 +4,8 @@ import { ThoughtContent } from "../../voice/ThoughtContent";
 import { type ThoughtView, useLiveThought } from "../../voice/thought";
 import { whenOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
+import { startCall } from "../calls/api";
+import { TalkedView } from "../calls/TalkedView";
 import { DeleteThought } from "../thoughts/DeleteThought";
 import { ShareLink } from "../thoughts/ShareLink";
 import {
@@ -16,6 +18,7 @@ import {
 } from "./api";
 import { CalendarView } from "./CalendarView";
 import { CancelView, DroppedView, MoveView } from "./ChangeViews";
+import { MemoryList, MemoryView } from "./MemoryViews";
 import { MomentView } from "./MomentView";
 import { PlanView } from "./PlanView";
 import { ReminderList, ReminderView } from "./ReminderViews";
@@ -62,6 +65,8 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
         return <ThoughtCardView messageId={message.id} card={shown} onChanged={onChanged} />;
       case "call":
         return <CallView card={shown} />;
+      case "talked":
+        return <TalkedView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
       case "no_times":
         return <p>{words.noTimes(shown.nickname)}</p>;
       case "help":
@@ -70,6 +75,10 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
         return <ReminderView card={shown} isBusy={isBusy} run={run} />;
       case "reminders":
         return <ReminderList list={shown.reminders} isBusy={isBusy} run={run} />;
+      case "memory":
+        return <MemoryView card={shown} isBusy={isBusy} run={run} />;
+      case "memories":
+        return <MemoryList card={shown} isBusy={isBusy} run={run} />;
       case "calendar":
         return <CalendarView card={shown} />;
     }
@@ -157,7 +166,12 @@ function CallView({ card }: { card: CallCard }) {
         <p className="agreed__time">{whenOf(card.best_time, words.locale)}</p>
       )}
       {card.phone ? (
-        <a className="button button--main" href={`tel:${card.phone}`}>
+        <a
+          className="button button--main"
+          href={`tel:${card.phone}`}
+          // The dialler opens at once; the chat asks afterwards whether you talked.
+          onClick={() => void startCall(card.person_id, card.nudge_id).catch(() => undefined)}
+        >
           {words.chat.call(card.nickname)}
         </a>
       ) : (

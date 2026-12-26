@@ -6,7 +6,7 @@ from pydantic import AwareDatetime, BaseModel
 from app.voice.context import Context, Owner
 from app.voice.errors import Refused
 
-from . import agents, service
+from . import agents, service, weekly
 from .models import Moment
 
 router = APIRouter(prefix="/v1/moments", tags=["moments"])
@@ -58,6 +58,12 @@ async def allow(ctx: Context, owner: Owner, moment_id: UUID) -> None:
 async def ask_me_again(ctx: Context, owner: Owner, moment_id: UUID) -> None:
     """Take that back. What is already agreed stays."""
     await agents.ask_me_again(ctx, await _asked_of(ctx, owner, moment_id))
+
+
+@router.delete("/{moment_id}/weekly", status_code=204)
+async def stop_weekly(ctx: Context, owner: Owner, moment_id: UUID) -> None:
+    """Don't ask again next week. For either of the two, and this week's call stays."""
+    await weekly.stop(ctx, await service.get(ctx, owner, moment_id))
 
 
 async def _asked_of(ctx: Context, owner: UUID, moment_id: UUID) -> Moment:

@@ -9,28 +9,31 @@ from datetime import date, time, timedelta
 
 from app.voice.context import Person
 
+from .names import MORE, any_of, names_in
 from .times import Day, Part
 
 MAX_DAYS_AHEAD = 60
+PRONOUNS = {"her", "him", "them", "usse", "unse", "use", "unko", "usko"}
+PRONOUNS |= {"उससे", "उनसे", "उसे", "उन्हें", "उनको", "उसको"}
 # The AI mixes up "kal" and "parso" now and then, so these words are settled in code.
 NEAR_DAYS: dict[Day, set[str]] = {
-    "today": {"today", "tonight", "aaj", "आज"},
-    "tomorrow": {"tomorrow", "kal", "कल"},
+    "today": {"today", "tonight", "aaj", "आज", "टुडे"},
+    "tomorrow": {"tomorrow", "kal", "कल", "टुमॉरो", "टुमारो"},
     "day_after_tomorrow": {"parso", "parson", "परसों"},
 }
 WEEKDAY_WORDS: dict[Day, set[str]] = {
-    "monday": {"monday", "somvaar", "somvar", "somwar", "सोमवार"},
-    "tuesday": {"tuesday", "mangalvaar", "mangalvar", "mangalwar", "मंगलवार"},
-    "wednesday": {"wednesday", "budhvaar", "budhvar", "budhwar", "बुधवार"},
-    "thursday": {"thursday", "guruvaar", "guruvar", "guruwar", "गुरुवार"},
-    "friday": {"friday", "shukravaar", "shukravar", "shukrawar", "शुक्रवार"},
-    "saturday": {"saturday", "shanivaar", "shanivar", "shaniwar", "शनिवार"},
+    "monday": {"monday", "somvaar", "somvar", "somwar", "सोमवार", "मंडे"},
+    "tuesday": {"tuesday", "mangalvaar", "mangalvar", "mangalwar", "मंगलवार", "ट्यूजडे", "ट्यूज़डे"},
+    "wednesday": {"wednesday", "budhvaar", "budhvar", "budhwar", "बुधवार", "वेडनेसडे"},
+    "thursday": {"thursday", "guruvaar", "guruvar", "guruwar", "गुरुवार", "थर्सडे"},
+    "friday": {"friday", "shukravaar", "shukravar", "shukrawar", "शुक्रवार", "फ्राइडे", "फ़्राइडे"},
+    "saturday": {"saturday", "shanivaar", "shanivar", "shaniwar", "शनिवार", "सैटरडे"},
     "sunday": {"sunday", "ravivaar", "ravivar", "raviwar", "itvaar", "itvar", "itwar"}
-    | {"रविवार", "इतवार"},
+    | {"रविवार", "इतवार", "संडे"},
 }
 _DAY_OF = {
     word: day
-    for day, words in (NEAR_DAYS | WEEKDAY_WORDS | {"weekend": {"weekend"}}).items()
+    for day, words in (NEAR_DAYS | WEEKDAY_WORDS | {"weekend": {"weekend", "वीकेंड"}}).items()
     for word in words
 }
 # Python counts the vowel signs of Hindi as the end of a word, so "\b" won't do.
@@ -49,7 +52,7 @@ _AGAIN_AND_AGAIN = re.compile(
     r"\b(daily|everyday|weekly|monthly|roz|rozana)\b|(?<!\S)(रोज़|रोज|प्रतिदिन)(?!\S)"
     r"|(\b(every|each|har)|(?<!\S)हर)\s+(other\s+)?"
     r"(\w*day|week|weekend|month|morning|afternoon|evening|night|din|haft[ae]|mahin[ae]|subah"
-    r"|shaam|raat|\w*vaar\b|दिन|हफ़्त|हफ्त|महीन|सुबह|शाम|रात|सोम|मंगल|बुध|गुरु|शुक्र|शनि|रवि|इतवार)",
+    r"|shaam|raat|\w*vaar\b|दिन|हफ़्त|हफ्त|महीन|सुबह|शाम|रात|सोम|मंगल|बुध|गुरु|शुक्र|शनि|रवि|इतवार|\S+डे(?!\S))",
     re.IGNORECASE,
 )
 
@@ -64,9 +67,20 @@ _HOURS = re.compile(
     re.IGNORECASE,
 )
 _AT_HOUR = re.compile(
-    r"\bat\s+(?P<first>\d{1,2})(:(?P<minutes>[0-5]\d))?\s*(?P<half>am|pm)?(?![\w:])", re.IGNORECASE
+    r"\bat\s+(?P<first>\d{1,2})(:(?P<minutes>[0-5]\d))?\s*(?P<half>am|pm)?(?![\w:])"
+    # "To 9 am", and "9 baje" but not "9 baje ke baad".
+    r"|\b(?:to|by)\s+(?P<to>\d{1,2})(:(?P<to_minutes>[0-5]\d))?\s*(?P<to_half>am|pm)\b"
+    r"|(?<!\d)(?P<baje>\d{1,2})(:(?P<baje_minutes>[0-5]\d))?\s*(?:baje|बजे)"
+    r"(?!\s*(?:ke|के|se|से)\s+(?:baad|bad|pehle|बाद|पहले))",
+    re.IGNORECASE,
 )
 
+_VERB = r"(?:tell|ask|call|message|bolo|batao|pucho|poocho)"
+_ME = re.compile(r"\b(me|us|myself|mere|mujhe)\s*$", re.IGNORECASE)
+_TOGETHER = re.compile(
+    r"\b(together|group|conference|same\s+call|ek\s+saath|sab\s+ke\s+saath)\b|एक\s+साथ",
+    re.IGNORECASE,
+)
 # "I'll be a bit late", "10 minute late hoon", "thodi der ho jayegi". Not "too late" or "later".
 _LATE = re.compile(
     r"\b(be|am|i'm|i’m|running|bit|little|min|mins|minutes?|thod[aie])\s+late\b"
@@ -90,8 +104,8 @@ _WHICH_WEEK = {
     4: "fourth|4th|chauthe|चौथे",
     5: "last|aakhri|akhri|आख़िरी|आखिरी",
 }
-_MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
-_MONTHS_HINDI = "जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split()
+MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+MONTHS_HINDI = "जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split()
 _WEEKS = "|".join(_WHICH_WEEK.values())
 _WEEK_OF_MONTH = re.compile(
     rf"(?P<week>{_WEEKS})\s+week\s+(of|in)\s+(?P<month>\w+)"
@@ -134,7 +148,11 @@ def hours_between(said: str, part: Part) -> tuple[time, time] | None:
 def hour_said(said: str, part: Part) -> time | None:
     """The hour in "at 6", for when the AI skips it."""
     found = _AT_HOUR.search(said)
-    return _clock_of(found["first"], found["minutes"], found["half"], part) if found else None
+    if not found:
+        return None
+    hour = found["first"] or found["to"] or found["baje"]
+    minutes = found["minutes"] or found["to_minutes"] or found["baje_minutes"]
+    return _clock_of(hour, minutes, found["half"] or found["to_half"], part)
 
 
 def hour_said_after(said: str, part: Part) -> time | None:
@@ -163,10 +181,10 @@ def week_of_month(said: str, today: date) -> tuple[date, date] | None:
         return None
     name = (found["month"] or found["month_first"]).casefold()
     week = (found["week"] or found["week_last"]).casefold()
-    if name in _MONTHS_HINDI:
-        month = _MONTHS_HINDI.index(name) + 1
-    elif name[:3] in _MONTHS:
-        month = _MONTHS.index(name[:3]) + 1
+    if name in MONTHS_HINDI:
+        month = MONTHS_HINDI.index(name) + 1
+    elif name[:3] in MONTHS:
+        month = MONTHS.index(name[:3]) + 1
     else:
         return None
     number = next(n for n, words in _WHICH_WEEK.items() if week in words.split("|"))
@@ -190,6 +208,11 @@ def days_in(text: str) -> list[Day]:
     return [_DAY_OF[word.casefold()] for word in re.findall(_DAY, text, re.IGNORECASE)]
 
 
+def is_together(said: str) -> bool:
+    """They want one call with everyone in it."""
+    return _TOGETHER.search(said) is not None
+
+
 def is_late(said: str) -> bool:
     return _LATE.search(said) is not None
 
@@ -203,17 +226,81 @@ def without_words(said: str, words: str | None) -> str:
     return said.replace(words, " ") if words else said
 
 
-def second_person(asked: str, first: Person | None, people: list[Person]) -> tuple[str, str] | None:
-    """Someone else they asked for as well, as in "Dadi tomorrow and Riya on Sunday", and what they
-    said before that name. Someone they only talk about, as in "about Dadi's birthday", is not."""
-    if first is None:
+def words_for_one(
+    words: str | None, said: str, first: Person | None, people: list[Person]
+) -> str | None:
+    """Only what they said for this person: "I reached" in "I reached and Riya that I'm late", and
+    nothing for Riya in "tell Dadi happy birthday and ask Riya". Words for one person must never
+    reach another."""
+    if words is None:
         return None
-    for person in people:
-        name = re.escape(person.nickname)
-        found = re.search(rf"{_AND}\s*(?:with\s+|to\s+)?{name}(?![\w'’])", asked, re.IGNORECASE)
-        if found and person.nickname.casefold() != first.nickname.casefold():
-            return person.nickname, asked[: found.start()]
-    return None
+    forms = names_in(said, people)
+    others = any_of({form: person for form, person in forms.items() if person != first})
+    if not others:
+        return words
+    begins = rf"\s*(?:{_AND}|,)\s*(?:also\s+)?(?:{_VERB}\s+)?(?:{others})\s+"
+    found = re.search(rf"{begins}(?:that|to\s+say|ko|ki|को|कि)(?![\w\u0900-\u097f])", words, re.I)
+    if found:
+        words = words[: found.start()].strip()
+    if first:
+        # Between someone else's name and theirs, it was for someone else.
+        before = said[: _first_place(said, first, forms)]
+        if words in before and re.search(others, before.split(words)[0], re.IGNORECASE):
+            return None
+    return words or None
+
+
+def _first_place(said: str, person: Person, forms: dict[str, Person]) -> int:
+    """Where they first name this person, or 0 if they don't."""
+    found = re.search(
+        any_of({f: p for f, p in forms.items() if p.id == person.id}) or "$^", said, re.I
+    )
+    return found.start() if found else 0
+
+
+def others_asked(
+    asked: str, first: Person | None, people: list[Person]
+) -> list[tuple[Person, str, str]]:
+    """The others they asked for, as in "Dadi tomorrow and Riya on Sunday", each with what was said
+    before their part, and their part. Someone they only talk about, as in "about Dadi's birthday"
+    or "about me and Dadi", is not one of them."""
+    if first is None:
+        return []
+    forms = names_in(asked, people)
+    if len({person.id for person in forms.values()}) < 2:
+        return []
+    names = any_of(forms)
+    # Hindi vowel signs are not letters to Python.
+    name = rf"(?P<name>{names})(?![{MORE}'’])"
+    joined = [
+        match
+        for match in re.finditer(
+            rf"{_AND}\s*(?:(?:with|to|{_VERB})\s+)?{name}", asked, re.IGNORECASE
+        )
+        if not _ME.search(asked[: match.start()])
+    ]
+    if not joined:
+        return []
+    # Dadi, Riya and Nana: the one that begins it, the ones before a comma, and those after "and".
+    parts = {match.start(): match["name"] for match in joined}
+    listed = rf"(?<!\w){name}(?=\s*(?:,|{_AND})\s*(?:{names})(?![{MORE}]))"
+    taken = {match.start("name") for match in joined}
+    for match in re.finditer(listed, asked, re.IGNORECASE):
+        if match.start() not in taken:
+            parts[match.start()] = match["name"]
+    begins = re.search(rf"(?<!\w){name}", asked, re.IGNORECASE)
+    if begins and begins.start() < min(parts):
+        parts[0] = begins["name"]
+    elif begins and begins.start() == min(parts):
+        parts[0] = parts.pop(begins.start())
+    starts = sorted(parts)
+    others = {}
+    for start, end in zip(starts, [*starts[1:], len(asked)], strict=True):
+        person = forms[parts[start].casefold()]
+        if person.id != first.id:
+            own = re.sub(rf"^\s*{_AND}\s*", "", asked[start:end], flags=re.IGNORECASE)
+            others.setdefault(person.id, (person, asked[:start], own))
+    return list(others.values())
 
 
 def split_words(text: str) -> set[str]:

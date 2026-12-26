@@ -82,7 +82,23 @@ def test_numbers_in_the_reminder_itself_are_no_hours():
     assert read(TwoForms(errand), "Remind me on Sunday to buy 5 to 6 chairs").when == When("sunday")
 
 
-def test_a_reminder_for_every_week_is_known_to_come_once():
+def test_a_reminder_for_every_week_is_known_to_repeat():
     errand = {"intent": "remind", "remind_of": "call Dadi", "day": "sunday"}
-    assert read(TwoForms(errand), "Remind me every Sunday to call Dadi").is_only_once
-    assert not read(TwoForms(errand), "Remind me on Sunday to call Dadi").is_only_once
+    assert read(TwoForms(errand), "Remind me every Sunday to call Dadi").repeats == "weekly"
+    assert read(TwoForms(errand), "Remind me on Sunday to call Dadi").repeats is None
+    every_other = read(TwoForms(errand), "Remind me every other Sunday to call Dadi")
+    assert every_other.repeats is None and every_other.is_only_once
+
+
+@pytest.mark.parametrize(
+    ("said", "what", "at"),
+    [
+        ("Every weekday at 7 remind me to walk", "walk", time(19)),
+        ("Remind me at 7 am to walk", "walk", time(7)),
+        ("कल 9 बजे दूध लाने की याद दिलाना", "दूध लाने", time(9)),
+        ("Remind me to buy a ticket for the show at 8", "buy a ticket for the show at 8", None),
+    ],
+)
+def test_an_hour_the_ai_skipped(said, what, at):
+    errand = {"intent": "remind", "remind_of": what, "day": "tomorrow"}
+    assert read(TwoForms(errand), said).when.at == at

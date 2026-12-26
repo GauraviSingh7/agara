@@ -6,13 +6,14 @@
   color-scheme: light;
 
   --color-ink: #080808;
-  --color-paper: #f2efe8;
+  /* Warm off-white with a tinge of old film stock: a little yellow, not cream. */
+  --color-paper: #f4eedf;
   --color-blue: #3999e8;
   --color-red: #f04d38;
   --color-rust: #b84b28;
 
   /* Derived from the five, never new colours. */
-  --color-raised: color-mix(in srgb, #fff 55%, var(--color-paper));
+  --color-raised: color-mix(in srgb, #fff 38%, var(--color-paper));
   --color-sunk: color-mix(in srgb, var(--color-ink) 5%, var(--color-paper));
   --color-muted: color-mix(in srgb, var(--color-ink) 68%, var(--color-paper));
   --color-line: color-mix(in srgb, var(--color-ink) 16%, transparent);

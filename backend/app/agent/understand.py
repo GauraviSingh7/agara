@@ -19,6 +19,7 @@ from .plain_words import (
     LIKING,
     MAX_DAYS_AHEAD,
     NEAR_DAYS,
+    PRONOUNS,
     TODAY_OR_SOON,
     days_in,
     days_ruled_out,
@@ -26,12 +27,14 @@ from .plain_words import (
     hour_said_after,
     hours_between,
     is_again_and_again,
-    second_person,
+    others_asked,
     split_words,
     week_of_month,
     without_words,
+    words_for_one,
 )
 from .relatives import are_different
+from .repeats import Repeats, repeats_said
 from .times import Day, Part, When
 
 # What the form below can hold. `errands.py` reads the others.
@@ -67,8 +70,12 @@ class Request(BaseModel):
     voice_id: UUID | None = None
     # A second person they asked for in the same message, who is not part of this request.
     left_out: str | None = None
+    # They asked for one call with several people, and this is the one with this person.
+    is_apart: bool = False
     # They asked for it every week or every day, and this is only the next time.
     is_only_once: bool = False
+    # How often it comes back, where that can be done.
+    repeats: Repeats | None = None
     # What to remind them of, in their words.
     remind_of: str | None = None
     # "In ten minutes", counted from when they said it.
@@ -85,12 +92,14 @@ async def understand(
     earlier: Request | None = None,
     voice_id: UUID | None = None,
     last_person: Person | None = None,
+    assumed: Intent | None = None,
 ) -> Request:
     """Raises SpeechError when the AI cannot be reached.
 
     `earlier` is a request that is still open, which these words may answer or change.
     `voice_id` is the voice note they were spoken in. `last_person` is who the chat was about just
-    before, for words like "her" or "again".
+    before, for words like "her" or "again". `assumed` is what they want, for words that are too few
+    to say so, such as "Riya on Sunday".
     """
     message = said
     if earlier:
@@ -108,17 +117,21 @@ async def understand(
         form["required"].append("points_back")
         instructions += _POINTS_BACK
     filled = await reader.fill_in(form, instructions, message)
+    if assumed and filled.get("intent") == "something_else":
+        filled = filled | {"intent": assumed}
     if earlier and filled.get("is_new_request") is False:
         changed = _checked(filled, f"{said} {earlier.words_to_send or ''}", people, now)
         # What was said for one person never goes to another, whatever the AI makes of it.
         if earlier.person_id in (None, changed.person_id):
+            # "Every day" takes the place of "every Sunday", and "at 6" says nothing about it.
+            how_often = changed if is_again_and_again(said) else earlier
             # The first note holds the request. "No, Sunday" is not something to send to anyone.
             return changed.model_copy(
                 update={
                     "voice_id": earlier.voice_id,
                     "when": _still_meant(changed.when, earlier.when),
-                    "left_out": changed.left_out or earlier.left_out,
-                    "is_only_once": changed.is_only_once or earlier.is_only_once,
+                    "is_only_once": how_often.is_only_once,
+                    "repeats": how_often.repeats,
                 }
             )
     request = _checked(filled, said, people, now).model_copy(update={"voice_id": voice_id})
@@ -143,15 +156,11 @@ changes the intent: a greeting is something_else, and "I want to talk to someone
 "Tell him I reached": send_thought, name_said null, words_to_send "I reached", points_back "him"
 "Good morning": something_else, points_back null
 """
-_PRONOUNS = {"her", "him", "them", "usse", "unse", "use", "unko", "usko"}
-_PRONOUNS |= {"उससे", "उनसे", "उसे", "उन्हें", "उनको", "उसको"}
-
-
 _NOBODY_KNOWN = {"you", "aap", "tum", "आप", "तुम", "someone", "somebody", "kisi", "किसी"}
 
 
 def _names_nobody(request: Request) -> bool:
-    return request.name_said is None or request.name_said.casefold() in _PRONOUNS
+    return request.name_said is None or request.name_said.casefold() in PRONOUNS
 
 
 def _instructions(people: list[Person], now: datetime) -> str:
@@ -279,7 +288,9 @@ def _checked(filled: dict[str, Any], said: str, people: list[Person], now: datet
     intent = one_of_kind(TalkIntent, filled.get("intent"), "something_else")
     if intent == "find_moment" and LIKING.search(said):
         intent = "something_else"
+    person = named[0] if is_sure else None
     words_to_send = only_their_words(text_of(filled.get("words_to_send")), said)
+    words_to_send = words_for_one(words_to_send, said, person, people)
     # "Tell her dinner is at 8" says nothing about when to talk.
     asked = without_words(said, words_to_send)
     when = When()
@@ -292,16 +303,19 @@ def _checked(filled: dict[str, Any], said: str, people: list[Person], now: datet
         if not_days := days_ruled_out(asked):
             day = "any" if when.day in not_days else when.day
             when = replace(when, day=day, not_days=not_days)
-    second = second_person(asked, named[0] if is_sure else None, people)
-    if second and when != When() and len(days := days_in(second[1])) == 1:
+    others = others_asked(asked, person, people)
+    repeats = repeats_said(said)
+    if others and when != When() and len(days := days_in(others[0][1])) == 1:
         # The AI takes the day that was meant for the second person.
         when = replace(when, day=days[0])
     return Request(
         intent=intent,
-        person_id=named[0].id if is_sure else None,
+        person_id=person.id if person else None,
         name_said=name_said,
-        left_out=second[0] if second else None,
-        is_only_once=intent == "find_moment" and is_again_and_again(said),
+        left_out=others[0][0].nickname if others else None,
+        # A call can come back every week. For anything else, this is only the next one.
+        is_only_once=intent == "find_moment" and is_again_and_again(said) and repeats != "weekly",
+        repeats="weekly" if intent == "find_moment" and repeats == "weekly" else None,
         minutes=_minutes(filled.get("minutes")),
         by=one_of_kind(By, filled.get("by"), None),
         when=when,

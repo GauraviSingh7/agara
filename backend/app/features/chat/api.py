@@ -9,7 +9,7 @@ from app.features.thoughts.api import read_upload
 from app.voice.context import Context, Owner
 
 from . import service
-from .models import DroppedIn, MessageOut, PersonIn, YesIn
+from .models import DroppedIn, MessageOut, PersonIn, TalkedIn, YesIn
 from .show import show
 
 router = APIRouter(prefix="/v1/chat/messages", tags=["chat"])
@@ -25,13 +25,14 @@ async def say(
     duration_ms: Annotated[int | None, Form()] = None,
     file: UploadFile | None = None,
 ) -> list[MessageOut]:
-    """Say something to your agent, typed or as a voice note. Returns it, then the answer."""
+    """Say something to your agent, typed or as a voice note. Returns it, then what the
+    agent answers."""
     voice = await read_upload(file, "voice")
     new = service.NewMessage(client_id, words, voice, duration_ms)
-    mine, answer, thought = await service.say(ctx, owner, new)
+    mine, answers, thought = await service.say(ctx, owner, new)
     if thought:
         jobs.add_task(thoughts.write_words, ctx, owner, thought.id)
-    return [await show(ctx, message) for message in (mine, answer)]
+    return [await show(ctx, message) for message in (mine, *answers)]
 
 
 @router.get("")
@@ -62,6 +63,12 @@ async def say_yes(
     if thought:
         jobs.add_task(thoughts.write_words, ctx, owner, thought.id)
     return await show(ctx, message)
+
+
+@router.post("/{message_id}/talked")
+async def answer_talked(ctx: Context, owner: Owner, message_id: UUID, body: TalkedIn) -> MessageOut:
+    """ "Did you two talk?" Yes, or no answer."""
+    return await show(ctx, await service.answer_talked(ctx, owner, message_id, body.talked))
 
 
 @router.post("/{message_id}/dropped")

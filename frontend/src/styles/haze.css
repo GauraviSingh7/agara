@@ -1,10 +1,29 @@
 /*
  * A haze: soft blurred colour with film grain over it, like a photograph out of focus.
+ * It is drawn once and never changes: no blur filter and no animation. Those would be repainted every
+ * frame behind anything that moves, and they are slow, most of all in Safari. The softness is in the
+ * gradients' own stops instead, and the grain is blended once, when it is painted.
  * It is a surface, not decoration for its own sake, so it goes only where a picture would:
  * behind a hero, as a plate beside a title, as a stand-in for a photo. Put it on an element
  * that clips its overflow, and set the two variants' inks on any ancestor to change the mood.
  */
 .haze {
+  --haze-a-8: color-mix(in srgb, var(--haze-a) 80%, transparent);
+  --haze-a-5: color-mix(in srgb, var(--haze-a) 52%, transparent);
+  --haze-a-2: color-mix(in srgb, var(--haze-a) 22%, transparent);
+  --haze-a-1: color-mix(in srgb, var(--haze-a) 8%, transparent);
+  --haze-b-8: color-mix(in srgb, var(--haze-b) 80%, transparent);
+  --haze-b-5: color-mix(in srgb, var(--haze-b) 52%, transparent);
+  --haze-b-2: color-mix(in srgb, var(--haze-b) 22%, transparent);
+  --haze-b-1: color-mix(in srgb, var(--haze-b) 8%, transparent);
+  --haze-c-8: color-mix(in srgb, var(--haze-c) 80%, transparent);
+  --haze-c-5: color-mix(in srgb, var(--haze-c) 52%, transparent);
+  --haze-c-2: color-mix(in srgb, var(--haze-c) 22%, transparent);
+  --haze-c-1: color-mix(in srgb, var(--haze-c) 8%, transparent);
+  --haze-d-8: color-mix(in srgb, var(--haze-d) 80%, transparent);
+  --haze-d-5: color-mix(in srgb, var(--haze-d) 52%, transparent);
+  --haze-d-2: color-mix(in srgb, var(--haze-d) 22%, transparent);
+  --haze-d-1: color-mix(in srgb, var(--haze-d) 8%, transparent);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -14,18 +33,19 @@
 .haze::before {
   content: "";
   position: absolute;
+  /* Larger than the surface, as before, so the blobs sit and spread the same way. */
   inset: -25%;
   z-index: -2;
   background:
-    radial-gradient(45% 55% at 14% 20%, var(--haze-a), transparent 72%),
-    radial-gradient(38% 46% at 80% 14%, var(--haze-b), transparent 70%),
-    radial-gradient(52% 50% at 30% 80%, var(--haze-c), transparent 72%),
-    radial-gradient(42% 46% at 90% 86%, var(--haze-d), transparent 70%);
-  filter: blur(36px);
-  animation: haze-drift 28s ease-in-out infinite alternate;
+    radial-gradient(45% 55% at 14% 20%, var(--haze-a), var(--haze-a-8) 14%, var(--haze-a-5) 30%, var(--haze-a-2) 50%, var(--haze-a-1) 64%, transparent 78%),
+    radial-gradient(38% 46% at 80% 14%, var(--haze-b), var(--haze-b-8) 14%, var(--haze-b-5) 30%, var(--haze-b-2) 50%, var(--haze-b-1) 64%, transparent 78%),
+    radial-gradient(52% 50% at 30% 80%, var(--haze-c), var(--haze-c-8) 14%, var(--haze-c-5) 30%, var(--haze-c-2) 50%, var(--haze-c-1) 64%, transparent 78%),
+    radial-gradient(42% 46% at 90% 86%, var(--haze-d), var(--haze-d-8) 14%, var(--haze-d-5) 30%, var(--haze-d-2) 50%, var(--haze-d-1) 64%, transparent 78%);
+  /* The softness of a blur, without one: each blob fades out through stops that ease it. */
 }
 
-/* The grain. Overlay keeps it fine in the lights and strong in the darks, as film does. */
+/* The grain. Overlay keeps it fine in the lights and strong in the darks, as film does. It is laid
+   down once with the colour beneath it, so it costs nothing as things move above. */
 .haze::after {
   content: "";
   position: absolute;
@@ -53,10 +73,4 @@
   --haze-b: color-mix(in srgb, var(--color-ink) 58%, var(--color-blue));
   --haze-c: color-mix(in srgb, var(--color-paper) 62%, var(--color-blue));
   --haze-d: color-mix(in srgb, var(--color-rust) 34%, transparent);
-}
-
-@keyframes haze-drift {
-  to {
-    transform: translate(4%, -3%) scale(1.06);
-  }
 }

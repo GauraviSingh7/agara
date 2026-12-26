@@ -1,16 +1,27 @@
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAccount, type SignedIn } from "./features/auth/useAccount";
 import { SetupScreen } from "./features/auth/SetupScreen";
 import { SignInScreen } from "./features/auth/SignInScreen";
 import { useAuthWords } from "./features/auth/words";
-import { MomentScreen } from "./features/calls/MomentScreen";
+import { LeaveNote } from "./features/calls/LeaveNote";
+import { ExplorePage } from "./features/home/ExplorePage";
 import { Home } from "./features/home/Home";
-import { NudgeScreen } from "./features/nudges/NudgeScreen";
+import { MemoriesPage } from "./features/home/MemoriesPage";
 import { useWords, WordsProvider, wordsFor } from "./voice/words";
 
 /** Sign in, then set up your agent, then talk to it. */
 export function App() {
   const account = useAccount();
+  const { pathname } = useLocation();
+
+  // A new screen or page starts at its top. Otherwise the landing's scroll carries over, and signing
+  // in from the bottom of it opens the setup halfway down. It jumps rather than glides, because the
+  // page it leaves is already gone.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname, account.step]);
+
   const words = wordsFor(
     account.step === "signedIn" && account.me.account
       ? account.me.account.language
@@ -44,6 +55,8 @@ function Inside({ account }: { account: SignedIn }) {
         path="/"
         element={<Home name={me.account.name} agentName={me.account.agent_name} />}
       />
+      <Route path="/explore" element={<ExplorePage />} />
+      <Route path="/memories" element={<MemoriesPage />} />
       <Route
         path="/settings"
         element={
@@ -57,9 +70,8 @@ function Inside({ account }: { account: SignedIn }) {
           />
         }
       />
-      {/* Gauravi's screens. Nothing links to them yet. */}
-      <Route path="/nudge/:nudgeId" element={<NudgeScreen />} />
-      <Route path="/moment/:callId" element={<MomentScreen />} />
+      {/* From "No answer" to "Did you two talk?". */}
+      <Route path="/record" element={<LeaveNote myName={me.account.name} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

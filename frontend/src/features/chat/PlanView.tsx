@@ -28,11 +28,17 @@ export function PlanView({ messageId, card, isBusy, run }: PlanViewProps) {
   return (
     <>
       {card.from_answer && <p className="note">{words.chat.fromAnswer(nickname)}</p>}
+      {card.is_again_this_week && <p className="note">{words.chat.weekly.again(nickname)}</p>}
       <h2 className="card__title">
         {minutes ? words.chat.askTitle(nickname, minutes) : words.chat.sendTitle(nickname)}
       </h2>
       {options.length > 0 && (
         <div>
+          {card.because.map((said) => (
+            <p key={said} className="note">
+              {words.chat.memory.because} <q>{said}</q>
+            </p>
+          ))}
           <p>{words.chat.choices(nickname)}</p>
           <ul className="card__times">
             {options.map((start) => (
@@ -85,7 +91,9 @@ export function PlanView({ messageId, card, isBusy, run }: PlanViewProps) {
           {isLine ? words.chat.useNote : words.chat.useLine}
         </button>
       )}
+      {card.repeats === "weekly" && <p className="note">{words.chat.weekly.plan(nickname)}</p>}
       {card.is_only_once && <p className="note">{words.chat.onlyNextCall}</p>}
+      {card.is_apart && <p className="note">{words.chat.oneEach}</p>}
       {card.left_out && <p className="note">{words.chat.leftOut(card.left_out)}</p>}
       <p className="note">{words.chat.change}</p>
     </>

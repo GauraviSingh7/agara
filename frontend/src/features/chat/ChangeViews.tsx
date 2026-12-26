@@ -21,6 +21,7 @@ interface ChangeProps<Card> {
 export function MoveView({ messageId, card, isBusy, run }: ChangeProps<MoveCard>) {
   const words = useWords();
   const { nickname, start, options } = card;
+  const isSameTime = start !== null && options.includes(start);
   if (options.length === 0) {
     return (
       <>
@@ -33,11 +34,15 @@ export function MoveView({ messageId, card, isBusy, run }: ChangeProps<MoveCard>
     <>
       {card.from_answer && <p className="note">{words.chat.fromAnswer(nickname)}</p>}
       <h2 className="card__title">
-        {start ? words.chat.moveTitle(nickname) : words.chat.offerOthers(nickname)}
+        {card.minutes
+          ? words.chat.lengthTitle(nickname, card.minutes)
+          : start
+            ? words.chat.moveTitle(nickname)
+            : words.chat.offerOthers(nickname)}
       </h2>
-      {start && <p>{words.chat.agreedNow(whenOf(start, words.locale))}</p>}
+      {start && !isSameTime && <p>{words.chat.agreedNow(whenOf(start, words.locale))}</p>}
       <div>
-        <p>{words.chat.suitBoth}</p>
+        <p>{isSameTime ? words.chat.sameTime(nickname) : words.chat.suitBoth}</p>
         <Times options={options} />
       </div>
       <button

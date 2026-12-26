@@ -21,16 +21,13 @@ class CallLog(BaseModel):
 
 
 class StartCallRequest(BaseModel):
+    """Who to ring. Their number comes from their own details, never from the request."""
+
     person_id: UUID
     channel: CallChannel = CallChannel.phone
-    phone: str | None = None  # built into tel:/wa.me link
     nudge_id: UUID | None = None
 
 
 class StartCallResponse(BaseModel):
     call_id: UUID
     link: str
-
-
-class RecordResultRequest(BaseModel):
-    talked: bool

@@ -9,6 +9,7 @@ from psycopg import sql
 from psycopg.rows import class_row
 from psycopg_pool import AsyncConnectionPool
 
+from app.agent.repeats import Repeats
 from app.features.moments.models import now
 from app.features.thoughts.queries import as_user
 
@@ -25,6 +26,8 @@ class Reminder:
     # Empty when they said no time. It then waits on their list.
     at: datetime | None = None
     state: State = "pending"
+    # How often it comes back. The next one is a row of its own, made when this one rings.
+    repeats: Repeats | None = None
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=now)
 
@@ -58,7 +61,9 @@ class MemoryReminders:
         if earlier is None:
             self.rows[reminder.id] = reminder
         elif earlier.owner_id == reminder.owner_id and earlier.state == "pending":
-            self.rows[reminder.id] = replace(earlier, what=reminder.what, at=reminder.at)
+            self.rows[reminder.id] = replace(
+                earlier, what=reminder.what, at=reminder.at, repeats=reminder.repeats
+            )
 
     async def get(self, owner_id, reminder_id):
         row = self.rows.get(reminder_id)
@@ -85,7 +90,7 @@ class MemoryReminders:
             self.rows[reminder_id] = replace(row, state="fired")
 
 
-_COLUMNS = sql.SQL("id, owner_id, what, at, state, created_at")
+_COLUMNS = sql.SQL("id, owner_id, what, at, state, repeats, created_at")
 
 
 class PostgresReminders:
@@ -95,10 +100,11 @@ class PostgresReminders:
     async def save(self, reminder):
         async with self._pool.connection() as db:
             await db.execute(
-                "insert into reminders (id, owner_id, what, condition, at, state, created_at)"
-                " values (%s, %s, %s, %s, %s, %s, %s) on conflict (id) do update"
+                "insert into reminders"
+                " (id, owner_id, what, condition, at, state, repeats, created_at)"
+                " values (%s, %s, %s, %s, %s, %s, %s, %s) on conflict (id) do update"
                 " set what = excluded.what, condition = excluded.condition, at = excluded.at,"
-                " updated_at = now()"
+                " repeats = excluded.repeats, updated_at = now()"
                 " where reminders.owner_id = excluded.owner_id and reminders.state = 'pending'",
                 (
                     reminder.id,
@@ -107,6 +113,7 @@ class PostgresReminders:
                     "at_time" if reminder.at else "whenever",
                     reminder.at,
                     reminder.state,
+                    reminder.repeats,
                     reminder.created_at,
                 ),
             )
