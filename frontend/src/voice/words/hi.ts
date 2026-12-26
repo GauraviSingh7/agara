@@ -163,6 +163,7 @@ export const hi: Words = {
     agreedNow: (when) => `अभी तय समय: ${when}`,
     suitBoth: "ये समय आप दोनों के लिए ठीक हैं:",
     yesMove: "हाँ, बदल दें",
+    yesOffer: "हाँ, ये समय भेजें",
     noMove: (name) => `आप और ${name}, दोनों के लिए और कोई समय नहीं मिला`,
     stillOn: (when) => `${when} वाली कॉल अभी तय है। कोई और दिन या समय बताइए।`,
     cancelTitle: (name) => `${name} के साथ कॉल रद्द करें?`,

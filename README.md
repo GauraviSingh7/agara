@@ -26,7 +26,7 @@ It runs on a computer with two demo accounts. It has not been tried on a real ph
 |---|---|
 | Chat that understands a typed or spoken request, in English and Hindi | Works |
 | Voice notes, written down, translated and read aloud in 11 languages | Works |
-| Web page for someone with no app: listen, answer, pick a time, call back | Works |
+| Web page for someone with no app: listen, answer, pick a time, call back. It asks before recording, and they can delete their answer | Works, in English and Hindi |
 | Data kept in Postgres | Works locally, not tried on Supabase |
 | Moving or cancelling a call by saying so, such as "I'm busy then" | Works |
 | Reminders: ask your agent in the chat, and it reminds you there | Works. No phone notifications yet |
@@ -53,7 +53,8 @@ Open <http://localhost:8000> in two tabs. Choose Om in one and Riya in the other
 
 - **Without a key** it still runs. Voices play, but nothing is understood or translated, so you tap a name instead.
 - **Without a database** everything is forgotten when the server stops. [Keep it in Postgres](docs/voice-guest.md#keep-thoughts-after-a-restart) with Docker.
-- **Sarvam costs money.** All calls stop at ₹50 a day. Change `SARVAM_DAILY_RUPEES` in `.env`.
+- **Sarvam costs money.** All calls stop at ₹50 a day, and at ₹15 for one person. Change `SARVAM_DAILY_RUPEES` and `SARVAM_DAILY_RUPEES_EACH` in `.env`.
+- **For a chat that is already under way**, set `DEMO_DATA=true`.
 
 **Never put this demo on a public address.** Anyone could open it as Om or Riya. It only runs with `APP_ENV=development` and an empty `SUPABASE_URL`.
 

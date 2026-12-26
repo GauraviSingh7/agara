@@ -46,7 +46,7 @@ export function MoveView({ messageId, card, isBusy, run }: ChangeProps<MoveCard>
         disabled={isBusy}
         onClick={() => run(() => sayYes(messageId, null))}
       >
-        {words.chat.yesMove}
+        {start ? words.chat.yesMove : words.chat.yesOffer}
       </button>
       <p className="note">{words.chat.nothingYet}</p>
     </>

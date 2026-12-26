@@ -164,6 +164,7 @@ export const en = {
     agreedNow: (when: string) => `Agreed now: ${when}`,
     suitBoth: "These times suit you both:",
     yesMove: "Yes, change it",
+    yesOffer: "Yes, offer these times",
     noMove: (name: string) => `I couldn't find another time that suits both you and ${name}`,
     stillOn: (when: string) => `Your call on ${when} is still on. Tell me another day or time to try.`,
     cancelTitle: (name: string) => `Cancel your call with ${name}?`,

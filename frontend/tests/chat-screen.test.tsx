@@ -343,7 +343,7 @@ test("a time that Dadi named in her answer says where it is from", async () => {
   render(<ChatScreen />);
   await screen.findByText("Dadi said when they can talk, so I looked for a time then.");
   expect(screen.getByText("Offer Dadi other times?")).toBeTruthy();
-  expect(button("Yes, change it")).toBeTruthy();
+  expect(button("Yes, offer these times")).toBeTruthy();
 });
 
 test("a WhatsApp link is only made when it is asked for", async () => {
