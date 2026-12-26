@@ -30,7 +30,7 @@ It runs on a computer with two demo accounts. It has not been tried on a real ph
 | Data kept in Postgres | Works locally, not tried on Supabase |
 | Moving or cancelling a call by saying so, such as "I'm busy then" | Works |
 | Reminders: ask your agent in the chat, and it reminds you there | Works. No phone notifications yet |
-| Google Calendar: ask what you have planned, only offer times you are free, and make Meet links | Connecting works. Booking a call with a Meet link has not been tried with real accounts |
+| Google Calendar: ask what you have planned, only offer times you are free, and make Meet links | Works between two real accounts. An agreed call goes into both calendars |
 | Who to call next | In progress |
 | Google login, and setting up your own agent: its name, your language and quiet hours | Works |
 | The home screen and a public address | Not started |

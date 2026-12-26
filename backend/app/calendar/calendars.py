@@ -11,6 +11,8 @@ Three concrete implementations:
 """
 from __future__ import annotations
 
+import asyncio
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, tzinfo
 from typing import Awaitable, Callable, Protocol
@@ -87,7 +89,10 @@ class MockCalendars:
 TokenProvider = Callable[[UUID], Awaitable[str | None]]
 
 GOOGLE_API = "https://www.googleapis.com"
+log = logging.getLogger("agara.calendar")
 MOST_EVENTS = 20
+# Seconds until an invitation shows in a guest's calendar, for those where it does.
+INVITATION_TAKES = 2.0
 
 
 @dataclass
@@ -124,33 +129,59 @@ class GoogleCalendars:
         return _subtract_busy(windows, busy)
 
     async def book(self, moment: Moment) -> str | None:
+        """Add the call to the calendar of each of the two who has connected one."""
         if moment.chosen_start is None:
             return None  # Om's _book only calls us for agreed moments
-        token = await self.token_provider(moment.asker_id)
-        if token is None:
+        connected = await self._connected(moment)
+        if not connected:
             return None
-        attendees: list[dict[str, str]] = []
-        if moment.other_id is not None:
-            email = await self.email_lookup(moment.other_id)
-            if email:
-                attendees.append({"email": email})
-        return await _insert_event(
-            token=token,
+        (_, host), *guests = connected
+        emails = [await self.email_lookup(user_id) for user_id, _ in guests]
+        event = await _insert_event(
+            token=host,
             start=moment.chosen_start,
             end=moment.chosen_start + timedelta(minutes=moment.minutes),
             summary="Agara call",
-            attendees=attendees,
+            attendees=[{"email": email} for email in emails if email],
             conference_request_id=str(moment.id),
             event_id=_event_id(moment),
         )
+        for _, token in guests:
+            try:
+                await _add_for_guest(token, moment, event)
+            except Exception as error:  # noqa: BLE001
+                # They still have the invitation by email, and the link in their chat.
+                log.error("adding to the other calendar failed: %s", type(error).__name__)
+        return event.get("hangoutLink")
 
     async def cancel(self, moment: Moment) -> None:
-        """Remove the event that `book` made. Google tells everyone who was invited."""
-        token = await self.token_provider(moment.asker_id)
-        if token is None or moment.chosen_start is None:
+        """Remove the call from both calendars. Google tells everyone who was invited."""
+        if moment.chosen_start is None:
             return
-        end = moment.chosen_start + timedelta(minutes=moment.minutes)
-        await _delete_event(token, _event_id(moment), moment.join_url, moment.chosen_start, end)
+        failed = None
+        for place, (_, token) in enumerate(await self._connected(moment)):
+            try:
+                # Only the first tells people. The other person's own event goes quietly.
+                await _remove(token, moment, tells_guests=place == 0)
+            except Exception as error:  # noqa: BLE001
+                # One calendar that can't be reached must not keep the call in the other.
+                failed = error
+        if failed:
+            raise failed
+
+    async def _connected(self, moment: Moment) -> list[tuple[UUID, str]]:
+        """Those of the two with a calendar, and its token. The asker first, as it is their call."""
+        found = []
+        for user_id in (moment.asker_id, moment.other_id):
+            try:
+                token = await self.token_provider(user_id) if user_id else None
+            except Exception as error:  # noqa: BLE001
+                # A sign-in that ran out on one side must not stop the other.
+                log.error("no access to a calendar: %s", type(error).__name__)
+                continue
+            if token:
+                found.append((user_id, token))
+        return found
 
     async def events(self, user_id: UUID, span: Window) -> list[CalendarEvent] | None:
         """What is in their own calendar, soonest first. None if none is connected."""
@@ -241,8 +272,8 @@ async def _insert_event(
     attendees: list[dict[str, str]],
     conference_request_id: str,
     event_id: str,
-) -> str | None:
-    """Creates a Google Calendar event with a Meet link. Returns the hangoutLink."""
+) -> dict:
+    """Creates a Google Calendar event with a Meet link, and returns it."""
     import httpx
 
     event = {
@@ -267,8 +298,36 @@ async def _insert_event(
             json=event,
         )
         r.raise_for_status()
-        data = r.json()
-    return data.get("hangoutLink")
+        return r.json()
+
+
+async def _add_for_guest(token: str, moment: Moment, event: dict) -> None:
+    """Put the call in a guest's own calendar too, unless the invitation is there already.
+
+    Google hides an invitation from someone they don't know until they answer the email. While it
+    is hidden, accepting it or importing a copy over the API answers "ok" and shows nothing. Tried
+    on 26 December 2026. So they get an event of their own, with the same Meet link.
+    """
+    import httpx
+
+    events = f"{GOOGLE_API}/calendar/v3/calendars/primary/events"
+    headers = {"Authorization": f"Bearer {token}"}
+    async with httpx.AsyncClient(timeout=10.0, headers=headers) as client:
+        await asyncio.sleep(INVITATION_TAKES)
+        r = await client.get(events, params={"iCalUID": event["iCalUID"]})
+        r.raise_for_status()
+        if r.json().get("items"):
+            return
+        shared = ("summary", "start", "end", "conferenceData")
+        own = {name: event[name] for name in shared if name in event}
+        r = await client.post(
+            events,
+            params={"conferenceDataVersion": "1", "sendUpdates": "none"},
+            json=own | {"id": _guest_event_id(moment)},
+        )
+        # 409: it is there already.
+        if r.status_code != 409:
+            r.raise_for_status()
 
 
 def _event_id(moment: Moment) -> str:
@@ -276,31 +335,41 @@ def _event_id(moment: Moment) -> str:
     return f"{moment.id.hex}{moment.round:03d}"
 
 
-async def _delete_event(
-    token: str, event_id: str, meet_link: str | None, start: datetime, end: datetime
-) -> None:
+def _guest_event_id(moment: Moment) -> str:
+    return f"{_event_id(moment)}c"
+
+
+async def _remove(token: str, moment: Moment, tells_guests: bool) -> None:
     import httpx
 
     events = f"{GOOGLE_API}/calendar/v3/calendars/primary/events"
     headers = {"Authorization": f"Bearer {token}"}
     async with httpx.AsyncClient(timeout=10.0, headers=headers) as client:
 
-        async def delete(which: str) -> bool:
-            r = await client.delete(f"{events}/{which}", params={"sendUpdates": "all"})
-            if r.status_code in (404, 410):
-                return False
+        async def find(**params: str) -> list[dict]:
+            r = await client.get(events, params=params)
             r.raise_for_status()
-            return True
+            return r.json().get("items", [])
 
-        if await delete(event_id) or meet_link is None:
-            return
-        # Booked before events had our own ID. Its Meet link says which one it is.
-        span = {"timeMin": start.isoformat(), "timeMax": end.isoformat(), "singleEvents": "true"}
-        r = await client.get(events, params=span)
-        r.raise_for_status()
-        for item in r.json().get("items", []):
-            if item.get("hangoutLink") == meet_link:
-                await delete(item["id"])
+        found = []
+        for event_id in (_event_id(moment), _guest_event_id(moment)):
+            found += await find(iCalUID=f"{event_id}@google.com")
+        if not found and moment.join_url:
+            # Booked before events had our own ID. Its Meet link says which one it is.
+            end = moment.chosen_start + timedelta(minutes=moment.minutes)
+            at_that_time = await find(
+                timeMin=moment.chosen_start.isoformat(),
+                timeMax=end.isoformat(),
+                singleEvents="true",
+            )
+            found = [item for item in at_that_time if item.get("hangoutLink") == moment.join_url]
+        for item in found:
+            r = await client.delete(
+                f"{events}/{item['id']}", params={"sendUpdates": "all" if tells_guests else "none"}
+            )
+            # They may have deleted it themselves.
+            if r.status_code not in (404, 410):
+                r.raise_for_status()
 
 
 # --- Pure helpers for mock + test -------------------------------------------
