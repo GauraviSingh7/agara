@@ -23,6 +23,7 @@ from app.features.auth.api import router as account_router
 from app.features.auth.queries import MemoryAccounts, PostgresAccounts
 from app.features.auth.service import AccountDirectory, NoPeople
 from app.features.calls.api import router as calls_router
+from app.features.chat.demo import add_demo_chat
 from app.features.nudges.api import router as nudges_router
 
 # Importing it also registers its executor with actions.
@@ -71,6 +72,8 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         async with pool or nullcontext():
             if pool and settings.has_demo_login:
                 await add_demo_users(pool)
+            if settings.has_demo_login and voice.demo_data:
+                await add_demo_chat(context, DEMO_USER, DEMO_RIYA)
             # TODO(akshat): nudge every signed-up user once accounts can be listed.
             nudged = [DEMO_USER, DEMO_RIYA] if settings.has_demo_login else []
             tasks = [
