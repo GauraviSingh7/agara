@@ -89,6 +89,7 @@ export interface ThoughtCard {
   is_mine: boolean;
   has_app: boolean;
   thought: ThoughtView;
+  /** Null when it is someone else's, so there is nothing for this person to delete. */
   thought_id: string | null;
 }
 

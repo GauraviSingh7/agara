@@ -76,6 +76,15 @@ async def delete(ctx: VoiceContext, thought: Thought) -> None:
     await ctx.thoughts.delete(thought.owner_id, thought.id)
 
 
+async def delete_own(ctx: VoiceContext, owner_id: UUID, thought_id: UUID) -> None:
+    thought = await get(ctx, owner_id, thought_id)
+    moment = await ctx.moments.for_thought(thought.id)
+    if moment and moment.is_ahead and moment.other_id is None:
+        # Someone with no app finds their time and its Join button only on this letter's page.
+        raise Refused("Cancel the call first. Their page with the time would close as well.")
+    await delete(ctx, thought)
+
+
 def id_for(sender_id: UUID, client_id: UUID) -> UUID:
     """The thought's ID, worked out from the one its phone made.
 

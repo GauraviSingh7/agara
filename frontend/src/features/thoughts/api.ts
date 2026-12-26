@@ -58,3 +58,7 @@ export const correctWords = (id: string, words: string) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ words }),
   });
+
+/** For good, with the answers to it. Every link that opens it stops working. */
+export const deleteThought = (id: string) =>
+  request<void>(`/v1/thoughts/${id}`, { method: "DELETE" });

@@ -167,7 +167,7 @@ async def _moment(ctx: VoiceContext, me: UUID, moment: Moment) -> MomentOut | No
         chosen_start=moment.chosen_start,
         join_url=moment.join_url,
         thought=await thoughts.show_receiver(ctx, thought) if thought else None,
-        thought_id=moment.thought_id if is_mine else None,
+        thought_id=thought.id if thought and is_mine else None,
     )
 
 
@@ -208,7 +208,8 @@ async def _thought(ctx: VoiceContext, me: UUID, card: ThoughtCard) -> ThoughtCar
         is_mine=is_mine,
         has_app=person is not None and person.user_id is not None,
         thought=await thoughts.show_receiver(ctx, thought),
-        thought_id=thought.id if is_mine else None,
+        # Also for an answer from someone with no app, as it is theirs to delete.
+        thought_id=thought.id if thought.owner_id == me else None,
     )
 
 

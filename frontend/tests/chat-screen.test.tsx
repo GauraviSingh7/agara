@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Card, Message, MomentCard, PlanCard } from "../src/features/chat/api";
 import { ChatScreen } from "../src/features/chat/ChatScreen";
 import { flush } from "../src/voice/outbox";
+import type { ThoughtView } from "../src/voice/thought";
 import { json } from "./media";
 
 const [SUNDAY, MONDAY] = ["2026-12-27T13:30:00Z", "2026-12-28T13:30:00Z"] as const;
@@ -310,6 +311,30 @@ test("a call deleted in Google can be moved, cancelled or kept", async () => {
   fireEvent.click(button("Keep it, and put it back"));
   await screen.findByText("You and Om will talk");
   expect(chat.bodies).toEqual([{ choice: "keep" }]);
+});
+
+test("a thought is deleted after asking once, and says so", async () => {
+  const thought = { kind: "text", voice_url: null, words: "I'm home", words_state: "ready" } as ThoughtView;
+  const sent = { kind: "thought", nickname: "Riya", is_mine: true, has_app: true, thought, thought_id: "t1" } as const;
+  const chat = serve([agent(sent)], {
+    "DELETE /v1/thoughts/t1": () => {
+      chat.messages = [agent(null)];
+      return new Response(null, { status: 204 });
+    },
+  });
+  render(<ChatScreen />);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete this" }));
+  expect(chat.calls).not.toContain("DELETE /v1/thoughts/t1");
+  fireEvent.click(button("Yes, delete it"));
+  await screen.findByText("This is no longer here.");
+});
+
+test("someone else's thought has nothing to delete", async () => {
+  const thought = { kind: "text", voice_url: null, words: "I'm home", words_state: "ready" } as ThoughtView;
+  serve([agent({ kind: "thought", nickname: "Om", is_mine: false, has_app: true, thought, thought_id: null })]);
+  render(<ChatScreen />);
+  await screen.findByText("From Om");
+  expect(screen.queryByRole("button", { name: "Delete this" })).toBeNull();
 });
 
 test("a WhatsApp link is only made when it is asked for", async () => {

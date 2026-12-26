@@ -59,6 +59,13 @@ class Moment:
         return self.state in ("asking", "suggesting") and self.expires_at > now()
 
     @property
+    def is_ahead(self) -> bool:
+        """Agreed or still being asked, and not over yet."""
+        if self.state == "agreed":
+            return self.chosen_start + timedelta(minutes=self.minutes) > now()
+        return self.is_open
+
+    @property
     def options_left(self) -> list[datetime]:
         """The times on offer that have not passed."""
         return [start for start in self.options if start > now()]

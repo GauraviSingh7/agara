@@ -140,3 +140,19 @@ def test_words_lost_to_a_restart_can_be_started_again(om, context):
     om.post(f"{url}/words")
     done = om.get(url).json()
     assert done["words"] == "I reached home" and done["can_retry"] is False
+
+
+def test_a_deleted_thought_is_gone_for_everyone(om, riya, guest, tmp_path):
+    thought_id = send(om).json()["id"]
+    token = om.post(f"/v1/thoughts/{thought_id}/link").json()["url"].split("/g/")[1]
+    data = {"kind": "voice", "client_id": str(uuid4()), "agrees": "true"}
+    guest.post(f"/v1/guest/{token}/reply", data=data, files={"file": ("reply", WEBM)})
+    assert len(om.get("/v1/thoughts").json()) == 2
+
+    assert riya.delete(f"/v1/thoughts/{thought_id}").status_code == 404
+    assert om.delete(f"/v1/thoughts/{thought_id}").status_code == 204
+    # Dadi's answer goes too, and the link opens nothing any more.
+    assert om.get("/v1/thoughts").json() == []
+    assert not [p for p in tmp_path.rglob("*") if p.suffix in (".webm", ".mp3")]
+    assert guest.get(f"/v1/guest/{token}").status_code == 410
+    assert om.delete(f"/v1/thoughts/{thought_id}").status_code == 404

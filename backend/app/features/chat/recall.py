@@ -1,11 +1,11 @@
 """What the chat was about just now, so that "her", "yes" and "I'm busy then" make sense."""
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from uuid import UUID
 
 from app.agent.follow_up import Call
-from app.features.moments.models import Moment, now
+from app.features.moments.models import Moment
 from app.voice.context import Person, VoiceContext
 
 from .models import (
@@ -58,7 +58,7 @@ async def recall(ctx: VoiceContext, me: UUID, before: ChatMessage | None = None)
     calls = []
     for moment in found.values():
         person = await person_in(ctx, me, moment)
-        if person and is_ahead(moment):
+        if person and moment.is_ahead:
             calls.append(Call(moment.id, person.nickname, _status(moment, me, zone)))
 
     lines = []
@@ -69,12 +69,6 @@ async def recall(ctx: VoiceContext, me: UUID, before: ChatMessage | None = None)
             lines.append(f"You: {await _told(ctx, me, message.card, zone)}")
     last = messages[-1] if messages else None
     return Recall(lines, calls, last_person, last if last and _waits(last.card) else None)
-
-
-def is_ahead(moment: Moment) -> bool:
-    if moment.state == "agreed":
-        return moment.chosen_start + timedelta(minutes=moment.minutes) > now()
-    return moment.is_open
 
 
 async def person_in(ctx: VoiceContext, me: UUID, moment: Moment) -> Person | None:
