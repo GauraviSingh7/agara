@@ -13,9 +13,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, tzinfo
-from typing import Awaitable, Callable, Protocol
+from typing import Protocol
 from uuid import UUID
 
 from app.calendar.events import CalendarEvent
@@ -90,6 +91,8 @@ TokenProvider = Callable[[UUID], Awaitable[str | None]]
 
 GOOGLE_API = "https://www.googleapis.com"
 log = logging.getLogger("agara.calendar")
+# Matches the reminder in the chat (scheduler/before_call.py).
+REMINDER_MINUTES = 15
 MOST_EVENTS = 20
 # Seconds until an invitation shows in a guest's calendar, for those where it does.
 INVITATION_TAKES = 2.0
@@ -288,6 +291,11 @@ async def _insert_event(
                 "conferenceSolutionKey": {"type": "hangoutsMeet"},
             },
         },
+        # On the asker's own calendar. Google gives guests their own default reminders instead.
+        "reminders": {
+            "useDefault": False,
+            "overrides": [{"method": "popup", "minutes": REMINDER_MINUTES}],
+        },
     }
     params = {"conferenceDataVersion": "1", "sendUpdates": "all"}
     async with httpx.AsyncClient(timeout=10.0) as client:
@@ -318,7 +326,8 @@ async def _add_for_guest(token: str, moment: Moment, event: dict) -> None:
         r.raise_for_status()
         if r.json().get("items"):
             return
-        shared = ("summary", "start", "end", "conferenceData")
+        # With the reminders: made with the guest's own token, so the popup is on their phone.
+        shared = ("summary", "start", "end", "conferenceData", "reminders")
         own = {name: event[name] for name in shared if name in event}
         r = await client.post(
             events,
