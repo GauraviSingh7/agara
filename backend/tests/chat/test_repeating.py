@@ -114,8 +114,17 @@ def weekly(om, plan, yes):
 
 
 def a_week_later(context):
-    """This week's call is over."""
-    week, ids = timedelta(days=7), {}
+    """This week's call is over, and every time it offered. Asked on a Sunday, "every Sunday"
+    also offers next Sunday, so that is two weeks back."""
+    latest = max(
+        (end for row in context.moments.rows.values()
+         for end in [row.chosen_start, *row.options] if end),
+        default=now(),
+    )
+    weeks = 1
+    while latest + timedelta(hours=4) - timedelta(days=7 * weeks) > now():
+        weeks += 1
+    week, ids = timedelta(days=7 * weeks), {}
     for key, row in list(context.moments.rows.items()):
         # Under another ID, as next week's then falls on the date this one had.
         ids[key] = uuid4()
@@ -191,8 +200,9 @@ def test_someone_with_no_app_is_only_asked_after_a_yes(om, weekly, context, yes)
 
 def test_another_hour_when_that_one_is_taken(om, riya, weekly, context, calendars):  # noqa: F811
     weekly()
+    # The Sunday the next request is for: this one's first time, once it is over.
+    sunday = next(iter(context.moments.rows.values())).options[0]
     a_week_later(context)
-    sunday = next(iter(context.moments.rows.values())).options[0] + timedelta(days=7)
     calendars.busy[OM] = [Window(sunday, sunday + timedelta(hours=1))]
     ask(context)
     options = [at(start) for start in cards(riya)[-1]["options"]]
