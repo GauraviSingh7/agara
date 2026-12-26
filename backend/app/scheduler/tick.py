@@ -34,9 +34,14 @@ async def nudge_everyone(
 
 
 async def keep_nudging(
-    ctx: VoiceContext, accounts: AccountStore, settings: Settings, user_ids: list[UUID]
+    ctx: VoiceContext, accounts: AccountStore, settings: Settings
 ) -> None:
-    """Runs for as long as the app does."""
+    """Runs for as long as the app does. Someone who signs up today is in the next round."""
     while True:
+        try:
+            user_ids = await accounts.everyone()
+        except Exception as error:  # noqa: BLE001
+            log.error("could not list accounts: %s", type(error).__name__)
+            user_ids = []
         await nudge_everyone(ctx, accounts, user_ids, datetime.now(UTC))
         await asyncio.sleep(settings.scheduler_tick_minutes * 60)

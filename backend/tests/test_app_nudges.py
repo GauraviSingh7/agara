@@ -1,6 +1,7 @@
-"""While the app runs it nudges the demo users and reminds them before agreed calls."""
+"""While the app runs it nudges everyone and reminds them before agreed calls."""
 
 import asyncio
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -10,8 +11,9 @@ from app.core.config import get_settings
 from app.features.calls import talks
 from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 from app.features.nudges.queries import store as nudge_store
-from app.voice.dev import DEMO_RIYA, DEMO_USER
 from app.voice.settings import get_voice_settings
+
+from .test_account import SETUP
 
 
 def recorder(seen: dict, name: str):
@@ -50,24 +52,24 @@ def test_nudges_are_kept_in_memory_without_one():
     assert isinstance(talks.store(), talks.MemoryTalks)
 
 
-def test_the_app_runs_its_loops_for_the_demo_users(monkeypatch):
+async def test_the_app_runs_its_loops_for_everyone_who_is_set_up(monkeypatch):
     seen = {}
     monkeypatch.setattr(main, "keep_nudging", recorder(seen, "nudging"))
     monkeypatch.setattr(main, "keep_reminding_before_calls", recorder(seen, "before calls"))
     monkeypatch.setattr(main, "keep_asking_after_calls", recorder(seen, "after calls"))
-    settings = get_settings()
-    assert settings.has_demo_login, "tests run with the demo login"
-
-    app = main.create_app(settings, get_voice_settings())
+    app = main.create_app(
+        get_settings(), get_voice_settings().model_copy(update={"database_url": None})
+    )
     with TestClient(app) as client:
-        assert client.get("/healthz").status_code == 200
+        user_id = uuid4()
+        client.put("/v1/me", json=SETUP, headers={"X-Demo-User": str(user_id)})
 
-    _ctx, accounts, _settings, nudged = seen["nudging"]
-    assert nudged == [DEMO_USER, DEMO_RIYA]
+    _ctx, accounts, _settings = seen["nudging"]
     # The same store the setup screen saves to, so their quiet hours and zone are read.
     assert accounts is app.state.accounts
-    _ctx, reminded = seen["before calls"]
-    assert reminded == [DEMO_USER, DEMO_RIYA]
-    _ctx, asked = seen["after calls"]
-    assert asked == [DEMO_USER, DEMO_RIYA]
+    _ctx, everyone = seen["before calls"]
+    # Asked again each round, so somebody who signed up a minute ago is in it.
+    assert await everyone() == await accounts.everyone() == [user_id]
+    _ctx, everyone_after = seen["after calls"]
+    assert await everyone_after() == [user_id]
     assert seen["nudging stopped"] and seen["before calls stopped"] and seen["after calls stopped"]

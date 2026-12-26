@@ -1,10 +1,14 @@
 """Once an agreed call is over, both people are asked "Did you two talk?"."""
 
+import asyncio
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from app.features.moments.models import Moment, Window
-from app.scheduler.after_call import ask_after_calls
+from app.scheduler import after_call
+from app.scheduler.after_call import ask_after_calls, keep_asking_after_calls
 
 from ..conftest import DADI, OM, RIYA
 from .conftest import OM_FRIEND, RIYA_FRIEND, cards
@@ -104,3 +108,20 @@ async def test_one_person_failing_does_not_stop_the_others(context, om, riya, mo
 
     assert talked(om) == []
     assert len(talked(riya)) == 1
+
+
+async def test_the_loop_asks_everyone_who_is_set_up_each_round(context, om, monkeypatch):
+    """Like the other loops, it asks for everyone again each round, for people new since."""
+    await context.moments.add(call(ago(25)))
+
+    async def everyone():
+        return [OM]
+
+    async def stop(_seconds):
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(after_call.asyncio, "sleep", stop)
+    with pytest.raises(asyncio.CancelledError):
+        await keep_asking_after_calls(context, everyone)
+
+    assert len(talked(om)) == 1

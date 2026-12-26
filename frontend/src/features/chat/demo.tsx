@@ -8,6 +8,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { setSignedInHeaders } from "../../voice/http";
 import { WordsProvider, wordsFor } from "../../voice/words";
+import "../../styles/index.css";
 import { ChatScreen } from "./ChatScreen";
 
 const query = new URLSearchParams(location.search);
@@ -20,7 +21,9 @@ if (root) {
   createRoot(root).render(
     <StrictMode>
       <WordsProvider value={words}>
-        <ChatScreen />
+        <main className="chat-page">
+          <ChatScreen />
+        </main>
       </WordsProvider>
     </StrictMode>,
   );

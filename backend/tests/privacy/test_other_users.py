@@ -1,0 +1,258 @@
+"""One person can never read or change what is another's, at any address the app has.
+
+A new address fails `test_every_address_is_checked` until it is added below, so none is forgotten.
+"""
+
+from contextlib import contextmanager
+from datetime import timedelta
+from types import SimpleNamespace
+from uuid import UUID, uuid4
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+
+from app.core import auth
+from app.core.config import Settings, get_settings
+from app.features.actions.service import propose_action
+from app.features.calls import queries as calls
+from app.features.calls import talks
+from app.features.calls.models import CallLog
+from app.features.chat.models import ChatMessage, HelpCard
+from app.features.moments.models import Moment, Window, expiry_of, now
+from app.features.nudges.models import Nudge
+from app.features.nudges.queries import store as nudges
+from app.features.reminders.store import Reminder
+from app.features.thoughts.models import Thought
+from app.main import create_app
+from app.voice.dev import DEMO_RIYA, DEMO_USER
+from app.voice.settings import VoiceSettings
+
+from ..test_account import SETUP
+
+OM, RIYA = DEMO_USER, DEMO_RIYA
+STRANGER = UUID("00000000-0000-4000-8000-000000000099")
+DADI = UUID("00000000-0000-4000-8000-000000000011")
+# In everything that is Om's. If the stranger ever sees it, something leaked.
+SECRET = "mango pickle"
+
+START = "2030-01-01T10:00:00Z"
+# Every address with somebody's ID in it, and something to send there.
+WITH_AN_ID = {
+    "GET /v1/chat/messages/{message_id}": None,
+    "POST /v1/chat/messages/{message_id}/person": {"person_id": str(DADI)},
+    "POST /v1/chat/messages/{message_id}/yes": {"words": "hi"},
+    "POST /v1/chat/messages/{message_id}/dropped": {"choice": "cancel"},
+    "POST /v1/chat/messages/{message_id}/talked": {"talked": True},
+    "POST /v1/moments/{moment_id}/answer": {"start": None},
+    "POST /v1/moments/{moment_id}/decline": None,
+    "POST /v1/moments/{moment_id}/later": None,
+    "PUT /v1/moments/{moment_id}/allow": None,
+    "DELETE /v1/moments/{moment_id}/allow": None,
+    "PUT /v1/moments/{moment_id}/meet-link": {"url": "https://meet.google.com/abc-defg-hij"},
+    "POST /v1/reminders/{reminder_id}/done": None,
+    "DELETE /v1/reminders/{reminder_id}": None,
+    "GET /v1/thoughts/{thought_id}": None,
+    "PATCH /v1/thoughts/{thought_id}": {"words": "changed"},
+    "DELETE /v1/thoughts/{thought_id}": None,
+    "POST /v1/thoughts/{thought_id}/words": None,
+    "POST /v1/thoughts/{thought_id}/opened": None,
+    "POST /v1/thoughts/{thought_id}/link": {"share_phone": False},
+    "PATCH /v1/thoughts/{thought_id}/link": {"share_phone": True},
+    "DELETE /v1/thoughts/{thought_id}/link": None,
+    "GET /v1/actions/{action_id}": None,
+    "POST /v1/actions/{action_id}/confirm": None,
+    "POST /v1/actions/{action_id}/reject": None,
+    "GET /v1/nudges/{nudge_id}": None,
+}
+# These only ever show the one who asks what is theirs.
+THEIR_OWN = [
+    "GET /v1/chat/messages",
+    "GET /v1/thoughts",
+    "GET /v1/reminders",
+    "GET /v1/nudges",
+    "GET /v1/home",
+    "GET /v1/me",
+    "GET /v1/calendar",
+]
+# These add something of their own, or change only their own settings.
+FOR_THEMSELVES = [
+    "POST /v1/chat/messages",
+    "POST /v1/thoughts",
+    "POST /v1/reminders",
+    "POST /v1/calls",
+    "PUT /v1/me",
+    "POST /v1/calendar/connect",
+    "DELETE /v1/calendar",
+]
+# Open without an account. A guest's link is its own key, and is tested in tests/voice.
+PUBLIC = [
+    "GET /healthz",
+    "GET /v1/login",
+    "GET /v1/guest/{token}",
+    "POST /v1/guest/{token}/time",
+    "POST /v1/guest/{token}/reply",
+    "DELETE /v1/guest/{token}/reply",
+]
+
+
+@contextmanager
+def running(tmp_path, database_url=None):
+    voice = VoiceSettings(
+        _env_file=None,
+        app_env="development",
+        database_url=database_url and SecretStr(database_url),
+        local_files_dir=tmp_path,
+        guest_page=tmp_path / "guest.html",
+    )
+    app = create_app(Settings(_env_file=None, app_env="development"), voice)
+    with TestClient(app) as client:
+        for user in (OM, RIYA, STRANGER):
+            answer = client.put("/v1/me", json=SETUP, headers={"X-Demo-User": str(user)})
+            assert answer.status_code == 200
+        yield client
+
+
+@pytest.fixture(params=["memory", "postgres"])
+def client(request, tmp_path):
+    url = None
+    if request.param == "postgres":
+        url = request.getfixturevalue("database_url")
+        with psycopg.connect(url, autocommit=True) as db:
+            db.execute("insert into auth.users values (%s)", (STRANGER,))
+    with running(tmp_path, url) as client:
+        yield client
+
+
+@pytest.fixture
+def ids(client) -> dict[str, UUID]:
+    """One of everything, and all of it Om's."""
+    ctx = client.app.state.voice
+    start = now() + timedelta(days=1)
+    thought = Thought(id=uuid4(), owner_id=OM, person_id=DADI, kind="text", words=SECRET)
+    message = ChatMessage(owner_id=OM, author="agent", words=SECRET, card=HelpCard(why="no_call"))
+    reminder = Reminder(owner_id=OM, what=SECRET, at=start)
+    moment = Moment(
+        asker_id=OM,
+        person_id=DADI,
+        other_id=RIYA,
+        minutes=20,
+        way="meet",
+        windows=[Window(start, start + timedelta(hours=1))],
+        options=[start],
+        expires_at=expiry_of([start]),
+    )
+    nudge = Nudge(owner_id=OM, person_id=DADI, person_name=SECRET, reason=SECRET, created_at=now())
+
+    async def add():
+        await ctx.thoughts.add(thought)
+        await ctx.chat.add(message)
+        await ctx.reminders.save(reminder)
+        await ctx.moments.add(moment)
+        await nudges().add(nudge)
+
+    client.portal.call(add)
+    call = calls.put(
+        CallLog(owner_id=OM, person_id=DADI, person_name=SECRET, channel="phone", started_at=now())
+    )
+    return {
+        "thought_id": thought.id,
+        "message_id": message.id,
+        "reminder_id": reminder.id,
+        "moment_id": moment.id,
+        "nudge_id": nudge.id,
+        "call_id": call.id,
+        "action_id": propose_action(OM, "send_thought", {"words": SECRET}, SECRET),
+    }
+
+
+def ask(client, address, ids, user, body=None):
+    method, path = address.split(" ")
+    headers = {"X-Demo-User": str(user)}
+    return client.request(method, path.format(**ids), json=body, headers=headers)
+
+
+def everything_of_oms(client, ids) -> list:
+    ctx = client.app.state.voice
+
+    async def read():
+        return [
+            await ctx.thoughts.get(OM, ids["thought_id"]),
+            await ctx.chat.get(OM, ids["message_id"]),
+            await ctx.reminders.get(OM, ids["reminder_id"]),
+            await ctx.moments.get(ids["moment_id"]),
+            await nudges().get(ids["nudge_id"]),
+            await talks.store().last_talked(OM, DADI),
+        ]
+
+    return [*client.portal.call(read), calls.get(ids["call_id"])]
+
+
+def test_nothing_of_anothers_can_be_read_or_changed(client, ids):
+    before = everything_of_oms(client, ids)
+    for address, body in WITH_AN_ID.items():
+        answer = ask(client, address, ids, STRANGER, body)
+        assert answer.status_code in (403, 404), f"{address} answered {answer.status_code}"
+        assert SECRET not in answer.text, address
+    assert everything_of_oms(client, ids) == before
+
+
+def test_lists_only_show_your_own(client, ids):
+    for address in THEIR_OWN:
+        answer = ask(client, address, ids, STRANGER)
+        assert answer.status_code == 200 and SECRET not in answer.text, address
+    # Om does see it, so the test would notice.
+    assert SECRET in ask(client, "GET /v1/home", ids, OM).text
+    assert SECRET in ask(client, "GET /v1/chat/messages", ids, OM).text
+
+
+def test_nobody_writes_to_someone_in_anothers_circle(client):
+    data = {"person_id": str(DADI), "kind": "text", "client_id": str(uuid4()), "words": "hi"}
+    answer = client.post("/v1/thoughts", data=data, headers={"X-Demo-User": str(STRANGER)})
+    assert answer.status_code == 404
+
+
+def test_a_call_cannot_settle_anothers_nudge(client, ids):
+    call = {"person_id": str(DADI), "channel": "phone", "phone": "+919876543210"}
+    before = everything_of_oms(client, ids)
+    ask(client, "POST /v1/calls", ids, STRANGER, call | {"nudge_id": str(ids["nudge_id"])})
+    assert everything_of_oms(client, ids) == before
+
+
+def test_every_address_is_checked(client):
+    known = [*WITH_AN_ID, *THEIR_OWN, *FOR_THEMSELVES, *PUBLIC]
+    found = {
+        f"{method.upper()} {path}"
+        for path, methods in client.app.openapi()["paths"].items()
+        for method in methods
+    }
+    assert found == set(known), "Add the new address to one of the lists above."
+
+
+def test_nothing_opens_without_signing_in(tmp_path, monkeypatch):
+    """With the real login, as on the public address. The demo header is refused there too."""
+    monkeypatch.setenv("SUPABASE_URL", "https://project.supabase.test")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "public")
+    get_settings.cache_clear()
+    monkeypatch.setattr(auth, "_keys", lambda _: SimpleNamespace())
+    voice = VoiceSettings(_env_file=None, app_env="development", local_files_dir=tmp_path)
+    client = TestClient(create_app(get_settings(), voice))
+    ids = dict.fromkeys(
+        (
+            "thought_id",
+            "message_id",
+            "reminder_id",
+            "moment_id",
+            "nudge_id",
+            "call_id",
+            "action_id",
+        ),
+        uuid4(),
+    )
+    try:
+        for address in [*WITH_AN_ID, *THEIR_OWN, *FOR_THEMSELVES]:
+            assert ask(client, address, ids, OM, {}).status_code == 401, address
+    finally:
+        monkeypatch.undo()
+        get_settings.cache_clear()

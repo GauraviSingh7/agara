@@ -104,6 +104,56 @@ export const en = {
     sayWhen: (name: string) => `Tell ${name} below when you are free.`,
   },
 
+  home: {
+    greeting: (part: "morning" | "afternoon" | "evening", name: string) =>
+      `Good ${part}, ${name}`,
+    noCall: "No call planned yet",
+    callOn: (when: string) => `Call on ${when}`,
+    scheduleCall: "Schedule a call",
+    addReminder: "Add a reminder",
+    newReminder: "New reminder",
+    people: "Your people",
+    scheduleLine: (name: string) => `I want to talk to ${name} this week`,
+    reminderLine: (name: string) => `Remind me to tell ${name} `,
+    reminderBlank: "Remind me to ",
+    upNext: "Up next",
+    callWith: (name: string, time: string) => `Call with ${name} at ${time}`,
+    minutesOn: (minutes: number, way: "meet" | "phone") =>
+      `${minutes} minutes ${way === "meet" ? "on Google Meet" : "on the phone"}`,
+    noLink: "There is no Meet link yet. You can add one in the chat.",
+    failed: "We can't load your people and reminders right now.",
+    tryAgain: "Try again",
+    nobodyYet: "You haven't added anyone yet. Your agent can still set reminders and check your calendar.",
+    noTime: "No time set",
+    nothingNext: "No call is planned. Ask your agent to find a time.",
+    reminders: "Reminders",
+    remindersWaiting: (count: number) =>
+      count === 0
+        ? "Nothing to remember right now."
+        : count === 1
+          ? "1 reminder is waiting."
+          : `${count} reminders are waiting.`,
+    suggests: (agent: string) => `${agent} suggests`,
+    accept: "Add this",
+    dismiss: "Not now",
+    notes: "Notes",
+    markDone: (title: string) => `Done: ${title}`,
+    talkAbout: "Something to talk about",
+    all: "All",
+    books: "Books",
+    films: "Films",
+    previous: "Previous",
+    next: "Next",
+    scheduleWith: (name: string) => `Schedule a call with ${name}`,
+    kinds: { book: "Book", film: "Film" },
+    memories: "Worth remembering",
+    memoriesBody: "What your people have told you, kept in one place.",
+    files: (count: number) => `${count} files`,
+    record: (place: number, of: number) => `Note ${place} / ${of}`,
+    open: (label: string) => `Open ${label}`,
+    settings: "Settings",
+  },
+
   chat: {
     title: "Your agent",
     hello: "Who would you like to talk to?",

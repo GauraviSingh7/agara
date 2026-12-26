@@ -1,5 +1,4 @@
 import { useState } from "react";
-import "../../voice/voice.css";
 import "./thoughts.css";
 import { useOutbox } from "../../voice/useOutbox";
 import { useWords } from "../../voice/words";

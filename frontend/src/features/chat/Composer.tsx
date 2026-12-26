@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { HttpError } from "../../voice/http";
 import { Recorder } from "../../voice/Recorder";
 import { useWords } from "../../voice/words";
@@ -9,10 +9,11 @@ interface ComposerProps {
   onLine: (line: string) => void;
   isBusy: boolean;
   onSay: Chat["say"];
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 /** Type it, or say it. */
-export function Composer({ line, onLine, isBusy, onSay }: ComposerProps) {
+export function Composer({ line, onLine, isBusy, onSay, inputRef }: ComposerProps) {
   const words = useWords();
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -62,6 +63,7 @@ export function Composer({ line, onLine, isBusy, onSay }: ComposerProps) {
           }}
         >
           <input
+            ref={inputRef}
             className="composer__input"
             aria-label={words.chat.message}
             placeholder={words.chat.placeholder}
