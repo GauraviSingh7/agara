@@ -97,6 +97,7 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
                 nickname=person.nickname,
                 person_id=person.id,
                 nudge_id=card.nudge_id,
+                reminder_id=card.reminder_id,
                 phone=international(person.phone) or international(person.whatsapp_phone),
                 best_time=card.best_time,
                 left_out=card.left_out,
