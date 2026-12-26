@@ -12,6 +12,7 @@ from uuid import UUID
 
 from app.voice.context import Person
 
+from .plain_words import is_again_and_again, without_words
 from .times import Day, Part
 from .understand import (
     Reader,
@@ -61,15 +62,18 @@ async def _errand(
         return None
     # The others have words of their own to check against, and a reminder has the waiting one too.
     heard = f"{said} {earlier.remind_of}" if earlier else said
-    request = Request(intent=intent, when=when_of(filled, said, now.date()))
+    what = only_their_words(text_of(filled.get("remind_of")), heard)
+    # "Buy 5 to 6 chairs" names no hours.
+    request = Request(intent=intent, when=when_of(filled, without_words(said, what), now.date()))
     if intent != "remind":
         return request
     # Anything the AI made up is dropped, and their whole sentence is kept instead.
-    what = only_their_words(text_of(filled.get("remind_of")), heard) or said
+    what = what or said
     minutes = filled.get("in_minutes")
     return request.model_copy(
         update={
             "remind_of": what[:LONGEST_REMINDER].strip(),
+            "is_only_once": is_again_and_again(said),
             "in_minutes": minutes
             if type(minutes) is int and 1 <= minutes <= MAX_MINUTES_AHEAD
             else None,
@@ -81,7 +85,11 @@ async def _errand(
 
 def as_errand(request: Request) -> dict[str, Any]:
     """The fields only this form has, for `check_phrases`."""
-    return {"remind_of": request.remind_of, "in_minutes": request.in_minutes}
+    return {
+        "remind_of": request.remind_of,
+        "in_minutes": request.in_minutes,
+        "is_only_once": request.is_only_once,
+    }
 
 
 def _instructions(now: datetime) -> str:
@@ -99,7 +107,7 @@ word it is always remind, also when the thing is to call, tell or send someone s
 Without one it is never remind: "Bua ko phone karna hai" is other.
 - see_reminders: they ask what their reminders are, or what is on their list.
 - see_calendar: they ask what is in their own calendar, what they have planned, or if they \
-themselves are free or busy.
+themselves are free or busy. Asking you to add or block something there is other.
 - other: everything else. They want to talk to, call or meet someone, or ask when a named person \
 is free, as you can only see their own calendar. Or they want you to tell or send someone \
 something. Missing someone, "yaad aa rahi hai", is other.
@@ -134,6 +142,9 @@ at 19:00, part any
 day tomorrow, part morning
 "Remind me in 20 minutes to turn off the gas": remind, remind_of "turn off the gas", in_minutes 20
 "Note kar lo, Bua ko paise dene hai": remind, remind_of "Bua ko paise dene hai"
+"Remind me every Friday to water the plants": remind, remind_of "water the plants", day friday
+"Har roz raat ko darwaza band karne ki yaad dilana": remind, remind_of "darwaza band karne", day \
+any, part night
 "What have I got on Monday?": see_calendar, day monday
 "Kya main kal shaam free hoon?": see_calendar, day tomorrow, part evening
 "When is Mausi free tomorrow?": other

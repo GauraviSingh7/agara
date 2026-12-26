@@ -143,3 +143,23 @@ def test_when_to_remind(when, expected):
 def test_which_part_of_the_calendar(when, expected):
     span = span_of(when, SATURDAY_NOON)
     assert f"{span.start:%d %H:%M} to {span.end:%d %H:%M}" == expected
+
+
+@pytest.mark.parametrize(
+    ("when", "days"),
+    [
+        (When(not_days=("monday", "tuesday")), "26 27 30 31 01"),
+        (When("next_week", not_days=("weekend", "friday")), "28 29 30 31"),
+        (When("tomorrow", not_days=("sunday",)), ""),
+        (When("weekend", not_days=("tomorrow",)), "26"),
+        (When(on=date(2027, 1, 1), until=date(2027, 1, 4)), "01 02 03 04"),
+        # A Monday in any week.
+        (
+            When(on=date(2027, 1, 3), until=date(2027, 1, 12), not_days=("monday",)),
+            "03 05 06 07 08 09 10 12",
+        ),
+    ],
+)
+def test_days_that_are_ruled_out_or_named_as_a_stretch(when, days):
+    found = [f"{w.start:%d}" for w in windows_for(when, 20, SATURDAY_NOON)]
+    assert " ".join(found) == days

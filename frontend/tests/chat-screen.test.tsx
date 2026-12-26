@@ -20,6 +20,8 @@ const plan = (changes: Partial<PlanCard> = {}): PlanCard => ({
   voice_ms: null,
   voice_words: null,
   from_answer: false,
+  left_out: null,
+  is_only_once: false,
   ...changes,
 });
 
@@ -392,8 +394,8 @@ test("without internet the message is kept, and goes out later", async () => {
 
 test("a call card rings the number, or says one is missing", async () => {
   serve([
-    agent({ kind: "call", nickname: "Nana", phone: "+919876543210", best_time: SUNDAY }),
-    agent({ kind: "call", nickname: "Dadi", phone: null, best_time: null }, "a2"),
+    agent({ kind: "call", nickname: "Nana", phone: "+919876543210", best_time: SUNDAY, left_out: "Riya" }),
+    agent({ kind: "call", nickname: "Dadi", phone: null, best_time: null, left_out: null }, "a2"),
   ]);
   render(<ChatScreen />);
   expect(await screen.findByRole("link", { name: "Call Nana" })).toHaveProperty(
@@ -401,6 +403,14 @@ test("a call card rings the number, or says one is missing", async () => {
     "tel:+919876543210",
   );
   expect(screen.getByText("Add Dadi's phone number to call from here.")).toBeTruthy();
+  expect(screen.getAllByText(/Tell me about Riya next/)).toHaveLength(1);
+});
+
+test("a plan says what it leaves out", async () => {
+  serve([agent(plan({ left_out: "Dadi", is_only_once: true }))]);
+  render(<ChatScreen />);
+  expect(await screen.findByText(/Tell me about Dadi next/)).toBeTruthy();
+  expect(screen.getByText(/only for the next one/)).toBeTruthy();
 });
 
 test("what you just said is shown once, however long the agent thinks", async () => {
@@ -435,6 +445,7 @@ test("a reminder shows when it will come, and can be removed", async () => {
     at: SUNDAY,
     state: "pending" as const,
     is_due: false,
+    is_only_once: true,
   };
   const chat = serve([agent(kept)], {
     "DELETE /v1/reminders/r1": () => {
@@ -444,6 +455,7 @@ test("a reminder shows when it will come, and can be removed", async () => {
   });
   render(<ChatScreen />);
   await screen.findByText("buy medicine");
+  expect(screen.getByText(/remind you only this once/)).toBeTruthy();
   expect(screen.getByText(/Sunday.*7:00/)).toBeTruthy();
   fireEvent.click(button("Remove"));
   expect(await screen.findByRole("heading", { name: "Reminder removed" })).toBeTruthy();
@@ -454,7 +466,7 @@ test("a due reminder and the list can both be ticked off", async () => {
   const line = { reminder_id: "r1", what: "call Amma", at: null, state: "fired" as const };
   const chat = serve(
     [
-      agent({ ...line, kind: "reminder", is_due: true }, "a1"),
+      agent({ ...line, kind: "reminder", is_due: true, is_only_once: false }, "a1"),
       agent({ kind: "reminders", reminders: [{ ...line, reminder_id: "r2", what: "pay rent" }] }, "a2"),
     ],
     {

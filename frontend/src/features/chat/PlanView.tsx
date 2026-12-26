@@ -85,6 +85,8 @@ export function PlanView({ messageId, card, isBusy, run }: PlanViewProps) {
           {isLine ? words.chat.useNote : words.chat.useLine}
         </button>
       )}
+      {card.is_only_once && <p className="note">{words.chat.onlyNextCall}</p>}
+      {card.left_out && <p className="note">{words.chat.leftOut(card.left_out)}</p>}
       <p className="note">{words.chat.change}</p>
     </>
   );

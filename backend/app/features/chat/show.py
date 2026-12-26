@@ -83,6 +83,7 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
                 nickname=person.nickname,
                 phone=international(person.phone) or international(person.whatsapp_phone),
                 best_time=card.best_time,
+                left_out=card.left_out,
             )
         case MomentCard():
             moment = await ctx.moments.get(card.moment_id)
@@ -97,7 +98,9 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
             return HelpOut(why=card.why)
         case ReminderCard():
             found = await ctx.reminders.get(me, card.reminder_id)
-            return found and ReminderOut(**_line(found), is_due=card.is_due)
+            return found and ReminderOut(
+                **_line(found), is_due=card.is_due, is_only_once=card.is_only_once
+            )
         case RemindersCard():
             found = await ctx.reminders.open(me)
             return RemindersOut(reminders=[ReminderLine(**_line(r)) for r in found])
@@ -133,6 +136,8 @@ async def _plan(ctx: VoiceContext, me: UUID, card: PlanCard) -> PlanOut | None:
         voice_ms=note.duration_ms if note else None,
         voice_words=note.words if note else None,
         from_answer=card.from_answer,
+        left_out=request.left_out,
+        is_only_once=request.is_only_once,
     )
 
 

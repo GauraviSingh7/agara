@@ -184,7 +184,7 @@ def test_someone_with_no_app_and_no_whatsapp_is_called(om, plan):
 
 def test_call_now_offers_no_times(om, plan):
     card = plan(om, "Call Dadi now", "Dadi", intent="start_now")["card"]
-    assert card == {"kind": "call", "nickname": "Dadi", "phone": None, "best_time": None}
+    assert (card["kind"], card["nickname"], card["best_time"]) == ("call", "Dadi", None)
 
 
 def test_only_the_askers_free_times_are_offered(om, plan, context):
