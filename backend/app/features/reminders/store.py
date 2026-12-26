@@ -28,6 +28,8 @@ class Reminder:
     state: State = "pending"
     # How often it comes back. The next one is a row of its own, made when this one rings.
     repeats: Repeats | None = None
+    # Someone in the circle to ring. Their call card comes back when it is time.
+    person_id: UUID | None = None
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=now)
 
@@ -90,7 +92,7 @@ class MemoryReminders:
             self.rows[reminder_id] = replace(row, state="fired")
 
 
-_COLUMNS = sql.SQL("id, owner_id, what, at, state, repeats, created_at")
+_COLUMNS = sql.SQL("id, owner_id, what, at, state, repeats, person_id, created_at")
 
 
 class PostgresReminders:
@@ -101,8 +103,8 @@ class PostgresReminders:
         async with self._pool.connection() as db:
             await db.execute(
                 "insert into reminders"
-                " (id, owner_id, what, condition, at, state, repeats, created_at)"
-                " values (%s, %s, %s, %s, %s, %s, %s, %s) on conflict (id) do update"
+                " (id, owner_id, what, condition, at, state, repeats, person_id, created_at)"
+                " values (%s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict (id) do update"
                 " set what = excluded.what, condition = excluded.condition, at = excluded.at,"
                 " repeats = excluded.repeats, updated_at = now()"
                 " where reminders.owner_id = excluded.owner_id and reminders.state = 'pending'",
@@ -114,6 +116,7 @@ class PostgresReminders:
                     reminder.at,
                     reminder.state,
                     reminder.repeats,
+                    reminder.person_id,
                     reminder.created_at,
                 ),
             )

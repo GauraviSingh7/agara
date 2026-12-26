@@ -98,6 +98,8 @@ class CallCard(_Kept):
     left_out: str | None = None
     # Set when the agent suggested this call, so tapping Call marks the suggestion acted on.
     nudge_id: UUID | None = None
+    # The reminder kept for `best_time`, for someone who can only be rung.
+    reminder_id: UUID | None = None
 
 
 class MomentCard(_Kept):
@@ -295,6 +297,7 @@ class CallOut(BaseModel):
     # Sent back when Call is tapped, so the server can ask "Did you two talk?" afterwards.
     person_id: UUID
     nudge_id: UUID | None
+    reminder_id: UUID | None
     phone: str | None
     best_time: datetime | None
     left_out: str | None
