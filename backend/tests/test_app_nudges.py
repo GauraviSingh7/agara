@@ -13,8 +13,9 @@ from app.voice.settings import get_voice_settings
 def test_the_app_nudges_the_demo_users_while_it_runs(monkeypatch):
     seen = {}
 
-    async def fake_keep_nudging(ctx, settings, user_ids):
+    async def fake_keep_nudging(ctx, accounts, settings, user_ids):
         seen["user_ids"] = user_ids
+        seen["accounts"] = accounts
         try:
             await asyncio.Event().wait()
         except asyncio.CancelledError:
@@ -25,8 +26,11 @@ def test_the_app_nudges_the_demo_users_while_it_runs(monkeypatch):
     settings = get_settings()
     assert settings.has_demo_login, "tests run with the demo login"
 
-    with TestClient(main.create_app(settings, get_voice_settings())) as client:
+    app = main.create_app(settings, get_voice_settings())
+    with TestClient(app) as client:
         assert client.get("/healthz").status_code == 200
 
     assert seen["user_ids"] == [DEMO_USER, DEMO_RIYA]
+    # The same store the setup screen saves to, so their quiet hours and zone are read.
+    assert seen["accounts"] is app.state.accounts
     assert seen["stopped"] is True

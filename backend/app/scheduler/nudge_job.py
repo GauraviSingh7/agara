@@ -7,13 +7,16 @@ circle and puts the pick into their chat as a CallCard.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+import logging
+from datetime import datetime, time, timedelta, tzinfo
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.calendar.freebusy import get_calendar_client
 from app.core.config import get_settings
 from app.core.rhythm import PersonRhythm, Rhythm
+from app.features.auth.models import Account
 from app.features.chat.inbox import tell
 from app.features.chat.models import CallCard
 from app.features.nudges import queries as nudge_queries
@@ -21,6 +24,8 @@ from app.features.nudges import service as nudges
 from app.features.reminders import service as reminders
 from app.scheduler.people_provider import get_people_provider
 from app.voice.context import VoiceContext
+
+log = logging.getLogger("agara.nudges")
 
 
 def _reason_for(person: PersonRhythm, now: datetime) -> str:
@@ -36,8 +41,12 @@ def _reason_for(person: PersonRhythm, now: datetime) -> str:
 
 
 def run_for_user(
-    user_id: UUID, now: datetime, people: list[PersonRhythm] | None = None
+    user_id: UUID,
+    now: datetime,
+    people: list[PersonRhythm] | None = None,
+    quiet: tuple[time, time] | None = None,
 ) -> dict[str, Any]:
+    """`now` is on the user's own clock: their free hours, quiet hours and day all read it."""
     settings = get_settings()
     cal = get_calendar_client()
     fb = cal.get_free_slots(
@@ -57,7 +66,7 @@ def run_for_user(
         enriched.append(p.model_copy(update={"last_nudged": last_nudged}))
     pick = None
     if nudge_queries.unasked_on_day(user_id, now) < settings.daily_nudge_limit:
-        pick = nudges.pick_one(enriched, fb.slots, now)
+        pick = nudges.pick_one(enriched, fb.slots, now, quiet)
 
     nudge_id: UUID | None = None
     if pick is not None:
@@ -74,14 +83,29 @@ def run_for_user(
     }
 
 
-async def nudge_into_chat(ctx: VoiceContext, user_id: UUID, now: datetime) -> dict[str, Any]:
-    """Pick from the user's own circle, so the card can show who it is."""
+def _zone_of(account: Account) -> tzinfo:
+    try:
+        return ZoneInfo(account.time_zone)
+    except (ZoneInfoNotFoundError, ValueError):
+        log.warning("unknown time zone for a user, using the default")
+        return get_settings().tz
+
+
+async def nudge_into_chat(ctx: VoiceContext, account: Account, now: datetime) -> dict[str, Any]:
+    """Pick from the user's own circle, so the card can show who it is, at a time that suits
+    the quiet hours and time zone they chose when setting up."""
+    user_id = account.user_id
     # TODO(vaishnavi): rhythm and last_talked come from the people table once it has them.
     people = [
         PersonRhythm(person_id=p.id, name=p.nickname, rhythm=Rhythm.weekly)
         for p in await ctx.directory.people(user_id)
     ]
-    result = run_for_user(user_id, now, people)
+    result = run_for_user(
+        user_id,
+        now.astimezone(_zone_of(account)),
+        people,
+        quiet=(account.quiet_from, account.quiet_until),
+    )
     if result["nudge_id"]:
         card = CallCard(person_id=UUID(result["picked_person_id"]))
         await tell(ctx, user_id, card, UUID(result["nudge_id"]), "nudged")

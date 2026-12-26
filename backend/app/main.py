@@ -73,7 +73,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
             nudged = [DEMO_USER, DEMO_RIYA] if settings.has_demo_login else []
             tasks = [
                 asyncio.create_task(keep_reminding(context)),
-                asyncio.create_task(keep_nudging(context, settings, nudged)),
+                asyncio.create_task(keep_nudging(context, accounts, settings, nudged)),
             ]
             try:
                 yield
