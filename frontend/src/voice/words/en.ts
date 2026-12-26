@@ -251,8 +251,22 @@ export const en = {
     keptBody: "There's no internet right now. Keep this page open, and it will be sent when you're back online.",
     replyAgain: "Send another reply",
     failed: "That didn't send. Please try again.",
-    privacy: (name: string) =>
-      `Only ${name} gets your answer. Sarvam AI turns your voice into words so ${name} can read it.`,
+    askTitle: "Before you answer",
+    askWho: (name: string) => `Only ${name} gets your answer.`,
+    askSarvam: (name: string) =>
+      `Sarvam AI, a company in India, writes down your words and translates them for ${name}.`,
+    askDelete: "Your answer is kept until you delete it. You can do that here at any time.",
+    agree: "Yes, that's fine",
+    disagree: "No, go back",
+    deleteAnswer: "Delete my answer",
+    deleteSure: "Delete everything you sent here?",
+    deleteBody: "Nobody will be able to hear or read it any more, and it can't be brought back.",
+    deleteYes: "Yes, delete it",
+    deleteNo: "No, keep it",
+    deletedTitle: "Your answer is deleted",
+    deletedBody: "Your recordings and words are gone.",
+    deleteFailed: "It isn't deleted yet. Check your internet and try again.",
+    closedDelete: "If you answered this letter, you can still delete your answer.",
   },
 };
 

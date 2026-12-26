@@ -140,6 +140,14 @@ server = build_connect_server(context, approvals, ToolTokens(signing_key))
 app.mount("/mcp/connect", connect_app(server, public_url))   # and run server.session_manager.run() in lifespan
 ```
 
+## A guest's yes, and taking it back
+
+- **Before the microphone or the text box opens**, the page says who gets the answer, that Sarvam writes it down, and that it is kept until they delete it. They are asked on each visit, as a link that is passed on may be opened by someone else.
+- **The server refuses an answer without `agrees=true`**, and keeps when they agreed (`thoughts.agreed_at`). Tapping a time needs no yes, as nothing is recorded.
+- **"Delete my answer"** (`DELETE /v1/guest/{token}/reply`) removes everything answered through that letter: recordings, words, translations and read-aloud audio. It also works once the link has expired or was cancelled. A time they chose stays.
+- **Deleting anything else** can use `thoughts.service.delete(ctx, thought)`, which takes the files along. `Files.delete_folder` only accepts the folder of one thought.
+- **Not done yet:** these words exist in English and Hindi only, so a guest with another language reads them in English. A native speaker should write the others, and a lawyer should read them all.
+
 ## Privacy of phone numbers
 
 - The sender's number is off for every new link, and the sender ticks it on. Anyone holding that link can then see it, and the screen says so.

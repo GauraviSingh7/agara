@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import "../../voice/voice.css";
 import { HttpError } from "../../voice/http";
 import { Letter } from "../../voice/Letter";
@@ -6,13 +6,15 @@ import { ThoughtContent } from "../../voice/ThoughtContent";
 import { useLiveThought } from "../../voice/thought";
 import { useWords, WordsProvider, wordsFor } from "../../voice/words";
 import { type GuestThought, openThought } from "./api";
+import { DeleteAnswer } from "./DeleteAnswer";
 import { PickTime } from "./PickTime";
 import { ReplyForm } from "./ReplyForm";
 
 type Opening =
   | { state: "loading" }
   | { state: "offline" }
-  | { state: "closed" }
+  /** `wasOpen`: it was a real link, so there may be an answer to take back. */
+  | { state: "closed"; wasOpen: boolean }
   | { state: "open"; thought: GuestThought };
 
 interface GuestPageProps {
@@ -32,7 +34,9 @@ export function GuestPage({ token, firstLanguage }: GuestPageProps) {
       setOpening({ state: "open", thought: await load() });
     } catch (error) {
       const isClosed = error instanceof HttpError && !error.isTemporary;
-      setOpening({ state: isClosed ? "closed" : "offline" });
+      setOpening(
+        isClosed ? { state: "closed", wasOpen: error.status === 410 } : { state: "offline" },
+      );
     }
   }, [load]);
 
@@ -52,7 +56,9 @@ export function GuestPage({ token, firstLanguage }: GuestPageProps) {
       {opening.state === "open" ? (
         <OpenLetter token={token} initial={opening.thought} load={load} />
       ) : (
-        <Waiting state={opening.state} onTryAgain={() => void open()} />
+        <Waiting state={opening.state} onTryAgain={() => void open()}>
+          {opening.state === "closed" && opening.wasOpen && <TakeBack token={token} />}
+        </Waiting>
       )}
     </WordsProvider>
   );
@@ -98,12 +104,32 @@ function CallBack({ name, phone }: { name: string; phone: string }) {
   );
 }
 
+/** Taking your own words back has no end date, so this is still here when the letter is closed. */
+function TakeBack({ token }: { token: string }) {
+  const words = useWords().guest;
+  const [isDone, setIsDone] = useState(false);
+  if (isDone) {
+    return (
+      <p className="title" role="status">
+        {words.deletedTitle}
+      </p>
+    );
+  }
+  return (
+    <div className="stack">
+      <p className="note">{words.closedDelete}</p>
+      <DeleteAnswer token={token} onDeleted={() => setIsDone(true)} />
+    </div>
+  );
+}
+
 interface WaitingProps {
   state: "loading" | "offline" | "closed";
   onTryAgain: () => void;
+  children?: ReactNode;
 }
 
-function Waiting({ state, onTryAgain }: WaitingProps) {
+function Waiting({ state, onTryAgain, children }: WaitingProps) {
   const words = useWords().guest;
   if (state === "loading") {
     return (
@@ -125,6 +151,7 @@ function Waiting({ state, onTryAgain }: WaitingProps) {
           {words.tryAgain}
         </button>
       )}
+      {children}
     </main>
   );
 }
