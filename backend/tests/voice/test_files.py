@@ -46,7 +46,7 @@ def test_a_folder_is_deleted_and_the_ones_next_to_it_stay(tmp_path):
             await files.put(path, b"x")
         await files.delete_folder(ONE)
         await files.delete_folder(ONE)
-        return [str(p.relative_to(tmp_path)) for p in tmp_path.rglob("*") if p.is_file()]
+        return [p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file()]
 
     assert asyncio.run(go()) == [f"{NEXT}/voice.webm"]
 
