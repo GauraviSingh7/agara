@@ -115,6 +115,14 @@ async def withdraw(ctx: VoiceContext, moment: Moment) -> Moment:
     return stopped
 
 
+async def put_back(ctx: VoiceContext, user_id: UUID, moment: Moment) -> None:
+    """They deleted it in their calendar by mistake. The call stands, whether or not this works."""
+    try:
+        await ctx.calendars.put_back(user_id, moment)
+    except Exception as error:  # noqa: BLE001
+        log.error("putting a call back failed: %s", type(error).__name__)
+
+
 async def unbook(ctx: VoiceContext, moment: Moment) -> None:
     """Take an agreed call out of the calendars. `moment` is as it was while it was agreed."""
     try:

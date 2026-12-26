@@ -4,12 +4,13 @@ import asyncio
 import logging
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from typing import Literal
 from uuid import UUID, uuid5
 
 from app.agent.errands import understand_all
 from app.agent.follow_up import FollowUp, follow_up
 from app.agent.replies import is_no, is_yes
-from app.agent.times import span_of, time_to_remind, times_to_offer, windows_for
+from app.agent.times import When, span_of, time_to_remind, times_to_offer, windows_for
 from app.agent.understand import Request
 from app.features.moments import agents
 from app.features.moments import service as moments
@@ -17,6 +18,7 @@ from app.features.moments.models import Moment, expiry_of, now
 from app.features.reminders.store import Reminder
 from app.features.thoughts import service as thoughts
 from app.features.thoughts.models import Thought
+from app.voice.budget import spending_for
 from app.voice.context import Person, VoiceContext
 from app.voice.errors import NotFound, Refused
 from app.voice.files import mime_of
@@ -25,11 +27,13 @@ from app.voice.sarvam import DAILY_LIMIT, SpeechError
 
 from .inbox import tell
 from .models import (
+    USUAL_MINUTES,
     CalendarCard,
     CallCard,
     CancelCard,
     Card,
     ChatMessage,
+    DroppedCard,
     HelpCard,
     MomentCard,
     MoveCard,
@@ -45,8 +49,6 @@ from .recall import Recall, recall
 
 log = logging.getLogger("agara.chat")
 
-# Long enough to catch up, and short enough to say yes to.
-USUAL_MINUTES = 20
 # Sent with the times when they type "yes" and have not written a line of their own.
 USUAL_LINE = {
     "hi-IN": "हम कब बात कर सकते हैं? जो समय ठीक लगे, चुन लीजिए।",
@@ -83,7 +85,8 @@ async def say(
         if card_and_thought := await _reply(ctx, mine, before.proposed):
             card, thought = card_and_thought
         else:
-            mine, card = await _answer(ctx, mine, earlier, before)
+            with spending_for(owner_id):
+                mine, card = await _answer(ctx, mine, earlier, before)
         answer = ChatMessage(id=_answer_id(mine), owner_id=owner_id, author="agent", card=card)
         if not await ctx.chat.add(answer):
             answer = await get(ctx, owner_id, answer.id)
@@ -232,6 +235,35 @@ async def _change_call(ctx: VoiceContext, me: UUID, about: FollowUp) -> Card:
         # They were asked and can't make it, so there is nothing to give up. New times come at once.
         await agents.move(ctx, moment, draft)
         return MomentCard(moment_id=moment.id)
+    return _move_card(moment, draft)
+
+
+def is_still_agreed(moment: Moment, card: DroppedCard) -> bool:
+    return moment.state == "agreed" and moment.round == card.round
+
+
+async def settle_dropped(
+    ctx: VoiceContext, me: UUID, message_id: UUID, choice: Literal["move", "cancel", "keep"]
+) -> ChatMessage:
+    """What to do about a call they deleted in Google Calendar."""
+    message = await get(ctx, me, message_id)
+    if not isinstance(message.card, DroppedCard):
+        return message  # a second tap
+    moment = await moments.get(ctx, me, message.card.moment_id)
+    done: Card = MomentCard(moment_id=moment.id)
+    if is_still_agreed(moment, message.card):
+        if choice == "cancel":
+            await moments.withdraw(ctx, moment)
+        elif choice == "keep":
+            await moments.put_back(ctx, me, moment)
+        else:
+            # They see the times first, and the call stands until they say yes to them.
+            done = _move_card(moment, await agents.other_times(ctx, me, moment, When(), When()))
+    await ctx.chat.set_card(me, message_id, done)
+    return replace(message, card=done)
+
+
+def _move_card(moment: Moment, draft: Moment) -> MoveCard:
     return MoveCard(
         moment_id=moment.id,
         round=moment.round,

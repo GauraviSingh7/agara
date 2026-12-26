@@ -2,7 +2,7 @@
 
 Sends each sentence in tests/phrases to Sarvam-105B and prints the fields that came back wrong.
 Takes about four minutes and a few rupees. Run it after changing the instructions. After the
-command, name a file (listener, follow_up, last_person), or words that the phrases must hold.
+command, name a file (listener, follow_up, last_person, heard_time), or words the phrases hold.
 """
 
 import asyncio
@@ -20,6 +20,7 @@ from app.voice.settings import get_voice_settings
 
 from .errands import as_errand, understand_all
 from .follow_up import Call, follow_up
+from .hear_time import hear_time
 from .times import When
 from .understand import NOBODY, Reader, Request, as_form
 
@@ -80,6 +81,19 @@ async def wrong_follow_up(reader: Reader, phrase: dict) -> dict[str, tuple]:
     return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}
 
 
+async def wrong_heard_time(reader: Reader, phrase: dict) -> dict[str, tuple]:
+    heard = await hear_time(reader, phrase["said"], NOW)
+    if heard is None or "none" in phrase:
+        return {} if heard is None and "none" in phrase else {"heard": (phrase, heard)}
+    is_busy = heard.busy != When()
+    when = heard.busy if is_busy else heard.wanted
+    got = {"day": when.day, "part": when.part, "after": when.after and f"{when.after:%H:%M}"}
+    got["is_busy_then"] = is_busy
+    usual = {"part": "any", "is_busy_then": False}
+    wanted = {name: phrase.get(name, usual.get(name)) for name in got}
+    return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}
+
+
 async def wrong_fields(reader: Reader, phrase: dict) -> dict[str, tuple]:
     earlier: Request | None = None
     if first := phrase.get("after_saying"):
@@ -93,8 +107,12 @@ async def wrong_fields(reader: Reader, phrase: dict) -> dict[str, tuple]:
     return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}
 
 
+# These are read with one form, and the others with two at once.
+ONE_CALL = {"follow_up": wrong_follow_up, "heard_time": wrong_heard_time}
+
+
 def _calls(phrase: dict) -> int:
-    if phrase["file"] == "follow_up":
+    if phrase["file"] in ONE_CALL:
         return 1
     return 4 if "after_saying" in phrase else 2
 
@@ -113,7 +131,7 @@ async def main() -> int:
     async def check(calls_before: int, phrase: dict) -> dict[str, tuple] | str:
         await asyncio.sleep(calls_before * SECONDS_A_CALL)
         try:
-            check_one = wrong_follow_up if phrase["file"] == "follow_up" else wrong_fields
+            check_one = ONE_CALL.get(phrase["file"], wrong_fields)
             return await check_one(sarvam, phrase)
         except SpeechError as error:
             return error.reason

@@ -31,6 +31,9 @@ class ThoughtStore(Protocol):
     ) -> Thought | None:
         """Change some fields. With `revision`, does nothing if the words were redone since."""
 
+    async def delete(self, owner_id: UUID, thought_id: UUID) -> None:
+        """For good, with the replies to it. Its files are deleted by `service.delete`."""
+
 
 class MemoryThoughts:
     """For tests, and for working without a database. Forgets everything on restart."""
@@ -61,6 +64,13 @@ class MemoryThoughts:
             return None
         self.rows[thought_id] = replace(row, **changes, updated_at=now())
         return self.rows[thought_id]
+
+    async def delete(self, owner_id, thought_id):
+        self.rows = {
+            key: row
+            for key, row in self.rows.items()
+            if row.owner_id != owner_id or thought_id not in (row.id, row.reply_to)
+        }
 
 
 @asynccontextmanager
@@ -124,6 +134,12 @@ class PostgresThoughts:
             cursor = db.cursor(row_factory=class_row(Thought))
             await cursor.execute(query, params)
             return await cursor.fetchone()
+
+    async def delete(self, owner_id, thought_id):
+        async with as_user(self._pool, owner_id) as db:
+            await db.execute(
+                "delete from thoughts where owner_id = %s and id = %s", (owner_id, thought_id)
+            )
 
     @staticmethod
     def _select(where: str) -> sql.Composed:

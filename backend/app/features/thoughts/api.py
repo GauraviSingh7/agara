@@ -64,6 +64,12 @@ async def get_thought(ctx: Context, owner: Owner, thought_id: UUID) -> ThoughtOu
     return await service.show(ctx, await service.get(ctx, owner, thought_id))
 
 
+@router.delete("/{thought_id}", status_code=204)
+async def delete_thought(ctx: Context, owner: Owner, thought_id: UUID) -> None:
+    """For good: the recording, the words, the answers to it, and every link that opens it."""
+    await service.delete_own(ctx, owner, thought_id)
+
+
 @router.patch("/{thought_id}")
 async def correct_words(
     ctx: Context, owner: Owner, jobs: BackgroundTasks, thought_id: UUID, body: WordsIn

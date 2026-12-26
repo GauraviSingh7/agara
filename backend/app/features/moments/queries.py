@@ -27,13 +27,19 @@ class MomentStore(Protocol):
     async def agreed(self, user_id: UUID) -> list[Moment]:
         """What this person has agreed to, with either of the two asking, and is still ahead."""
 
+    async def upcoming(self) -> list[Moment]:
+        """Every agreed call that is still ahead, for everyone. Only for the server's own rounds."""
+
     async def agree(self, moment_id: UUID, start: datetime) -> Moment | None:
         """Settle on a time that is on offer. None if it was already settled or stopped, or if
         other times are on offer by now: the first answer wins."""
 
-    async def next_round(self, moment: Moment, gives_up: datetime | None = None) -> Moment | None:
+    async def next_round(
+        self, moment: Moment, gives_up: datetime | None = None, reopens: bool = False
+    ) -> Moment | None:
         """Save its new times as the round after `moment.round`. None if it was settled, stopped
-        or moved on since. `gives_up` is the agreed time this replaces, if there is one."""
+        or moved on since. `gives_up` is the agreed time this replaces, if there is one. With
+        `reopens`, also after every time was turned down."""
 
     async def withdraw(self, moment_id: UUID) -> Moment | None:
         """Call it off, also when a time is agreed. None if it was over already."""
@@ -69,19 +75,23 @@ class MemoryMoments:
             and row.chosen_start > now() - LONGEST
         ]
 
+    async def upcoming(self):
+        return [r for r in self.rows.values() if r.state == "agreed" and r.chosen_start > now()]
+
     async def agree(self, moment_id, start):
         row = self.rows.get(moment_id)
         if row is None or start not in row.options:
             return None
         return self._change(moment_id, _OPEN, state="agreed", chosen_start=start)
 
-    async def next_round(self, moment, gives_up=None):
+    async def next_round(self, moment, gives_up=None, reopens=False):
         row = self.rows.get(moment.id)
         if row is None or (row.round, row.chosen_start) != (moment.round, gives_up):
             return None
         changes = {name: getattr(moment, name) for name in _ROUND}
         changes |= {"round": moment.round + 1, "moved_from": gives_up or row.moved_from}
-        return self._change(moment.id, _LIVE, **changes, chosen_start=None, join_url=None)
+        states = (*_LIVE, "closed") if reopens else _LIVE
+        return self._change(moment.id, states, **changes, chosen_start=None, join_url=None)
 
     async def withdraw(self, moment_id):
         row = self.rows.get(moment_id)
@@ -135,6 +145,13 @@ class PostgresMoments:
             now() - LONGEST,
         )
 
+    async def upcoming(self):
+        return await self._all(
+            "select {} from moments where state = 'agreed' and chosen_start > %s"
+            " order by chosen_start",
+            now(),
+        )
+
     async def agree(self, moment_id, start):
         return await self._one(
             "update moments set state = 'agreed', chosen_start = %s, updated_at = now()"
@@ -145,7 +162,7 @@ class PostgresMoments:
             start,
         )
 
-    async def next_round(self, moment, gives_up=None):
+    async def next_round(self, moment, gives_up=None, reopens=False):
         return await self._one(
             "update moments set state = %s, windows = %s, options = %s, refused = %s,"
             " expires_at = %s, round = round + 1, updated_at = now(),"
@@ -158,7 +175,7 @@ class PostgresMoments:
             moment.refused,
             moment.expires_at,
             moment.id,
-            list(_LIVE),
+            [*_LIVE, "closed"] if reopens else list(_LIVE),
             moment.round,
             gives_up,
         )

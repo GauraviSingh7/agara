@@ -39,6 +39,8 @@ class Thought:
     words_state: WordsState = "pending"
     # Goes up when the words are redone, so an older job cannot overwrite a newer one.
     revision: int = 1
+    # When a guest agreed to have this answer kept and written down.
+    agreed_at: datetime | None = None
     sent_at: datetime | None = None
     opened_at: datetime | None = None
     created_at: datetime = field(default_factory=now)

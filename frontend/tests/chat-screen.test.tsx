@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Card, Message, MomentCard, PlanCard } from "../src/features/chat/api";
 import { ChatScreen } from "../src/features/chat/ChatScreen";
 import { flush } from "../src/voice/outbox";
+import type { ThoughtView } from "../src/voice/thought";
 import { json } from "./media";
 
 const [SUNDAY, MONDAY] = ["2026-12-27T13:30:00Z", "2026-12-28T13:30:00Z"] as const;
@@ -18,6 +19,7 @@ const plan = (changes: Partial<PlanCard> = {}): PlanCard => ({
   voice_url: null,
   voice_ms: null,
   voice_words: null,
+  from_answer: false,
   ...changes,
 });
 
@@ -258,7 +260,7 @@ test("the asker sees new times, and can look later when none are left", async ()
 });
 
 test("moving a call shows the new times, and changes it only after a yes", async () => {
-  const chat = serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [MONDAY] })], {
+  const chat = serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [MONDAY], from_answer: false })], {
     "POST /v1/chat/messages/a1/yes": () => {
       chat.messages = [agent(moment({ round: 2, is_again: true, moved_from: SUNDAY }))];
       return json(chat.messages[0]);
@@ -289,10 +291,59 @@ test("cancelling asks first, and says so afterwards", async () => {
 });
 
 test("when no other time fits, the agreed one stands", async () => {
-  serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [] })]);
+  serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [], from_answer: false })]);
   render(<ChatScreen />);
   await screen.findByText(/is still on/);
   expect(screen.queryByRole("button", { name: "Yes, change it" })).toBeNull();
+});
+
+test("a call deleted in Google can be moved, cancelled or kept", async () => {
+  const dropped = { kind: "dropped", nickname: "Om", has_app: true, start: SUNDAY } as const;
+  const chat = serve([agent(dropped)], {
+    "POST /v1/chat/messages/a1/dropped": () => {
+      chat.messages = [agent(moment({ nickname: "Om", state: "agreed", chosen_start: SUNDAY }))];
+      return json(chat.messages[0]);
+    },
+  });
+  render(<ChatScreen />);
+  await screen.findByText("You deleted your call with Om from Google Calendar");
+  expect(button("Find another time")).toBeTruthy();
+  expect(button("Cancel the call")).toBeTruthy();
+  fireEvent.click(button("Keep it, and put it back"));
+  await screen.findByText("You and Om will talk");
+  expect(chat.bodies).toEqual([{ choice: "keep" }]);
+});
+
+test("a thought is deleted after asking once, and says so", async () => {
+  const thought = { kind: "text", voice_url: null, words: "I'm home", words_state: "ready" } as ThoughtView;
+  const sent = { kind: "thought", nickname: "Riya", is_mine: true, has_app: true, thought, thought_id: "t1" } as const;
+  const chat = serve([agent(sent)], {
+    "DELETE /v1/thoughts/t1": () => {
+      chat.messages = [agent(null)];
+      return new Response(null, { status: 204 });
+    },
+  });
+  render(<ChatScreen />);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete this" }));
+  expect(chat.calls).not.toContain("DELETE /v1/thoughts/t1");
+  fireEvent.click(button("Yes, delete it"));
+  await screen.findByText("This is no longer here.");
+});
+
+test("someone else's thought has nothing to delete", async () => {
+  const thought = { kind: "text", voice_url: null, words: "I'm home", words_state: "ready" } as ThoughtView;
+  serve([agent({ kind: "thought", nickname: "Om", is_mine: false, has_app: true, thought, thought_id: null })]);
+  render(<ChatScreen />);
+  await screen.findByText("From Om");
+  expect(screen.queryByRole("button", { name: "Delete this" })).toBeNull();
+});
+
+test("a time that Dadi named in her answer says where it is from", async () => {
+  serve([agent({ kind: "move", nickname: "Dadi", start: null, options: [MONDAY], from_answer: true })]);
+  render(<ChatScreen />);
+  await screen.findByText("Dadi said when they can talk, so I looked for a time then.");
+  expect(screen.getByText("Offer Dadi other times?")).toBeTruthy();
+  expect(button("Yes, offer these times")).toBeTruthy();
 });
 
 test("a WhatsApp link is only made when it is asked for", async () => {

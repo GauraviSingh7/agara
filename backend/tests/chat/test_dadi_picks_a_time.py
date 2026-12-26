@@ -83,7 +83,12 @@ def test_her_own_words_arrive_in_the_chat(om, guest, asked):
     _, token, _ = asked
     guest.post(
         f"/v1/guest/{token}/reply",
-        data={"kind": "text", "client_id": str(RIYA_FRIEND.id), "words": "रविवार को फ़ोन करना"},
+        data={
+            "kind": "text",
+            "client_id": str(RIYA_FRIEND.id),
+            "words": "रविवार को फ़ोन करना",
+            "agrees": "true",
+        },
     )
     reply = cards(om)[-1]
     assert (reply["kind"], reply["nickname"], reply["is_mine"]) == ("thought", "Dadi", False)
