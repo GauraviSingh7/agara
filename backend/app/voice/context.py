@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from app.features.chat.queries import ChatStore
     from app.features.guest.attempts import WrongGuesses
     from app.features.guest.queries import GuestLinkStore
+    from app.features.moments.allowed import AllowedStore
     from app.features.moments.models import Moment, Window
     from app.features.moments.queries import MomentStore
     from app.features.reminders.store import ReminderStore
@@ -87,6 +88,9 @@ class Calendars(Protocol):
     async def book(self, moment: "Moment") -> str | None:
         """Add an agreed moment to the calendars. Returns its Meet link, if it has one."""
 
+    async def cancel(self, moment: "Moment") -> None:
+        """Take a booked moment out of the calendars again. `moment` is as it was when booked."""
+
     async def events(self, user_id: UUID, span: "Window") -> "list[CalendarEvent] | None":
         """What is in this person's own calendar, and only ever shown to them. None if they have
         not connected one."""
@@ -99,6 +103,9 @@ class NoCalendars:
         return windows
 
     async def book(self, moment):
+        return None
+
+    async def cancel(self, moment):
         return None
 
     async def events(self, user_id, span):
@@ -120,6 +127,8 @@ class VoiceContext:
     guest_links: "GuestLinkStore"
     wrong_guesses: "WrongGuesses"
     moments: "MomentStore"
+    # Whose requests a person's agent may agree to by itself.
+    allowed: "AllowedStore"
     chat: "ChatStore"
     reminders: "ReminderStore"
     directory: Directory
