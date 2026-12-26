@@ -1,6 +1,6 @@
 """The whole app: login, the chat and voice notes, nudges, and the built web pages.
 
-    uv run uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload
 """
 
 import asyncio
@@ -23,6 +23,7 @@ from app.features.auth.api import router as account_router
 from app.features.auth.queries import MemoryAccounts, PostgresAccounts
 from app.features.auth.service import AccountDirectory, NoPeople
 from app.features.calls.api import router as calls_router
+from app.features.chat.demo import add_demo_chat
 from app.features.nudges.api import router as nudges_router
 from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 
@@ -31,6 +32,7 @@ from app.features.reminders import service as _reminders  # noqa: F401
 from app.features.reminders.api import router as reminders_router
 from app.features.reminders.mine import keep_reminding
 from app.scheduler.before_call import keep_reminding_before_calls
+from app.scheduler.deleted_calls import keep_asking_about_deleted_calls
 from app.scheduler.tick import keep_nudging
 from app.voice.dev import DEMO_RIYA, DEMO_USER, DemoDirectory, add_demo_users
 from app.voice.install import build_context, install_voice
@@ -72,12 +74,15 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         async with pool or nullcontext():
             if pool and settings.has_demo_login:
                 await add_demo_users(pool)
+            if settings.has_demo_login and voice.demo_data:
+                await add_demo_chat(context, DEMO_USER, DEMO_RIYA)
             # TODO(akshat): nudge every signed-up user once accounts can be listed.
             nudged = [DEMO_USER, DEMO_RIYA] if settings.has_demo_login else []
             tasks = [
                 asyncio.create_task(keep_reminding(context)),
                 asyncio.create_task(keep_nudging(context, accounts, settings, nudged)),
                 asyncio.create_task(keep_reminding_before_calls(context, nudged)),
+                asyncio.create_task(keep_asking_about_deleted_calls(context)),
             ]
             try:
                 yield

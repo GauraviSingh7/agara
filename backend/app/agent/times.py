@@ -61,17 +61,21 @@ class When:
     day: Day = "any"
     # A date they named, such as the 28th. It matters more than `day`.
     on: date | None = None
+    # The last date, for a stretch such as "the first week of January".
+    until: date | None = None
     part: Part = "any"
     at: time | None = None
     after: time | None = None
     before: time | None = None
+    # Days they ruled out, as in "any day but Monday".
+    not_days: tuple[Day, ...] = ()
 
 
 def windows_for(when: When, minutes: int, now: datetime) -> list[Window]:
     """The real stretches of time meant by `when`, from `now` on, in the asker's time zone."""
     length = timedelta(minutes=minutes)
     windows = []
-    for day in [when.on] if when.on else _days(when.day, now.date()):
+    for day in _days_of(when, now.date()):
         if when.at:
             start = datetime.combine(day, when.at, now.tzinfo)
             end = start + length
@@ -96,7 +100,7 @@ def time_to_remind(when: When, now: datetime) -> datetime | None:
     """None if they said no time at all. It may have passed, if they named one that has."""
     if when == When():
         return None
-    days = [when.on] if when.on else _days(when.day, now.date())
+    days = _days_of(when, now.date())
     if when.before:
         # Early enough to still do it.
         times = [datetime.combine(d, when.before, now.tzinfo) - timedelta(hours=1) for d in days]
@@ -115,7 +119,7 @@ def span_of(when: When, now: datetime) -> Window:
     """The stretch of a calendar they ask about, from now on. A week, if they said no day."""
     says_hours = when.part != "any" or when.at or when.after or when.before
     if when.on:
-        days = [when.on]
+        days = _days_of(when, now.date())
     elif when.day == "any" and says_hours:
         days = [now.date()]
     elif when.day in WEEKDAYS:
@@ -141,6 +145,18 @@ def span_of(when: When, now: datetime) -> Window:
         # "After 6, in the afternoon" makes no sense, so show the whole day.
         start, end = on(days[0], time()), on(days[-1] + timedelta(days=1), time())
     return Window(max(start, now), end) if end > now else Window(start, end)
+
+
+def _days_of(when: When, today: date) -> list[date]:
+    if when.on:
+        length = (when.until - when.on).days if when.until else 0
+        days = [when.on + timedelta(days=n) for n in range(length + 1)]
+    else:
+        days = _days(when.day, today)
+    # "Not Monday" is a Monday in any week, and "not tomorrow" is one date.
+    names = {*when.not_days, *(("saturday", "sunday") if "weekend" in when.not_days else ())}
+    dates = {day for name in names - {*WEEKDAYS, "weekend"} for day in _days(name, today)}
+    return [d for d in days if d not in dates and WEEKDAYS[d.weekday()] not in names]
 
 
 def _days(day: Day, today: date) -> list[date]:

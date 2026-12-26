@@ -10,11 +10,15 @@ from datetime import datetime
 from typing import Any, Literal, get_args
 from uuid import UUID
 
+from .plain_words import LAST_TIME, LIKING, is_late, split_words
 from .relatives import is_someone_else
 from .times import Day, Part, When
-from .understand import Reader, one_of_kind, only_their_words, split_words, text_of, when_of
+from .understand import Reader, one_of_kind, only_their_words, text_of, when_of
 
-What = Literal["move", "cancel", "show"]
+# "late" is for "I'll be ten minutes late", which leaves the call as it is. The AI takes that for a
+# move, and got worse at the others when it was one of its choices, so code looks for it.
+Asked = Literal["move", "cancel", "show"]
+What = Literal[Asked, "late"]
 
 
 @dataclass(frozen=True)
@@ -51,6 +55,8 @@ async def follow_up(
     `people` are the nicknames of everyone they know. `must_name` is for when a new plan waits for
     an answer: "no, Sunday" is then about the plan, unless they name the person with the call.
     """
+    if LIKING.search(said):
+        return None
     numbered = [f"{number}. {call.nickname}: {call.status}" for number, call in _count(calls)]
     message = (
         f"<calls>\n{chr(10).join(numbered)}\n</calls>\n"
@@ -58,9 +64,13 @@ async def follow_up(
         f"<new_words>{said}</new_words>"
     )
     filled = await reader.fill_in(_form(len(calls)), _instructions(now), message)
-    what = one_of_kind(What, filled.get("about"), None)
-    if what is None and _asks_to_move(said):
-        what = "move"
+    what = one_of_kind(Asked, filled.get("about"), None)
+    if what == "show" and LAST_TIME.search(said):
+        return None
+    if _asks_to_move(said):
+        what = what or "move"
+    elif what != "cancel" and is_late(said) and (what or split_words(said) & _A_CALL):
+        what = "late"
     name = _name_in(said, people) or text_of(filled.get("name_said"))
     if what is None or (must_name and not name):
         return None
@@ -130,7 +140,9 @@ about: what the new words ask about one of the calls in the list
 "Bua ne jawab diya?"
 - other: everything else. They want a new call, also with the same person again, or to call \
 someone right now. They want to send someone a message, or to be reminded of something. They ask \
-what is in their calendar or if they are free. Or they answer something else you just asked them.
+what is in their calendar or if they are free. They plan something of their own, such as the gym \
+or a doctor. They tell you something about a person, or ask what that person said or when they \
+last talked. Or they answer something else you just asked them.
 call: the number of the call they mean. If they don't say which, it is the one the last messages \
 are about, and that is most often 1. 0 if they name someone who has no call in the list.
 name_said: the name they used in the new words, exactly as they said it. null if they used none, \
@@ -174,7 +186,7 @@ part morning, is_busy_then false
 def _form(calls: int) -> dict[str, Any]:
     text = {"type": ["string", "null"]}
     fields = {
-        "about": {"enum": [*get_args(What), "other"]},
+        "about": {"enum": [*get_args(Asked), "other"]},
         "name_said": text,
         "call": {"enum": list(range(calls + 1))},
         # Before the day, so that it looks for the words first.

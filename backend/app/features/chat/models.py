@@ -18,6 +18,8 @@ from app.features.reminders.store import State as ReminderState
 from app.features.thoughts.models import SeenThought
 
 Author = Literal["me", "agent"]
+# Long enough to catch up, and short enough to say yes to.
+USUAL_MINUTES = 20
 # Why the agent asks who is meant.
 WhyWho = Literal["nobody_named", "not_in_circle", "not_heard", "no_answer", "daily_limit"]
 # The last three are for someone with no people yet, who can't tap a name instead.
@@ -55,6 +57,8 @@ class PlanCard(_Kept):
     # Times to offer. Empty when only a thought is sent.
     options: list[datetime] = []
     way: Way = "meet"
+    # They named the time themselves, in an answer from their page.
+    from_answer: bool = False
 
 
 class NoTimesCard(_Kept):
@@ -70,6 +74,8 @@ class CallCard(_Kept):
     kind: Literal["call"] = "call"
     person_id: UUID
     best_time: datetime | None = None
+    # A second person they asked for in the same message.
+    left_out: str | None = None
 
 
 class MomentCard(_Kept):
@@ -91,6 +97,7 @@ class MoveCard(_Kept):
     options: list[datetime]
     windows: list[Window]
     refused: list[datetime]
+    from_answer: bool = False
 
 
 class CancelCard(_Kept):
@@ -98,6 +105,15 @@ class CancelCard(_Kept):
 
     kind: Literal["cancel"] = "cancel"
     moment_id: UUID
+
+
+class DroppedCard(_Kept):
+    """They deleted an agreed call in Google Calendar. Asks what they would like."""
+
+    kind: Literal["dropped"] = "dropped"
+    moment_id: UUID
+    # Once the call has moved on, there is nothing left to ask.
+    round: int
 
 
 class ThoughtCard(_Kept):
@@ -123,6 +139,8 @@ class ReminderCard(_Kept):
     is_due: bool = False
     # Only when they said no time. "Tomorrow at 6" then still makes sense.
     request: Request | None = None
+    # They asked for it every day or every week.
+    is_only_once: bool = False
 
 
 class RemindersCard(_Kept):
@@ -150,6 +168,7 @@ Card = Annotated[
     | MomentCard
     | MoveCard
     | CancelCard
+    | DroppedCard
     | ThoughtCard
     | HelpCard
     | ReminderCard
@@ -200,6 +219,10 @@ class PlanOut(BaseModel):
     voice_url: str | None
     voice_ms: int | None
     voice_words: str | None
+    from_answer: bool
+    # What they asked for that this plan does not do.
+    left_out: str | None
+    is_only_once: bool
 
 
 class NoTimesOut(BaseModel):
@@ -212,6 +235,7 @@ class CallOut(BaseModel):
     nickname: str
     phone: str | None
     best_time: datetime | None
+    left_out: str | None
 
 
 class MomentOut(BaseModel):
@@ -246,6 +270,7 @@ class MoveOut(BaseModel):
     # The agreed time. None while they are still being asked.
     start: datetime | None
     options: list[datetime]
+    from_answer: bool
 
 
 class CancelOut(BaseModel):
@@ -253,6 +278,13 @@ class CancelOut(BaseModel):
     nickname: str
     has_app: bool
     start: datetime | None
+
+
+class DroppedOut(BaseModel):
+    kind: Literal["dropped"] = "dropped"
+    nickname: str
+    has_app: bool
+    start: datetime
 
 
 class ThoughtCardOut(BaseModel):
@@ -279,6 +311,7 @@ class ReminderLine(BaseModel):
 class ReminderOut(ReminderLine):
     kind: Literal["reminder"] = "reminder"
     is_due: bool
+    is_only_once: bool
 
 
 class RemindersOut(BaseModel):
@@ -294,6 +327,7 @@ CardOut = Annotated[
     | MomentOut
     | MoveOut
     | CancelOut
+    | DroppedOut
     | ThoughtCardOut
     | HelpOut
     | ReminderOut
@@ -315,6 +349,10 @@ class MessageOut(BaseModel):
 
 class PersonIn(BaseModel):
     person_id: UUID
+
+
+class DroppedIn(BaseModel):
+    choice: Literal["move", "cancel", "keep"]
 
 
 class YesIn(BaseModel):

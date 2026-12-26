@@ -3,7 +3,9 @@
 import asyncio
 import hashlib
 import hmac
+import re
 import secrets
+import shutil
 import time
 from pathlib import Path
 from typing import Protocol
@@ -28,10 +30,19 @@ def mime_of(path: str) -> str:
     return MIME[Path(path).suffix]
 
 
+def _check_one_answer(folder: str) -> None:
+    """Only ever the folder of one thought, named by two IDs. Never a whole person, or more."""
+    if not re.fullmatch(r"[0-9a-f-]{36}/[0-9a-f-]{36}", folder):
+        raise ValueError("this is not the folder of one thought")
+
+
 class Files(Protocol):
     async def put(self, path: str, data: bytes) -> None: ...
     async def get(self, path: str) -> bytes: ...
     async def link(self, path: str) -> str: ...
+
+    async def delete_folder(self, folder: str) -> None:
+        """Everything in it, for good. Fine if there is nothing."""
 
 
 class LocalFiles:
@@ -52,6 +63,12 @@ class LocalFiles:
     async def link(self, path: str) -> str:
         until = int(time.time()) + LINK_SECONDS
         return f"/v1/files/{quote(path)}?until={until}&sig={self._sign(path, until)}"
+
+    async def delete_folder(self, folder: str) -> None:
+        _check_one_answer(folder)
+        full = self._full(folder)
+        if await asyncio.to_thread(full.is_dir):
+            await asyncio.to_thread(shutil.rmtree, full)
 
     def open(self, path: str, until: int, sig: str) -> Path | None:
         """The file behind a link, or None if the link is wrong or has expired."""
@@ -111,3 +128,16 @@ class SupabaseFiles:
         )
         response.raise_for_status()
         return self._base + response.json()["signedURL"]
+
+    async def delete_folder(self, folder: str) -> None:
+        _check_one_answer(folder)
+        found = await self._http.post(
+            f"{self._base}/object/list/{self._bucket}", json={"prefix": folder, "limit": 100}
+        )
+        found.raise_for_status()
+        paths = [f"{folder}/{item['name']}" for item in found.json()]
+        if paths:
+            gone = await self._http.request(
+                "DELETE", f"{self._base}/object/{self._bucket}", json={"prefixes": paths}
+            )
+            gone.raise_for_status()

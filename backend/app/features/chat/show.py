@@ -10,6 +10,7 @@ from app.voice.context import VoiceContext
 from app.voice.phone import international
 
 from .models import (
+    USUAL_MINUTES,
     CalendarCard,
     CallCard,
     CallOut,
@@ -19,6 +20,8 @@ from .models import (
     CardOut,
     ChatMessage,
     Choice,
+    DroppedCard,
+    DroppedOut,
     HelpCard,
     HelpOut,
     MessageOut,
@@ -40,7 +43,7 @@ from .models import (
     WhoCard,
     WhoOut,
 )
-from .service import USUAL_MINUTES
+from .service import is_still_agreed
 
 
 async def show(ctx: VoiceContext, message: ChatMessage) -> MessageOut:
@@ -80,19 +83,24 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
                 nickname=person.nickname,
                 phone=international(person.phone) or international(person.whatsapp_phone),
                 best_time=card.best_time,
+                left_out=card.left_out,
             )
         case MomentCard():
             moment = await ctx.moments.get(card.moment_id)
             return moment and await _moment(ctx, me, moment)
         case MoveCard() | CancelCard():
             return await _change(ctx, me, card)
+        case DroppedCard():
+            return await _dropped(ctx, me, card)
         case ThoughtCard():
             return await _thought(ctx, me, card)
         case HelpCard():
             return HelpOut(why=card.why)
         case ReminderCard():
             found = await ctx.reminders.get(me, card.reminder_id)
-            return found and ReminderOut(**_line(found), is_due=card.is_due)
+            return found and ReminderOut(
+                **_line(found), is_due=card.is_due, is_only_once=card.is_only_once
+            )
         case RemindersCard():
             found = await ctx.reminders.open(me)
             return RemindersOut(reminders=[ReminderLine(**_line(r)) for r in found])
@@ -127,6 +135,9 @@ async def _plan(ctx: VoiceContext, me: UUID, card: PlanCard) -> PlanOut | None:
         voice_url=await _link(ctx, note.voice_path) if note else None,
         voice_ms=note.duration_ms if note else None,
         voice_words=note.words if note else None,
+        from_answer=card.from_answer,
+        left_out=request.left_out,
+        is_only_once=request.is_only_once,
     )
 
 
@@ -163,7 +174,7 @@ async def _moment(ctx: VoiceContext, me: UUID, moment: Moment) -> MomentOut | No
         chosen_start=moment.chosen_start,
         join_url=moment.join_url,
         thought=await thoughts.show_receiver(ctx, thought) if thought else None,
-        thought_id=moment.thought_id if is_mine else None,
+        thought_id=thought.id if thought and is_mine else None,
     )
 
 
@@ -173,8 +184,25 @@ async def _change(ctx: VoiceContext, me: UUID, card: MoveCard | CancelCard) -> C
     if not nickname:
         return None
     if isinstance(card, MoveCard):
-        return MoveOut(nickname=nickname, start=card.start, options=card.options)
+        return MoveOut(
+            nickname=nickname,
+            start=card.start,
+            options=card.options,
+            from_answer=card.from_answer,
+        )
     return CancelOut(
+        nickname=nickname, has_app=moment.other_id is not None, start=moment.chosen_start
+    )
+
+
+async def _dropped(ctx: VoiceContext, me: UUID, card: DroppedCard) -> CardOut | None:
+    moment = await ctx.moments.get(card.moment_id)
+    if moment is None:
+        return None
+    if not is_still_agreed(moment, card):
+        return await _moment(ctx, me, moment)
+    nickname = await _nickname(ctx, me, moment.asker_id, moment.person_id)
+    return nickname and DroppedOut(
         nickname=nickname, has_app=moment.other_id is not None, start=moment.chosen_start
     )
 
@@ -192,7 +220,8 @@ async def _thought(ctx: VoiceContext, me: UUID, card: ThoughtCard) -> ThoughtCar
         is_mine=is_mine,
         has_app=person is not None and person.user_id is not None,
         thought=await thoughts.show_receiver(ctx, thought),
-        thought_id=thought.id if is_mine else None,
+        # Also for an answer from someone with no app, as it is theirs to delete.
+        thought_id=thought.id if thought.owner_id == me else None,
     )
 
 

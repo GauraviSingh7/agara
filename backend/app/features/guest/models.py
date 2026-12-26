@@ -18,6 +18,8 @@ class GuestLink:
     revoked_at: datetime | None = None
     # The guest may see the sender's number and call them.
     share_phone: bool = False
+    # Also counts answers that were deleted since.
+    replies_taken: int = 0
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=now)
 

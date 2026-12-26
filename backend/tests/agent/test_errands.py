@@ -75,3 +75,14 @@ def test_an_ai_that_is_down_is_noticed():
 
     with pytest.raises(SpeechError):
         read(Down(), "hello")
+
+
+def test_numbers_in_the_reminder_itself_are_no_hours():
+    errand = {"intent": "remind", "remind_of": "buy 5 to 6 chairs", "day": "sunday"}
+    assert read(TwoForms(errand), "Remind me on Sunday to buy 5 to 6 chairs").when == When("sunday")
+
+
+def test_a_reminder_for_every_week_is_known_to_come_once():
+    errand = {"intent": "remind", "remind_of": "call Dadi", "day": "sunday"}
+    assert read(TwoForms(errand), "Remind me every Sunday to call Dadi").is_only_once
+    assert not read(TwoForms(errand), "Remind me on Sunday to call Dadi").is_only_once

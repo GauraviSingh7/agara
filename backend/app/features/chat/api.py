@@ -9,7 +9,7 @@ from app.features.thoughts.api import read_upload
 from app.voice.context import Context, Owner
 
 from . import service
-from .models import MessageOut, PersonIn, YesIn
+from .models import DroppedIn, MessageOut, PersonIn, YesIn
 from .show import show
 
 router = APIRouter(prefix="/v1/chat/messages", tags=["chat"])
@@ -62,3 +62,11 @@ async def say_yes(
     if thought:
         jobs.add_task(thoughts.write_words, ctx, owner, thought.id)
     return await show(ctx, message)
+
+
+@router.post("/{message_id}/dropped")
+async def settle_dropped(
+    ctx: Context, owner: Owner, message_id: UUID, body: DroppedIn
+) -> MessageOut:
+    """You deleted this call in Google Calendar: cancel it, find another time, or keep it."""
+    return await show(ctx, await service.settle_dropped(ctx, owner, message_id, body.choice))

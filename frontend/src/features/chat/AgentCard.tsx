@@ -4,6 +4,7 @@ import { ThoughtContent } from "../../voice/ThoughtContent";
 import { type ThoughtView, useLiveThought } from "../../voice/thought";
 import { whenOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
+import { DeleteThought } from "../thoughts/DeleteThought";
 import { ShareLink } from "../thoughts/ShareLink";
 import {
   type CallCard,
@@ -14,7 +15,7 @@ import {
   type WhoCard,
 } from "./api";
 import { CalendarView } from "./CalendarView";
-import { CancelView, MoveView } from "./ChangeViews";
+import { CancelView, DroppedView, MoveView } from "./ChangeViews";
 import { MomentView } from "./MomentView";
 import { PlanView } from "./PlanView";
 import { ReminderList, ReminderView } from "./ReminderViews";
@@ -31,7 +32,7 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
   const words = useWords().chat;
   const { run, isBusy, problem } = useAction(onChanged);
   const { card } = message;
-  if (!card) return null;
+  if (!card) return <p className="note">{words.gone}</p>;
 
   function content(shown: NonNullable<Message["card"]>): ReactNode {
     switch (shown.kind) {
@@ -55,8 +56,10 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
         return <MoveView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
       case "cancel":
         return <CancelView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
+      case "dropped":
+        return <DroppedView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
       case "thought":
-        return <ThoughtCardView messageId={message.id} card={shown} />;
+        return <ThoughtCardView messageId={message.id} card={shown} onChanged={onChanged} />;
       case "call":
         return <CallView card={shown} />;
       case "no_times":
@@ -160,29 +163,48 @@ function CallView({ card }: { card: CallCard }) {
       ) : (
         <p className="note">{words.chat.noNumber(card.nickname)}</p>
       )}
+      {card.left_out && <p className="note">{words.chat.leftOut(card.left_out)}</p>}
     </>
   );
 }
 
-function ThoughtCardView({ messageId, card }: { messageId: string; card: ThoughtCard }) {
+interface ThoughtCardViewProps {
+  messageId: string;
+  card: ThoughtCard;
+  onChanged: () => Promise<void>;
+}
+
+function ThoughtCardView({ messageId, card, onChanged }: ThoughtCardViewProps) {
   const words = useWords().chat;
   const load = useCallback(async () => {
     const fresh = await getMessage(messageId);
     return fresh.card?.kind === "thought" ? fresh.card.thought : card.thought;
   }, [messageId, card.thought]);
+  const remove = card.thought_id && (
+    <DeleteThought thoughtId={card.thought_id} onDeleted={() => void onChanged()} />
+  );
   if (!card.is_mine) {
     return (
       <>
         <h2 className="card__title">{words.from(card.nickname)}</h2>
         <Received initial={card.thought} from={card.nickname} load={load} />
+        {remove}
       </>
     );
   }
-  if (card.has_app) return <h2 className="card__title">{words.sent(card.nickname)}</h2>;
+  if (card.has_app) {
+    return (
+      <>
+        <h2 className="card__title">{words.sent(card.nickname)}</h2>
+        {remove}
+      </>
+    );
+  }
   return (
     <>
       <h2 className="card__title">{words.ready(card.nickname)}</h2>
       {card.thought_id && <WhatsAppLink thoughtId={card.thought_id} name={card.nickname} />}
+      {remove}
     </>
   );
 }

@@ -91,6 +91,12 @@ class Calendars(Protocol):
     async def cancel(self, moment: "Moment") -> None:
         """Take a booked moment out of the calendars again. `moment` is as it was when booked."""
 
+    async def dropped(self, moment: "Moment") -> dict[UUID, str]:
+        """Who took a booked moment out of their own calendar themselves, and a mark of when."""
+
+    async def put_back(self, user_id: UUID, moment: "Moment") -> None:
+        """Undo that, for someone who wants to keep it."""
+
     async def events(self, user_id: UUID, span: "Window") -> "list[CalendarEvent] | None":
         """What is in this person's own calendar, and only ever shown to them. None if they have
         not connected one."""
@@ -106,6 +112,12 @@ class NoCalendars:
         return None
 
     async def cancel(self, moment):
+        return None
+
+    async def dropped(self, moment):
+        return {}
+
+    async def put_back(self, user_id, moment):
         return None
 
     async def events(self, user_id, span):

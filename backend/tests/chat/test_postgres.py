@@ -66,11 +66,17 @@ def test_a_moment_round_trips_and_is_settled_once(with_pool):
         [agreed] = [answer for answer in answers if answer]
         for user_id, count in ((OM, 1), (RIYA, 1), (STRANGER, 0)):
             assert len(await store.agreed(user_id)) == count
+        assert [row.id for row in await store.upcoming()] == [asked.id]
         assert (await store.get(asked.id)).chosen_start == agreed.chosen_start
         assert await store.close(asked.id) is None
         assert (await store.set_join_url(asked.id, "https://x")).join_url == "https://x"
 
         await store.add(declined)
+        assert (await store.close(declined.id)).state == "closed"
+        # Only where they said later when they can.
+        assert await store.next_round(declined) is None
+        reopened = await store.next_round(declined, reopens=True)
+        assert (reopened.state, reopened.round) == ("asking", 2)
         assert (await store.close(declined.id)).state == "closed"
         assert await store.agree(declined.id, declined.options[0]) is None
 

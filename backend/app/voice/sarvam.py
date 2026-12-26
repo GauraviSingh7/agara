@@ -178,6 +178,15 @@ class Sarvam:
             "temperature": 0,
             "max_tokens": 1500,
         }
+        try:
+            return await self._filled(payload)
+        except SpeechError as error:
+            if error.reason != "bad_answer":
+                raise
+        # It now and then breaks off halfway through the form, and rarely twice in a row.
+        return await self._filled(payload)
+
+    async def _filled(self, payload: dict[str, Any]) -> dict[str, Any]:
         body = await self._post(
             "understand",
             CHAT_PATH,

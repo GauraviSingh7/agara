@@ -20,6 +20,7 @@ from .wording import share_message
 
 NOT_FOUND = "This link doesn't work. Ask for a new one."
 EXPIRED = "This link has expired. Ask for a new one."
+SAY_YES = "Please say yes first. Until then, nothing is kept."
 
 
 @dataclass(frozen=True)
@@ -36,6 +37,8 @@ class Opened:
 class NewReply:
     kind: Kind
     client_id: UUID
+    # They saw what happens with their answer, and said yes.
+    agrees: bool = False
     words: str | None = None
     file: bytes | None = None
     duration_ms: int | None = None
@@ -152,10 +155,16 @@ async def reply(ctx: VoiceContext, token: str, new: NewReply) -> tuple[Thought, 
     """Keep a guest's answer for the person who sent the thought."""
     if new.kind == "photo":
         raise Refused("Please reply with your voice or a line.")
-    thought = (await find(ctx, token)).thought
+    if not new.agrees:
+        raise Refused(SAY_YES)
+    opened = await find(ctx, token)
+    thought = opened.thought
     earlier = {row.id for row in await ctx.thoughts.list(thought.owner_id, reply_to=thought.id)}
     is_resend = thoughts.id_for(thought.id, new.client_id) in earlier
-    if len(earlier) >= ctx.settings.guest_replies_per_link and not is_resend:
+    most = ctx.settings.guest_replies_per_link
+    if not is_resend and (
+        len(earlier) >= most or not await ctx.guest_links.take_reply(opened.link.id, most)
+    ):
         raise TooMany("That's all the replies this link can hold. Ask for a new one.")
     return await thoughts.create(
         ctx,
@@ -169,8 +178,21 @@ async def reply(ctx: VoiceContext, token: str, new: NewReply) -> tuple[Thought, 
             duration_ms=new.duration_ms,
             from_side="them",
             reply_to=thought.id,
+            agreed_at=now(),
         ),
     )
+
+
+async def delete_replies(ctx: VoiceContext, token: str) -> None:
+    """Everything that was answered through this letter, for good.
+
+    Also once the link has expired or was cancelled. Taking your own words back has no end date.
+    """
+    link = await ctx.guest_links.find(hash_token(token))
+    if link is None:
+        raise NotFound(NOT_FOUND)
+    for reply in await ctx.thoughts.list(link.owner_id, reply_to=link.thought_id):
+        await thoughts.delete(ctx, reply)
 
 
 def hash_token(token: str) -> str:

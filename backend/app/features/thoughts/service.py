@@ -2,10 +2,11 @@
 
 import logging
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid5
 
+from app.voice.budget import spending_for
 from app.voice.context import VoiceContext
 from app.voice.errors import NotFound, Refused
 from app.voice.files import mime_of
@@ -31,6 +32,7 @@ class NewThought:
     duration_ms: int | None = None
     from_side: Side = "me"
     reply_to: UUID | None = None
+    agreed_at: datetime | None = None
 
 
 async def create(ctx: VoiceContext, owner_id: UUID, new: NewThought) -> tuple[Thought, bool]:
@@ -52,10 +54,36 @@ async def create(ctx: VoiceContext, owner_id: UUID, new: NewThought) -> tuple[Th
         reply_to=new.reply_to,
         listener_language=normalise(listener.language) or "en-IN",
         sent_at=now() if new.from_side == "them" else None,
-        **await _keep_content(ctx, f"{owner_id}/{thought_id}", new),
+        agreed_at=new.agreed_at,
+        **await _keep_content(ctx, folder_of(owner_id, thought_id), new),
     )
     is_new = await ctx.thoughts.add(thought)
     return thought, is_new
+
+
+def folder_of(owner_id: UUID, thought_id: UUID) -> str:
+    """Where all its files are: the voice or photo, and each version that was read aloud."""
+    return f"{owner_id}/{thought_id}"
+
+
+async def delete(ctx: VoiceContext, thought: Thought) -> None:
+    """For good: the recording, the words, and the replies to it.
+
+    Files first. If that fails the thought is still there, and can be deleted again.
+    """
+    for reply in await ctx.thoughts.list(thought.owner_id, reply_to=thought.id):
+        await ctx.files.delete_folder(folder_of(reply.owner_id, reply.id))
+    await ctx.files.delete_folder(folder_of(thought.owner_id, thought.id))
+    await ctx.thoughts.delete(thought.owner_id, thought.id)
+
+
+async def delete_own(ctx: VoiceContext, owner_id: UUID, thought_id: UUID) -> None:
+    thought = await get(ctx, owner_id, thought_id)
+    moment = await ctx.moments.for_thought(thought.id)
+    if moment and moment.is_ahead and moment.other_id is None:
+        # Someone with no app finds their time and its Join button only on this letter's page.
+        raise Refused("Cancel the call first. Their page with the time would close as well.")
+    await delete(ctx, thought)
 
 
 def id_for(sender_id: UUID, client_id: UUID) -> UUID:
@@ -118,6 +146,11 @@ async def get(ctx: VoiceContext, owner_id: UUID, thought_id: UUID) -> Thought:
 
 async def write_words(ctx: VoiceContext, owner_id: UUID, thought_id: UUID) -> None:
     """The background job: find the words and carry them across. Never raises."""
+    with spending_for(owner_id):
+        await _write_words(ctx, owner_id, thought_id)
+
+
+async def _write_words(ctx: VoiceContext, owner_id: UUID, thought_id: UUID) -> None:
     thought = await ctx.thoughts.get(owner_id, thought_id)
     if thought is None or thought.words_state != "pending":
         return
@@ -126,7 +159,7 @@ async def write_words(ctx: VoiceContext, owner_id: UUID, thought_id: UUID) -> No
         audio = changes.pop("read_aloud", None)
         if audio:
             # Named by revision, so an old player never gets new words with an old voice.
-            path = f"{owner_id}/{thought_id}/aloud-{thought.revision}.mp3"
+            path = f"{folder_of(owner_id, thought_id)}/aloud-{thought.revision}.mp3"
             await ctx.files.put(path, audio)
             changes["read_aloud_path"] = path
         await ctx.thoughts.update(owner_id, thought_id, changes, thought.revision)
@@ -155,8 +188,12 @@ async def write_words(ctx: VoiceContext, owner_id: UUID, thought_id: UUID) -> No
         log.error("words job failed: %s", type(error).__name__)
         await ctx.thoughts.update(owner_id, thought_id, {"words_state": "failed"}, thought.revision)
 
+    done = await ctx.thoughts.get(owner_id, thought_id)
+    if done is None:
+        # Deleted while we worked on it, so what we just made has to go too.
+        await ctx.files.delete_folder(folder_of(owner_id, thought_id))
+        return
     if thought.from_side == "them":
-        done = await ctx.thoughts.get(owner_id, thought_id)
         for hook in ctx.on_reply:
             try:
                 await hook(done)
