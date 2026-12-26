@@ -67,7 +67,9 @@ def propose_reminder(
     return CreateReminderResponse(action_id=action_id, confirm_text=confirm_text)
 
 
-def fire_due_reminders(owner_id: UUID, free_slots: list[FreeSlot], now: datetime) -> list[UUID]:
+async def fire_due_reminders(
+    owner_id: UUID, free_slots: list[FreeSlot], now: datetime
+) -> list[UUID]:
     """Scheduler calls this each tick. Returns the ids of nudges created."""
     nudge_ids: list[UUID] = []
     for r in list(queries.pending_for_owner(owner_id)):
@@ -82,7 +84,7 @@ def fire_due_reminders(owner_id: UUID, free_slots: list[FreeSlot], now: datetime
             person = PersonRhythm(
                 person_id=r.person_id, name=r.person_name, rhythm=Rhythm.weekly
             )
-            nudge = nudges.create_nudge(
+            nudge = await nudges.create_nudge(
                 owner_id, person,
                 reason=f"you asked to be reminded to call {r.person_name}",
                 now=now,

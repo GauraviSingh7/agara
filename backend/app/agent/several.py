@@ -93,8 +93,6 @@ async def for_each(
                 "when": _when(part, request),
                 "left_out": None,
                 "minutes": request.minutes or whole.minutes,
-                "is_only_once": whole.is_only_once,
-                "repeats": whole.repeats,
             }
         )
         for (person, part), request in zip(parts, heard, strict=True)

@@ -1,5 +1,7 @@
+import asyncio
 import io
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -19,6 +21,7 @@ from app.features.guest.queries import MemoryGuestLinks
 from app.features.memories.store import MemoriesInMemory
 from app.features.moments.allowed import MemoryAllowed
 from app.features.moments.queries import MemoryMoments
+from app.features.nudges.queries import MemoryNudges, use_store
 from app.features.reminders.store import MemoryReminders
 from app.features.thoughts.queries import MemoryThoughts
 from app.voice.context import Person, Profile, VoiceContext
@@ -35,6 +38,10 @@ os.environ["APP_ENV"] = "development"
 for name in ("SUPABASE_URL", "DATABASE_URL", "SARVAM_API_KEY", "CALENDAR_PROVIDER"):
     os.environ.pop(name, None)
 
+if sys.platform == "win32":
+    # psycopg's async mode can't use Windows' default ProactorEventLoop.
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
 OM = UUID(int=1)
 RIYA = UUID(int=2)
 DADI = Person(UUID(int=11), "Dadi", "hi-IN", "Female")
@@ -48,6 +55,12 @@ TZ = ZoneInfo("Asia/Kolkata")
 
 
 # -- Gauravi's fixtures ------------------------------------------------------
+@pytest.fixture(autouse=True)
+def _fresh_nudge_store():
+    """The app keeps nudges in one store; each test starts with an empty one."""
+    use_store(MemoryNudges())
+
+
 @pytest.fixture
 def tz() -> ZoneInfo:
     return TZ

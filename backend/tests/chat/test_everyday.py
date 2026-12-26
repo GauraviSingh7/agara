@@ -296,3 +296,20 @@ def test_the_call_they_ask_for_is_there_already(om, agreed, plan):  # noqa: F811
     assert (again["kind"], again["moment_id"]) == ("moment", agreed["moment_id"])
     another = plan(om, f"I want another call with Riya on {day}", day=day)["card"]
     assert another["kind"] == "plan"
+
+
+def test_only_the_one_they_ask_for_every_week_is_every_week(om, say, reader):
+    parts = ["Talk to Dadi tomorrow", "Riya every Sunday at 6 pm"]
+
+    async def fill_in(form, instructions, said):
+        if "person_1_part" in form["properties"]:
+            roles = {f"person_{n}_role": "asked" for n in (1, 2)}
+            return roles | {f"person_{n}_part": part for n, part in enumerate(parts, start=1)}
+        name, day = ("Dadi", "tomorrow") if "Dadi" in said else ("Riya", "sunday")
+        return {"intent": "find_moment", "name_said": name, "person": name, "day": day}
+
+    reader.fill_in = fill_in
+    answers = say(om, " and ".join(parts)).json()[1:]
+    dadi, riya = (answer["card"] for answer in answers)
+    assert (dadi["nickname"], dadi["repeats"], dadi["is_only_once"]) == ("Dadi", None, False)
+    assert (riya["nickname"], riya["repeats"], riya["is_only_once"]) == ("Riya", "weekly", False)

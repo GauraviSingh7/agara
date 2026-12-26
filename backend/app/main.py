@@ -6,6 +6,8 @@ uv run uvicorn app.main:app --reload
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, nullcontext, suppress
+from ipaddress import ip_address
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException
 from psycopg.conninfo import conninfo_to_dict
@@ -24,7 +26,9 @@ from app.features.auth.queries import MemoryAccounts, PostgresAccounts
 from app.features.auth.service import AccountDirectory, NoPeople
 from app.features.calls.api import router as calls_router
 from app.features.chat.demo import add_demo_chat
+from app.features.home.api import router as home_router
 from app.features.nudges.api import router as nudges_router
+from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 
 # Importing it also registers its executor with actions.
 from app.features.reminders import service as _reminders  # noqa: F401
@@ -47,6 +51,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
             "Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY for login."
             " Or set APP_ENV=development and leave SUPABASE_URL empty, to use made-up people."
         )
+    _check_address(settings)
     url = voice.database_url.get_secret_value() if voice.database_url else None
     pool = make_pool(url) if url else None
     accounts = (
@@ -54,6 +59,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         if pool
         else MemoryAccounts()
     )
+    use_store(PostgresNudges(pool) if pool else MemoryNudges())
     circle = DemoDirectory(voice.demo_phone) if settings.has_demo_login else NoPeople()
 
     context = build_context(voice, AccountDirectory(accounts, circle), pool)
@@ -68,6 +74,11 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if url and _is_proactor(asyncio.get_running_loop()):
+            # uvicorn picks it on Windows, and psycopg's async mode can't use it.
+            raise RuntimeError(
+                "On Windows, start with: uvicorn app.main:app --loop asyncio:SelectorEventLoop"
+            )
         if url and not is_up_to_date(url):
             raise RuntimeError("The database is behind. Run: uv run python -m app.db.migrate")
         async with pool or nullcontext():
@@ -75,12 +86,10 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
                 await add_demo_users(pool)
             if settings.has_demo_login and voice.demo_data:
                 await add_demo_chat(context, DEMO_USER, DEMO_RIYA)
-            # TODO(akshat): nudge every signed-up user once accounts can be listed.
-            nudged = [DEMO_USER, DEMO_RIYA] if settings.has_demo_login else []
             tasks = [
                 asyncio.create_task(keep_reminding(context)),
-                asyncio.create_task(keep_nudging(context, accounts, settings, nudged)),
-                asyncio.create_task(keep_reminding_before_calls(context, nudged)),
+                asyncio.create_task(keep_nudging(context, accounts, settings)),
+                asyncio.create_task(keep_reminding_before_calls(context, accounts.everyone)),
                 asyncio.create_task(keep_asking_about_deleted_calls(context)),
                 asyncio.create_task(keep_asking_every_week(context)),
             ]
@@ -93,13 +102,18 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
                     with suppress(asyncio.CancelledError):
                         await task
 
-    app = FastAPI(title="Agara", lifespan=lifespan)
+    # The list of addresses is for us, and not for whoever finds the public one.
+    shown = (
+        {} if voice.is_development else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    )
+    app = FastAPI(title="Agara", lifespan=lifespan, **shown)
     app.state.settings = settings
     app.state.accounts = accounts
     app.state.google = google
     install_error_handlers(app)
     install_voice(app, context, ready_user)
     app.include_router(account_router)
+    app.include_router(home_router)
     app.include_router(calendar_router)
     app.include_router(actions_router)
     app.include_router(nudges_router)
@@ -120,6 +134,34 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         # Every other address opens the web app, which has its own pages.
         app.frontend("/", directory=built, fallback="index.html")
     return app
+
+
+def _check_address(settings: Settings) -> None:
+    """Stops two mistakes that nobody would notice until it is too late."""
+    url = urlsplit(settings.public_url)
+    if settings.has_demo_login and not _is_at_home(url.hostname or ""):
+        raise RuntimeError(
+            "This is the demo login, and PUBLIC_URL is a public address. Anyone could open the app"
+            " as somebody else. Set APP_ENV=production and the SUPABASE settings."
+        )
+    if settings.app_env != "development" and url.scheme != "https":
+        raise RuntimeError(
+            "Set PUBLIC_URL to the https address of the app. Links to WhatsApp are made with it,"
+            " and phones only allow the microphone on https."
+        )
+
+
+def _is_at_home(host: str) -> bool:
+    """This computer, or one on the same Wi-Fi, to try it on a phone."""
+    try:
+        return ip_address(host).is_private
+    except ValueError:
+        return host == "localhost" or host.endswith((".localhost", ".local"))
+
+
+def _is_proactor(loop: asyncio.AbstractEventLoop) -> bool:
+    proactor = getattr(asyncio, "ProactorEventLoop", None)  # only on Windows
+    return proactor is not None and isinstance(loop, proactor)
 
 
 def _is_on_this_computer(url: str) -> bool:

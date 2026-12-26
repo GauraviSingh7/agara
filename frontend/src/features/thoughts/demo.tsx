@@ -3,6 +3,7 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { request } from "../../voice/http";
 import type { Person } from "./api";
+import "../../styles/index.css";
 import { RecordScreen } from "./RecordScreen";
 
 function Demo() {

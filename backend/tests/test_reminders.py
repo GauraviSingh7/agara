@@ -10,7 +10,6 @@ from app.core.auth import DEMO_USER_ID
 from app.features.actions import queries as actions_queries
 from app.features.actions import service as actions_service
 from app.features.actions.models import ActionState
-from app.features.nudges import queries as nudge_queries
 from app.features.reminders import queries, service
 from app.main import app
 
@@ -25,11 +24,9 @@ def _slot(h1, h2):
 @pytest.fixture(autouse=True)
 def _clean():
     queries.clear()
-    nudge_queries.clear()
     actions_queries.clear()
     yield
     queries.clear()
-    nudge_queries.clear()
     actions_queries.clear()
 
 
@@ -61,7 +58,7 @@ def test_confirming_action_persists_the_reminder():
     assert reminders[0].person_name == "Dadi"
 
 
-def test_fire_in_next_free_slot_creates_nudge():
+async def test_fire_in_next_free_slot_creates_nudge():
     now = datetime(2026, 12, 25, 10, 0, tzinfo=TZ)
     actions_service.propose_action(DEMO_USER_ID, service.TOOL, {
         "person_id": str(uuid4()), "person_name": "Dadi",
@@ -70,13 +67,14 @@ def test_fire_in_next_free_slot_creates_nudge():
     aid = next(iter(actions_queries.all_for_owner(DEMO_USER_ID))).id
     actions_service.confirm_action(DEMO_USER_ID, aid)
 
-    fired = service.fire_due_reminders(DEMO_USER_ID, [_slot(9, 13)], now)
+    fired = await service.fire_due_reminders(DEMO_USER_ID, [_slot(9, 13)], now)
     assert len(fired) == 1
-    fired2 = service.fire_due_reminders(DEMO_USER_ID, [_slot(9, 13)], now + timedelta(minutes=15))
+    later = now + timedelta(minutes=15)
+    fired2 = await service.fire_due_reminders(DEMO_USER_ID, [_slot(9, 13)], later)
     assert fired2 == []
 
 
-def test_at_time_fires_when_time_has_passed():
+async def test_at_time_fires_when_time_has_passed():
     now = datetime(2026, 12, 25, 10, 0, tzinfo=TZ)
     actions_service.propose_action(DEMO_USER_ID, service.TOOL, {
         "person_id": str(uuid4()), "person_name": "Dadi",
@@ -85,5 +83,5 @@ def test_at_time_fires_when_time_has_passed():
     aid = next(iter(actions_queries.all_for_owner(DEMO_USER_ID))).id
     actions_service.confirm_action(DEMO_USER_ID, aid)
 
-    fired = service.fire_due_reminders(DEMO_USER_ID, [_slot(9, 13)], now)
+    fired = await service.fire_due_reminders(DEMO_USER_ID, [_slot(9, 13)], now)
     assert len(fired) == 1

@@ -43,6 +43,8 @@ docker compose up -d --wait db                               # from the repo's t
 cd backend && uv run python -m app.db.migrate                # again whenever a migration is added
 ```
 
+On Windows, start the server with `--loop asyncio:SelectorEventLoop`: psycopg's async mode can't use the event loop uvicorn picks there. `app.main` stops with that hint if it's missing; the tests pick the right loop themselves.
+
 `docker compose down` stops it and keeps the data. Adding `-v` deletes the data. Voice files stay in `backend/.local/files`.
 
 `DEMO_DATA=true` starts the app with a chat that is under way between Om, Riya and Dadi. It is free, and added once a day. Only `app.voice.dev`, the voice half on its own, still makes paid calls with it.

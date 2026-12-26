@@ -1,3 +1,4 @@
+import "./voice.css";
 import type { ReactNode } from "react";
 import { useWords } from "./words";
 

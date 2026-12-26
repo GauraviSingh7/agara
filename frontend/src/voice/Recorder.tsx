@@ -1,3 +1,4 @@
+import "./voice.css";
 import { useEffect, useMemo, useState } from "react";
 import { formatSeconds, Player } from "./Player";
 import { MAX_SECONDS, type Recording, useRecorder } from "./useRecorder";
