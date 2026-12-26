@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import "./auth.css";
 import { HttpError } from "../../voice/http";
 import { CalendarSection } from "../calendar/CalendarSection";
@@ -66,7 +67,13 @@ export function SetupScreen({ me, onSave, onSignOut }: Props) {
   return (
     <main className="setup">
       <header className="setup__aside haze haze--day">
-        <span className="wordmark">agara</span>
+        {isFirstTime ? (
+          <span className="wordmark">agara</span>
+        ) : (
+          <Link to="/" className="wordmark" aria-label={words.back}>
+            agara
+          </Link>
+        )}
         <div className="stack settle">
           <h1 className="title">{title}</h1>
           {isFirstTime && <p className="lede">{words.setUpBody}</p>}
@@ -207,7 +214,11 @@ export function SetupScreen({ me, onSave, onSignOut }: Props) {
           </button>
         </div>
       </form>
-      {!isFirstTime && <CalendarSection />}
+      {!isFirstTime && (
+        <div className="setup__form">
+          <CalendarSection />
+        </div>
+      )}
     </main>
   );
 }

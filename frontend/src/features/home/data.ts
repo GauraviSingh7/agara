@@ -13,14 +13,17 @@ export interface UpcomingCall {
   person: string;
   start: string;
   minutes: number;
-  where: string;
+  way: "meet" | "phone";
+  /** On the phone, the one who asked is the one who rings. */
+  isMine: boolean;
   joinUrl: string | null;
 }
 
 export interface Reminder {
   id: string;
   title: string;
-  when: string;
+  /** ISO time, or null for one that waits on the list. */
+  at: string | null;
 }
 
 export interface Suggestion {
@@ -65,81 +68,43 @@ export interface Home {
   memories: MemoryFile[];
 }
 
-interface PersonRow {
-  id: string;
-  nickname: string;
+interface HomeRow {
+  people: { id: string; nickname: string; next_call: string | null }[];
+  next_call: {
+    nickname: string;
+    start: string;
+    minutes: number;
+    way: "meet" | "phone";
+    is_mine: boolean;
+    join_url: string | null;
+  } | null;
+  reminders: { id: string; what: string; at: string | null }[];
 }
 
 /**
- * Only the people come from the server today. Reminders, notes, suggestions, recommendations and
- * memories have no endpoints yet, so they are placeholders here. When an endpoint arrives, it
- * replaces one field of this object and nothing in the screen changes.
+ * Suggestions, notes, recommendations and memories have no data behind them yet. They stay empty,
+ * and the screen leaves them out, so nobody ever reads something made up about their own family.
+ * When one arrives, it replaces one field here and nothing in the screen changes.
  */
-export async function loadHome(now: Date): Promise<Home> {
-  const placeholder = placeholderHome(now);
-  const rows = await request<PersonRow[]>("/v1/people").catch(() => null);
-  if (!rows || rows.length === 0) return placeholder;
+export async function loadHome(): Promise<Home> {
+  const { people, next_call, reminders } = await request<HomeRow>("/v1/home");
   return {
-    ...placeholder,
-    friends: rows.map((row) => ({
-      id: row.id,
-      name: row.nickname,
-      nextCall: placeholder.call?.person === row.nickname ? placeholder.call.start : null,
-    })),
+    friends: people.map((row) => ({ id: row.id, name: row.nickname, nextCall: row.next_call })),
+    call: next_call && {
+      person: next_call.nickname,
+      start: next_call.start,
+      minutes: next_call.minutes,
+      way: next_call.way,
+      isMine: next_call.is_mine,
+      joinUrl: next_call.join_url,
+    },
+    reminders: reminders.map((row) => ({ id: row.id, title: row.what, at: row.at })),
+    suggestions: [],
+    notes: [],
+    recommendations: [],
+    memories: [],
   };
 }
 
-const at = (now: Date, days: number, hour: number): string => {
-  const date = new Date(now);
-  date.setDate(date.getDate() + days);
-  date.setHours(hour, 0, 0, 0);
-  return date.toISOString();
-};
-
-export function placeholderHome(now: Date): Home {
-  const call: UpcomingCall = {
-    person: "Riya",
-    start: at(now, 1, 19),
-    minutes: 20,
-    where: "Google Meet",
-    joinUrl: null,
-  };
-  return {
-    friends: ["Kabir", "Meera", "Dadi", "Riya", "Nana", "Ajji"].map((name) => ({
-      id: name.toLowerCase(),
-      name,
-      nextCall: name === call.person ? call.start : null,
-    })),
-    call,
-    reminders: [
-      { id: "r1", title: "Wish Meera a happy birthday", when: "Tomorrow" },
-      { id: "r2", title: "Tell Riya about the new job", when: "On your call on Sunday" },
-      { id: "r3", title: "Send Nana the wedding photos", when: "Monday" },
-    ],
-    suggestions: [{ id: "s1", title: "Ask Ajji for the pickle recipe", hint: "Next time you talk" }],
-    notes: [
-      { id: "n1", title: "Dadi likes calls after 5:00 pm", about: "About Dadi" },
-      { id: "n2", title: "Kabir is learning the tabla", about: "About Kabir" },
-    ],
-    recommendations: [
-      { id: "c1", kind: "film", title: "Pather Panchali", byline: "Satyajit Ray", year: 1955, from: "Nana", line: "Nana says to watch it together", tone: "ink" },
-      { id: "c2", kind: "book", title: "The Guide", byline: "R. K. Narayan", year: 1958, from: "Dadi", line: "Dadi read it as a girl", tone: "rust" },
-      { id: "c3", kind: "film", title: "The Lunchbox", byline: "Ritesh Batra", year: 2013, from: "Meera", line: "Meera cried at the ending", tone: "blue" },
-      { id: "c4", kind: "film", title: "3 Idiots", byline: "Rajkumar Hirani", year: 2009, from: "Kabir", line: "Kabir wants a rewatch with you", tone: "red" },
-      { id: "c5", kind: "book", title: "The Panchatantra", byline: "Vishnu Sharma", year: 1900, from: "Ajji", line: "Ajji told these at bedtime", tone: "rust" },
-      { id: "c6", kind: "book", title: "The God of Small Things", byline: "Arundhati Roy", year: 1997, from: "Riya", line: "Riya is halfway through it", tone: "ink" },
-      { id: "c7", kind: "film", title: "Taare Zameen Par", byline: "Aamir Khan", year: 2007, from: "Meera", line: "Meera thinks of you when it plays", tone: "blue" },
-      { id: "c8", kind: "book", title: "Wings of Fire", byline: "A. P. J. Abdul Kalam", year: 1999, from: "Nana", line: "Nana gave you his copy", tone: "red" },
-    ],
-    memories: [
-      { id: "m1", label: "Dadi", text: "She said the monsoon makes her miss the old house in Pune, and that she wants to hear about your new job before anyone else." },
-      { id: "m2", label: "Kabir", text: "Kabir played his first full taal at the school function and would not stop smiling about it. Ask him to play it for you." },
-      { id: "m3", label: "Meera", text: "Meera's birthday is tomorrow. Last year she liked the voice note more than the gift." },
-      { id: "m4", label: "Nana", text: "Nana wants to watch Pather Panchali with you, and he remembers the exact cinema where he first saw it." },
-      { id: "m5", label: "Ajji", text: "Ajji will give you the pickle recipe if you call before the mangoes are gone. She measures in handfuls." },
-      { id: "m6", label: "Riya", text: "Riya starts her new job on Monday. She is nervous, and would like to hear that it will be fine." },
-      { id: "m7", label: "Ritu", text: "Ritu moved to Pune in March. She does not like calling, but she answers voice notes within the hour." },
-      { id: "m8", label: "Anand", text: "Anand reads before he sleeps, so mornings are better. He is on the third book of the series you lent him." },
-    ],
-  };
-}
+export const finishReminder = (id: string) =>
+  request<void>(`/v1/reminders/${id}/done`, { method: "POST" });

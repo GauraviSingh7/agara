@@ -32,13 +32,19 @@ export function UpNext({ call }: { call: UpcomingCall | null }) {
         <p className="up-next__what">
           {words.home.callWith(call.person, clockOf(call.start, words.locale))}
         </p>
-        <p className="note">{words.home.minutesOn(call.minutes, call.where)}</p>
+        <p className="note">{words.home.minutesOn(call.minutes, call.way)}</p>
         {call.joinUrl ? (
           <a className="button button--main" href={call.joinUrl} target="_blank" rel="noreferrer">
             {words.times.join}
           </a>
         ) : (
-          <p className="note">{words.home.linkComing(call.person)}</p>
+          <p className="note">
+            {call.way === "meet"
+              ? words.home.noLink
+              : call.isMine
+                ? words.chat.callThen(call.person)
+                : words.chat.waitForCall(call.person)}
+          </p>
         )}
       </div>
     </section>

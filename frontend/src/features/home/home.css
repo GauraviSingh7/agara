@@ -160,6 +160,14 @@
   }
 }
 
+.home__problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
 /* ---------- Desk: what is coming up, what to remember, and your agent ---------- */
 
 .desk {
@@ -180,6 +188,8 @@
 @media (min-width: 1000px) {
   .desk {
     grid-template-columns: minmax(230px, 280px) minmax(270px, 340px) minmax(0, 1fr);
+    /* Or a long chat makes the row taller than the desk, and never scrolls. */
+    grid-template-rows: minmax(0, 1fr);
     height: 760px;
   }
 
@@ -191,6 +201,7 @@
 
   .desk__chat {
     height: auto;
+    min-height: 0;
   }
 }
 

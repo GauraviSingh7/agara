@@ -118,12 +118,21 @@ export const en = {
     reminderBlank: "Remind me to ",
     upNext: "Up next",
     callWith: (name: string, time: string) => `Call with ${name} at ${time}`,
-    minutesOn: (minutes: number, where: string) => `${minutes} minutes on ${where}`,
-    linkComing: (name: string) => `The link arrives when ${name} has agreed.`,
+    minutesOn: (minutes: number, way: "meet" | "phone") =>
+      `${minutes} minutes ${way === "meet" ? "on Google Meet" : "on the phone"}`,
+    noLink: "There is no Meet link yet. You can add one in the chat.",
+    failed: "We can't load your people and reminders right now.",
+    tryAgain: "Try again",
+    nobodyYet: "You haven't added anyone yet. Your agent can still set reminders and check your calendar.",
+    noTime: "No time set",
     nothingNext: "No call is planned. Ask your agent to find a time.",
     reminders: "Reminders",
     remindersWaiting: (count: number) =>
-      count === 1 ? "1 reminder is waiting." : `${count} reminders are waiting.`,
+      count === 0
+        ? "Nothing to remember right now."
+        : count === 1
+          ? "1 reminder is waiting."
+          : `${count} reminders are waiting.`,
     suggests: (agent: string) => `${agent} suggests`,
     accept: "Add this",
     dismiss: "Not now",

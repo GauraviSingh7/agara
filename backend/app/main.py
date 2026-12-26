@@ -24,6 +24,7 @@ from app.features.auth.queries import MemoryAccounts, PostgresAccounts
 from app.features.auth.service import AccountDirectory, NoPeople
 from app.features.calls.api import router as calls_router
 from app.features.chat.demo import add_demo_chat
+from app.features.home.api import router as home_router
 from app.features.nudges.api import router as nudges_router
 from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 
@@ -100,6 +101,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
     install_error_handlers(app)
     install_voice(app, context, ready_user)
     app.include_router(account_router)
+    app.include_router(home_router)
     app.include_router(calendar_router)
     app.include_router(actions_router)
     app.include_router(nudges_router)

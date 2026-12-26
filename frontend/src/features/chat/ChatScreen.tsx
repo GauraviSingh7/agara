@@ -18,10 +18,12 @@ interface ChatScreenProps {
   title?: string;
   corner?: ReactNode;
   draft?: Draft;
+  /** Something in the chat is new or changed, such as a call that is agreed. */
+  onNews?: () => void;
 }
 
 /** The chat with your agent. It fills the space it is given, and keeps the message box in reach. */
-export function ChatScreen({ title, corner, draft }: ChatScreenProps) {
+export function ChatScreen({ title, corner, draft, onNews }: ChatScreenProps) {
   const allWords = useWords();
   const words = allWords.chat;
   const chat = useChat();
@@ -31,8 +33,14 @@ export function ChatScreen({ title, corner, draft }: ChatScreenProps) {
   const count = chat.messages?.length;
 
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: "end" });
+    // Only the list moves. The home screen around it stays where it is.
+    const list = end.current?.parentElement;
+    if (list) list.scrollTop = list.scrollHeight;
   }, [count, chat.sending]);
+
+  useEffect(() => {
+    if (chat.messages) onNews?.();
+  }, [chat.messages, onNews]);
 
   useEffect(() => {
     if (!draft) return;
