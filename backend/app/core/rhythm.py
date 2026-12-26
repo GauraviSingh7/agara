@@ -6,13 +6,13 @@ is due when enough time has elapsed since last_talked. The picker in the
 scheduler picks ONE due person per tick.
 """
 from datetime import datetime, timedelta
-from enum import Enum
+from enum import StrEnum
 from uuid import UUID
 
 from pydantic import BaseModel
 
 
-class Rhythm(str, Enum):
+class Rhythm(StrEnum):
     daily = "daily"
     weekly = "weekly"
     fortnightly = "fortnightly"

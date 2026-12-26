@@ -4,7 +4,7 @@ Real HTTP calls to Google are not exercised here.
 """
 from urllib.parse import parse_qs, urlparse
 
-from app.calendar.google_oauth import SCOPES, build_authorize_url, _email_from_id_token
+from app.calendar.google_oauth import SCOPES, _email_from_id_token, build_authorize_url
 
 
 def test_build_authorize_url_includes_required_params():
@@ -29,7 +29,8 @@ def test_build_authorize_url_includes_required_params():
 
 def test_email_from_id_token_reads_payload():
     # Minimal unsigned JWT: header.payload.signature (base64url, no padding).
-    import base64, json
+    import base64
+    import json
 
     def b64(obj: dict) -> str:
         return base64.urlsafe_b64encode(json.dumps(obj).encode()).rstrip(b"=").decode()

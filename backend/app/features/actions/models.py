@@ -1,12 +1,12 @@
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field
 
 
-class ActionState(str, Enum):
+class ActionState(StrEnum):
     proposed = "proposed"
     confirmed = "confirmed"
     expired = "expired"

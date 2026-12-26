@@ -33,7 +33,7 @@ It runs on a computer with two demo accounts. It has not been tried on a real ph
 | Reminders: ask your agent in the chat, and it reminds you there, once or every day, week, month or year. Birthdays too | Works. No phone notifications yet |
 | A call every week, such as "Dadi every Sunday at 6". The other person says yes each time | Works |
 | Google Calendar: ask what you have planned, only offer times you are free, and make Meet links | Works between two real accounts. An agreed call goes into both calendars |
-| Who to call next | In progress |
+| Who to call next: one suggestion a day in the chat, in your free time and outside your quiet hours, and "Did you two talk?" after a call | Works between the demo accounts. Picks from your whole circle until people have their own rhythm |
 | Google login, and setting up your own agent: its name, your language and quiet hours | Works |
 | Home screen: your people, your next call and your reminders around the chat | Works. Books, films and memories have a design, and stay hidden until there is something to show |
 | A public address | Ready to deploy, see [docs/deploy.md](docs/deploy.md). Not deployed yet |

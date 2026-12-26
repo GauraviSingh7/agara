@@ -1,4 +1,4 @@
-from datetime import datetime, time
+from datetime import datetime
 
 from app.calendar.slots import FreeBusy, FreeSlot
 

@@ -7,8 +7,9 @@ Writes happen only after confirm — SRS §4, step 5/6.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import Any, Callable
+from typing import Any
 from uuid import UUID
 
 from app.core.errors import NotAllowed, ToolRejected
