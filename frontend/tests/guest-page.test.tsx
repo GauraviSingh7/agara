@@ -45,7 +45,7 @@ test("the real voice comes first, then the words in her language", async () => {
   expect(buttons[1]).toContain("पढ़कर सुनाइए");
   expect(screen.getByText("मैं घर पहुँच गया").lang).toBe("hi-IN");
   expect(screen.getByText("यह कंप्यूटर की आवाज़ है, Om की नहीं।")).toBeTruthy();
-  expect(document.documentElement.lang).toBe("hi-IN");
+  await waitFor(() => expect(document.documentElement.lang).toBe("hi-IN"));
 });
 
 test("she can call Om in one tap, only when Om shared a number", async () => {
