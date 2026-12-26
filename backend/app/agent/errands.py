@@ -6,14 +6,16 @@ worse at the requests to talk. Both forms are filled in at the same time, so nob
 
 import asyncio
 import json
+from dataclasses import replace
 from datetime import datetime
 from typing import Any, get_args
 from uuid import UUID
 
 from app.voice.context import Person
 
-from .plain_words import is_again_and_again, without_words
-from .times import Day, Part
+from .plain_words import hour_said, is_again_and_again, without_words
+from .repeats import first_day_of, repeats_said, without_when
+from .times import Day, Part, When
 from .understand import (
     Reader,
     Request,
@@ -69,11 +71,23 @@ async def _errand(
         return request
     # Anything the AI made up is dropped, and their whole sentence is kept instead.
     what = what or said
+    asked = without_words(said, what)
+    if not request.when.names_hours and (at := hour_said(asked, request.when.part)):
+        request = request.model_copy(update={"when": replace(request.when, at=at)})
+    repeats = repeats_said(said)
+    if first := first_day_of(said, repeats, now.date()):
+        on = replace(request.when, day="any", on=first)
+        request = request.model_copy(update={"when": on})
+    what = without_when(what) if request.when != When() or repeats else what
+    if repeats and request.when == When():
+        # "Every day" is a time of its own.
+        request = request.model_copy(update={"when": When(part="morning")})
     minutes = filled.get("in_minutes")
     return request.model_copy(
         update={
             "remind_of": what[:LONGEST_REMINDER].strip(),
-            "is_only_once": is_again_and_again(said),
+            "is_only_once": is_again_and_again(said) and repeats is None,
+            "repeats": repeats,
             "in_minutes": minutes
             if type(minutes) is int and 1 <= minutes <= MAX_MINUTES_AHEAD
             else None,
@@ -83,12 +97,24 @@ async def _errand(
     )
 
 
+async def time_in(reader: Reader, said: str, now: datetime) -> tuple[When, int | None]:
+    """The time alone, for a reminder that is already there: a day or an hour, or minutes from
+    now."""
+    filled = await reader.fill_in(_form(), _instructions(now), said)
+    when, minutes = when_of(filled, said, now.date()), filled.get("in_minutes")
+    if not (when.at or when.after or when.before):
+        when = replace(when, at=hour_said(said, when.part))
+    is_sensible = type(minutes) is int and 1 <= minutes <= MAX_MINUTES_AHEAD
+    return when, minutes if is_sensible else None
+
+
 def as_errand(request: Request) -> dict[str, Any]:
     """The fields only this form has, for `check_phrases`."""
     return {
         "remind_of": request.remind_of,
         "in_minutes": request.in_minutes,
         "is_only_once": request.is_only_once,
+        "repeats": request.repeats,
     }
 
 

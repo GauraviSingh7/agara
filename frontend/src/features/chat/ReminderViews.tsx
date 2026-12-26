@@ -1,8 +1,8 @@
 import { request } from "../../voice/http";
-import { whenOf } from "../../voice/when";
-import { useWords } from "../../voice/words";
+import { clockOf, dateOf, weekdayOf, whenOf } from "../../voice/when";
+import { useWords, type Words } from "../../voice/words";
 import type { Run } from "./AgentCard";
-import type { ReminderCard, ReminderLine } from "./api";
+import type { ReminderCard, ReminderLine, Repeats } from "./api";
 
 const finish = (id: string) => request<void>(`/v1/reminders/${id}/done`, { method: "POST" });
 const remove = (id: string) => request<void>(`/v1/reminders/${id}`, { method: "DELETE" });
@@ -10,6 +10,22 @@ const remove = (id: string) => request<void>(`/v1/reminders/${id}`, { method: "D
 interface Doing {
   isBusy: boolean;
   run: Run;
+}
+
+/** "Every Sunday at 9:00 am". */
+export function repeatsOf(at: string, repeats: Repeats, words: Words): string {
+  const { locale, chat } = words;
+  const clock = clockOf(at, locale);
+  switch (repeats) {
+    case "weekly":
+      return chat.repeats.weekly(weekdayOf(at, locale), clock);
+    case "monthly":
+      return chat.repeats.monthly(new Date(at).getDate(), clock);
+    case "yearly":
+      return chat.repeats.yearly(dateOf(at, locale));
+    default:
+      return chat.repeats[repeats](clock);
+  }
 }
 
 /** One reminder: just kept, or due now. */
@@ -32,6 +48,9 @@ export function ReminderView({ card, isBusy, run }: Doing & { card: ReminderCard
       {!isOver && !card.is_due && (
         <p className="note">{card.at ? whenOf(card.at, words.locale) : chat.reminderNoTime}</p>
       )}
+      {!isOver && card.at && card.repeats && (
+        <p className="note">{repeatsOf(card.at, card.repeats, words)}</p>
+      )}
       {!isOver && !card.is_due && card.is_only_once && (
         <p className="note">{chat.reminderOnlyOnce}</p>
       )}
@@ -42,7 +61,17 @@ export function ReminderView({ card, isBusy, run }: Doing & { card: ReminderCard
           disabled={isBusy}
           onClick={() => run(() => (card.is_due ? finish : remove)(card.reminder_id))}
         >
-          {card.is_due ? chat.markDone : chat.removeReminder}
+          {card.is_due ? chat.markDone : card.repeats ? chat.stopReminder : chat.removeReminder}
+        </button>
+      )}
+      {!isOver && card.is_due && card.repeats && (
+        <button
+          type="button"
+          className="button button--plain"
+          disabled={isBusy}
+          onClick={() => run(() => remove(card.reminder_id))}
+        >
+          {chat.stopReminder}
         </button>
       )}
     </>
@@ -62,6 +91,9 @@ export function ReminderList({ list, isBusy, run }: Doing & { list: ReminderLine
             <span>
               {one.what}
               {one.at && <span className="note lines__when">{whenOf(one.at, words.locale)}</span>}
+              {one.at && one.repeats && (
+                <span className="note lines__when">{repeatsOf(one.at, one.repeats, words)}</span>
+              )}
             </span>
             <button
               type="button"

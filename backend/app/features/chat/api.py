@@ -25,13 +25,14 @@ async def say(
     duration_ms: Annotated[int | None, Form()] = None,
     file: UploadFile | None = None,
 ) -> list[MessageOut]:
-    """Say something to your agent, typed or as a voice note. Returns it, then the answer."""
+    """Say something to your agent, typed or as a voice note. Returns it, then what the
+    agent answers."""
     voice = await read_upload(file, "voice")
     new = service.NewMessage(client_id, words, voice, duration_ms)
-    mine, answer, thought = await service.say(ctx, owner, new)
+    mine, answers, thought = await service.say(ctx, owner, new)
     if thought:
         jobs.add_task(thoughts.write_words, ctx, owner, thought.id)
-    return [await show(ctx, message) for message in (mine, answer)]
+    return [await show(ctx, message) for message in (mine, *answers)]
 
 
 @router.get("")
@@ -65,10 +66,8 @@ async def say_yes(
 
 
 @router.post("/{message_id}/talked")
-async def answer_talked(
-    ctx: Context, owner: Owner, message_id: UUID, body: TalkedIn
-) -> MessageOut:
-    """"Did you two talk?" Yes, or no answer."""
+async def answer_talked(ctx: Context, owner: Owner, message_id: UUID, body: TalkedIn) -> MessageOut:
+    """ "Did you two talk?" Yes, or no answer."""
     return await show(ctx, await service.answer_talked(ctx, owner, message_id, body.talked))
 
 

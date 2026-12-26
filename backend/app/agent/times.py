@@ -70,6 +70,10 @@ class When:
     # Days they ruled out, as in "any day but Monday".
     not_days: tuple[Day, ...] = ()
 
+    @property
+    def names_hours(self) -> bool:
+        return self.part != "any" or any((self.at, self.after, self.before))
+
 
 def windows_for(when: When, minutes: int, now: datetime) -> list[Window]:
     """The real stretches of time meant by `when`, from `now` on, in the asker's time zone."""
@@ -117,10 +121,9 @@ def time_to_remind(when: When, now: datetime) -> datetime | None:
 
 def span_of(when: When, now: datetime) -> Window:
     """The stretch of a calendar they ask about, from now on. A week, if they said no day."""
-    says_hours = when.part != "any" or when.at or when.after or when.before
     if when.on:
         days = _days_of(when, now.date())
-    elif when.day == "any" and says_hours:
+    elif when.day == "any" and when.names_hours:
         days = [now.date()]
     elif when.day in WEEKDAYS:
         days = _days(when.day, now.date())[:1]
@@ -214,6 +217,31 @@ def times_to_offer(
             if fits and len(chosen) < limit:
                 chosen.append(fits[0])
     return sorted(chosen)
+
+
+def usual_windows(when: When, windows: list[Window], zone: tzinfo) -> list[Window]:
+    """The hours that a habit such as "evenings" or "after 8 on Sundays" covers, on every day these
+    windows touch. `zone` is where the person with the habit lives."""
+    if not windows:
+        return []
+    first, last = PARTS[when.part] if when.part != "any" else (DAY_STARTS, DAY_ENDS)
+    if when.at:
+        first, last = when.at, (datetime.combine(date.min, when.at) + timedelta(hours=1)).time()
+    elif when.after or when.before:
+        first = when.after or first
+        last = when.before or DAY_ENDS
+    day = min(window.start for window in windows).astimezone(zone).date()
+    end = max(window.end for window in windows).astimezone(zone).date()
+    found = []
+    while day <= end:
+        name = WEEKDAYS[day.weekday()]
+        kinds = {name, "weekend"} if day.weekday() >= 5 else {name}
+        if first < last and when.day in {"any", *kinds} and not kinds & set(when.not_days):
+            found.append(
+                Window(datetime.combine(day, first, zone), datetime.combine(day, last, zone))
+            )
+        day += timedelta(days=1)
+    return found
 
 
 def quiet_windows(windows: list[Window], quiet: tuple[time, time], zone: tzinfo) -> list[Window]:

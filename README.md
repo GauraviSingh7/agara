@@ -29,7 +29,9 @@ It runs on a computer with two demo accounts. It has not been tried on a real ph
 | Web page for someone with no app: listen, answer, pick a time, call back. It asks before recording, and they can delete their answer | Works, in English and Hindi |
 | Data kept in Postgres | Works locally, not tried on Supabase |
 | Moving or cancelling a call by saying so, such as "I'm busy then" | Works |
-| Reminders: ask your agent in the chat, and it reminds you there | Works. No phone notifications yet |
+| Remembering what you say about people, such as "Riya prefers evenings", and picking times that fit it. Private to you, and one tap forgets it | Works, in English and Hindi |
+| Reminders: ask your agent in the chat, and it reminds you there, once or every day, week, month or year. Birthdays too | Works. No phone notifications yet |
+| A call every week, such as "Dadi every Sunday at 6". The other person says yes each time | Works |
 | Google Calendar: ask what you have planned, only offer times you are free, and make Meet links | Works between two real accounts. An agreed call goes into both calendars |
 | Who to call next | In progress |
 | Google login, and setting up your own agent: its name, your language and quiet hours | Works |

@@ -20,6 +20,8 @@ from app.features.calls import queries as calls
 from app.features.calls import talks
 from app.features.calls.models import CallLog
 from app.features.chat.models import ChatMessage, HelpCard
+from app.features.memories.models import Fact
+from app.features.moments import weekly
 from app.features.moments.models import Moment, Window, expiry_of, now
 from app.features.nudges.models import Nudge
 from app.features.nudges.queries import store as nudges
@@ -50,6 +52,8 @@ WITH_AN_ID = {
     "POST /v1/moments/{moment_id}/later": None,
     "PUT /v1/moments/{moment_id}/allow": None,
     "DELETE /v1/moments/{moment_id}/allow": None,
+    "DELETE /v1/moments/{moment_id}/weekly": None,
+    "DELETE /v1/memories/{fact_id}": None,
     "PUT /v1/moments/{moment_id}/meet-link": {"url": "https://meet.google.com/abc-defg-hij"},
     "POST /v1/reminders/{reminder_id}/done": None,
     "DELETE /v1/reminders/{reminder_id}": None,
@@ -66,6 +70,8 @@ WITH_AN_ID = {
     "POST /v1/actions/{action_id}/reject": None,
     "GET /v1/nudges/{nudge_id}": None,
 }
+# Deleting what isn't there is fine, so this says yes to anyone, and changes nothing.
+SAYS_NOTHING = ["DELETE /v1/memories/{fact_id}"]
 # These only ever show the one who asks what is theirs.
 THEIR_OWN = [
     "GET /v1/chat/messages",
@@ -143,6 +149,7 @@ def ids(client) -> dict[str, UUID]:
         options=[start],
         expires_at=expiry_of([start]),
     )
+    fact = Fact(owner_id=OM, person_id=DADI, kind="note", words=SECRET)
     nudge = Nudge(owner_id=OM, person_id=DADI, person_name=SECRET, reason=SECRET, created_at=now())
 
     async def add():
@@ -151,6 +158,8 @@ def ids(client) -> dict[str, UUID]:
         await ctx.reminders.save(reminder)
         await ctx.moments.add(moment)
         await nudges().add(nudge)
+        await ctx.memories.save(fact, [])
+        await weekly.start(ctx, moment)
 
     client.portal.call(add)
     call = calls.put(
@@ -162,6 +171,7 @@ def ids(client) -> dict[str, UUID]:
         "reminder_id": reminder.id,
         "moment_id": moment.id,
         "nudge_id": nudge.id,
+        "fact_id": fact.id,
         "call_id": call.id,
         "action_id": propose_action(OM, "send_thought", {"words": SECRET}, SECRET),
     }
@@ -183,6 +193,8 @@ def everything_of_oms(client, ids) -> list:
             await ctx.reminders.get(OM, ids["reminder_id"]),
             await ctx.moments.get(ids["moment_id"]),
             await nudges().get(ids["nudge_id"]),
+            await ctx.memories.get(OM, ids["fact_id"]),
+            await ctx.weekly.get(OM, DADI),
             await talks.store().last_talked(OM, DADI),
         ]
 
@@ -193,7 +205,8 @@ def test_nothing_of_anothers_can_be_read_or_changed(client, ids):
     before = everything_of_oms(client, ids)
     for address, body in WITH_AN_ID.items():
         answer = ask(client, address, ids, STRANGER, body)
-        assert answer.status_code in (403, 404), f"{address} answered {answer.status_code}"
+        refused = (204,) if address in SAYS_NOTHING else (403, 404)
+        assert answer.status_code in refused, f"{address} answered {answer.status_code}"
         assert SECRET not in answer.text, address
     assert everything_of_oms(client, ids) == before
 
@@ -246,6 +259,7 @@ def test_nothing_opens_without_signing_in(tmp_path, monkeypatch):
             "moment_id",
             "nudge_id",
             "call_id",
+            "fact_id",
             "action_id",
         ),
         uuid4(),

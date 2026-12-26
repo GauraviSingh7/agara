@@ -5,7 +5,7 @@ export const CHAT_PATH = "/v1/chat/messages";
 
 export interface WhoCard {
   kind: "who";
-  why: "nobody_named" | "not_in_circle" | "not_heard" | "no_answer" | "daily_limit";
+  why: "nobody_named" | "none_planned" | "not_in_circle" | "not_heard" | "no_answer" | "daily_limit";
   name_said: string | null;
   people: { person_id: string; nickname: string }[];
 }
@@ -27,8 +27,16 @@ export interface PlanCard {
   from_answer: boolean;
   /** A second person they asked for in the same message, who is not part of this plan. */
   left_out: string | null;
+  /** They asked for one call with several people, and get one with each. */
+  is_apart: boolean;
   /** They asked for it every week, and this is only the next call. */
   is_only_once: boolean;
+  /** Asked for again each week, after a yes. */
+  repeats: Repeats | null;
+  /** The agent brought this up by itself, for a call that is every week. */
+  is_again_this_week: boolean;
+  /** What they once said about this person that these times fit. */
+  because: string[];
 }
 
 export interface CallCard {
@@ -68,6 +76,8 @@ export interface MomentCard {
   round: number;
   /** Other times were turned down before these. */
   is_again: boolean;
+  /** The asker's agent asks again each week. */
+  is_weekly: boolean;
   /** Your agent may agree with this person by itself. Never true for the asker. */
   agent_may_agree: boolean;
   options: string[];
@@ -86,6 +96,8 @@ export interface MoveCard {
   /** Empty when nothing else suits both. */
   options: string[];
   from_answer: boolean;
+  /** How long it would be then, if that is what changes. */
+  minutes: number | null;
 }
 
 export interface CancelCard {
@@ -113,12 +125,16 @@ export interface ThoughtCard {
   thought_id: string | null;
 }
 
+export type Repeats = "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
+
 export interface ReminderLine {
   reminder_id: string;
   what: string;
   /** Null when they said no time. */
   at: string | null;
   state: "pending" | "fired" | "done" | "cancelled";
+  /** How often it comes back. Null for once. */
+  repeats: Repeats | null;
 }
 
 export interface ReminderCard extends ReminderLine {
@@ -127,6 +143,32 @@ export interface ReminderCard extends ReminderLine {
   is_due: boolean;
   /** They asked for it again and again. */
   is_only_once: boolean;
+}
+
+/** Something they told their agent about a person. Only they ever see it. */
+export interface MemoryLine {
+  memory_id: string;
+  nickname: string;
+  words: string;
+}
+
+export interface MemoryCard {
+  kind: "memory";
+  /** Null once it is forgotten. */
+  memory: MemoryLine | null;
+  is_used_for_times: boolean;
+  /** A birthday they are reminded of. */
+  reminds_at: string | null;
+  /** It took the place of something they said before. */
+  is_changed: boolean;
+}
+
+export interface MemoriesCard {
+  kind: "memories";
+  /** Null when it is about everyone. */
+  nickname: string | null;
+  to_forget: boolean;
+  memories: MemoryLine[];
 }
 
 export interface CalendarCard {
@@ -145,7 +187,16 @@ export type HelpWhy =
   | "no_answer"
   | "daily_limit"
   | "no_call"
-  | "left_alone";
+  | "left_alone"
+  | "about_whom"
+  | "hello"
+  | "thanks"
+  | "bye"
+  | "no_message"
+  | "no_calls"
+  | "nothing_open"
+  | "weekly_stopped"
+  | "tap_each";
 
 export type Card =
   | WhoCard
@@ -160,6 +211,8 @@ export type Card =
   | ThoughtCard
   | ReminderCard
   | { kind: "reminders"; reminders: ReminderLine[] }
+  | MemoryCard
+  | MemoriesCard
   | CalendarCard
   | { kind: "help"; why: HelpWhy };
 
@@ -218,3 +271,7 @@ export const letAgentAgree = (momentId: string, isAllowed: boolean) =>
 
 export const addMeetLink = (momentId: string, url: string) =>
   send<void>(`/v1/moments/${momentId}/meet-link`, "PUT", { url });
+
+/** Don't ask again next week. This week's call stays. */
+export const stopWeekly = (momentId: string) =>
+  request<void>(`/v1/moments/${momentId}/weekly`, { method: "DELETE" });
