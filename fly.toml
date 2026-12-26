@@ -1,0 +1,34 @@
+# One copy of the app that never sleeps, in Mumbai next to the database. See docs/deploy.md.
+app = "agara"
+primary_region = "bom"
+
+[env]
+  APP_ENV = "production"
+  # Change this to your own address.
+  PUBLIC_URL = "https://agara.fly.dev"
+  SARVAM_DAILY_RUPEES = "50"
+  SARVAM_DAILY_RUPEES_EACH = "15"
+
+[deploy]
+  # Runs before anything is replaced. If it fails, the old version stays up.
+  release_command = "python -m app.db.migrate"
+  # Never two copies at once, as each would send its own reminders.
+  strategy = "rolling"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  # Reminders run inside the app, so it must stay awake with nobody looking.
+  auto_stop_machines = "off"
+  auto_start_machines = false
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

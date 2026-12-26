@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -32,8 +33,13 @@ async def remind_before_calls(ctx: VoiceContext, user_ids: list[UUID], now: date
             log.error("reminding before a call failed: %s", type(error).__name__)
 
 
-async def keep_reminding_before_calls(ctx: VoiceContext, user_ids: list[UUID]) -> None:
+async def keep_reminding_before_calls(
+    ctx: VoiceContext, everyone: Callable[[], Awaitable[list[UUID]]]
+) -> None:
     """Runs for as long as the app does. Every minute, so the reminder is never late."""
     while True:
-        await remind_before_calls(ctx, user_ids, datetime.now(UTC))
+        try:
+            await remind_before_calls(ctx, await everyone(), datetime.now(UTC))
+        except Exception as error:  # noqa: BLE001
+            log.error("could not list accounts: %s", type(error).__name__)
         await asyncio.sleep(CHECK_SECONDS)
