@@ -1,10 +1,21 @@
+import { useState } from "react";
 import { useWords } from "../../voice/words";
 import { clockOf } from "../../voice/when";
+import { stopWeekly } from "../chat/api";
 import type { UpcomingCall } from "./data";
 
 /** The next call, set like a page torn from a calendar. */
-export function UpNext({ call }: { call: UpcomingCall | null }) {
+export function UpNext({
+  call,
+  onChanged,
+}: {
+  call: UpcomingCall | null;
+  /** Something changed on the server, so what is shown should be asked for again. */
+  onChanged: () => Promise<void>;
+}) {
   const words = useWords();
+  const [isStopping, setIsStopping] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
   if (!call) {
     return (
       <section className="up-next" aria-labelledby="up-next-title">
@@ -45,6 +56,37 @@ export function UpNext({ call }: { call: UpcomingCall | null }) {
                 ? words.chat.callThen(call.person)
                 : words.chat.waitForCall(call.person)}
           </p>
+        )}
+        {call.isWeekly && (
+          <div className="stack">
+            <p className="note">
+              {call.isMine ? words.chat.weekly.mine(call.person) : words.chat.weekly.theirs(call.person)}
+            </p>
+            {hasFailed && (
+              <p className="note note--problem" role="alert">
+                {words.chat.failed}
+              </p>
+            )}
+            <button
+              type="button"
+              className="button button--plain button--inline"
+              disabled={isStopping}
+              onClick={async () => {
+                setIsStopping(true);
+                setHasFailed(false);
+                try {
+                  await stopWeekly(call.momentId);
+                  await onChanged();
+                } catch {
+                  setHasFailed(true);
+                } finally {
+                  setIsStopping(false);
+                }
+              }}
+            >
+              {words.chat.weekly.stop}
+            </button>
+          </div>
         )}
       </div>
     </section>

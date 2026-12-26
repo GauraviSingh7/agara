@@ -1,15 +1,27 @@
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAccount, type SignedIn } from "./features/auth/useAccount";
 import { SetupScreen } from "./features/auth/SetupScreen";
 import { SignInScreen } from "./features/auth/SignInScreen";
 import { useAuthWords } from "./features/auth/words";
 import { LeaveNote } from "./features/calls/LeaveNote";
+import { ExplorePage } from "./features/home/ExplorePage";
 import { Home } from "./features/home/Home";
+import { MemoriesPage } from "./features/home/MemoriesPage";
 import { useWords, WordsProvider, wordsFor } from "./voice/words";
 
 /** Sign in, then set up your agent, then talk to it. */
 export function App() {
   const account = useAccount();
+  const { pathname } = useLocation();
+
+  // A new screen or page starts at its top. Otherwise the landing's scroll carries over, and signing
+  // in from the bottom of it opens the setup halfway down. It jumps rather than glides, because the
+  // page it leaves is already gone.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname, account.step]);
+
   const words = wordsFor(
     account.step === "signedIn" && account.me.account
       ? account.me.account.language
@@ -43,6 +55,8 @@ function Inside({ account }: { account: SignedIn }) {
         path="/"
         element={<Home name={me.account.name} agentName={me.account.agent_name} />}
       />
+      <Route path="/explore" element={<ExplorePage />} />
+      <Route path="/memories" element={<MemoriesPage />} />
       <Route
         path="/settings"
         element={

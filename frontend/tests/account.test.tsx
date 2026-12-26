@@ -79,6 +79,19 @@ test("sign in, set up the agent, and land in its chat", async () => {
   });
 });
 
+test("signing in starts the next screen at its top, not where the landing was scrolled to", async () => {
+  stubBackend();
+  const scrolled = vi.spyOn(window, "scrollTo");
+  render(
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>,
+  );
+  await userEvent.click(await screen.findByRole("button", { name: "Try it as Om" }));
+  await screen.findByRole("heading", { name: "Set up your agent" });
+  expect(scrolled).toHaveBeenLastCalledWith({ top: 0, behavior: "instant" });
+});
+
 test("nothing is saved without agreeing to Sarvam", async () => {
   sessionStorage.setItem("agara-demo-user", OM);
   open();

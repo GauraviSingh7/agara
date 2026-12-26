@@ -275,3 +275,7 @@ export const addMeetLink = (momentId: string, url: string) =>
 /** Don't ask again next week. This week's call stays. */
 export const stopWeekly = (momentId: string) =>
   request<void>(`/v1/moments/${momentId}/weekly`, { method: "DELETE" });
+
+/** They asked the agent to forget something it keeps about a person. */
+export const forgetMemory = (memoryId: string) =>
+  request<void>(`/v1/memories/${memoryId}`, { method: "DELETE" });

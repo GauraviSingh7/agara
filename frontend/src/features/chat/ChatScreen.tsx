@@ -28,13 +28,14 @@ export function ChatScreen({ title, corner, draft, onNews }: ChatScreenProps) {
   const words = allWords.chat;
   const chat = useChat();
   const [line, setLine] = useState("");
-  const end = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const count = chat.messages?.length;
 
+  // Keep the newest message in view by moving the chat's own scroller. scrollIntoView would also move
+  // the page, which is not wanted when the chat sits among other things.
   useEffect(() => {
-    // Only the list moves. The home screen around it stays where it is.
-    const list = end.current?.parentElement;
+    const list = scroller.current;
     if (list) list.scrollTop = list.scrollHeight;
   }, [count, chat.sending]);
 
@@ -57,7 +58,7 @@ export function ChatScreen({ title, corner, draft, onNews }: ChatScreenProps) {
         </div>
         {corner}
       </header>
-      <div className="chat__scroll">
+      <div ref={scroller} className="chat__scroll">
         {chat.hasFailed && (
           <div className="stack" role="alert">
             <p className="note note--problem">{words.offline}</p>
@@ -98,7 +99,6 @@ export function ChatScreen({ title, corner, draft, onNews }: ChatScreenProps) {
             {words.kept}
           </p>
         )}
-        <div ref={end} className="chat__end" />
       </div>
       <Composer
         line={line}

@@ -1,10 +1,7 @@
-import { request } from "../../voice/http";
 import { dateOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
 import type { Run } from "./AgentCard";
-import type { MemoriesCard, MemoryCard } from "./api";
-
-const forget = (id: string) => request<void>(`/v1/memories/${id}`, { method: "DELETE" });
+import { forgetMemory as forget, type MemoriesCard, type MemoryCard } from "./api";
 
 interface Doing {
   isBusy: boolean;

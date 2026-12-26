@@ -65,3 +65,16 @@ Two accounts can't ask each other for a time yet: adding people and linking acco
 - **Spending** stops at `SARVAM_DAILY_RUPEES`, set in `fly.toml`.
 
 `./scripts/check-image.sh agara` tries the first two on a built image, and so does every pull request.
+
+## Sample content
+
+On a computer the web pages show a few invented things, so the screens can be seen before the real data
+exists: sample updates, other people's free times, notes, books, films and memories. The Docker image
+turns them off (`VITE_SHOW_SAMPLES=false` in the `Dockerfile`), so a public address never shows anyone
+something made up about their own family. To see the same on your own computer, build with it:
+
+```bash
+cd frontend && VITE_SHOW_SAMPLES=false npm run build
+```
+
+Real things (your people, calls, reminders, nudges, the memories your agent keeps) are always shown.
