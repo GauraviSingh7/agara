@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid5
 
+from app.voice.budget import spending_for
 from app.voice.context import VoiceContext
 from app.voice.errors import NotFound, Refused
 from app.voice.files import mime_of
@@ -145,6 +146,11 @@ async def get(ctx: VoiceContext, owner_id: UUID, thought_id: UUID) -> Thought:
 
 async def write_words(ctx: VoiceContext, owner_id: UUID, thought_id: UUID) -> None:
     """The background job: find the words and carry them across. Never raises."""
+    with spending_for(owner_id):
+        await _write_words(ctx, owner_id, thought_id)
+
+
+async def _write_words(ctx: VoiceContext, owner_id: UUID, thought_id: UUID) -> None:
     thought = await ctx.thoughts.get(owner_id, thought_id)
     if thought is None or thought.words_state != "pending":
         return

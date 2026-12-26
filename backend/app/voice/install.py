@@ -82,7 +82,11 @@ def _sarvam(settings: VoiceSettings, pool: AsyncConnectionPool | None) -> Sarvam
         settings.sarvam_api_key.get_secret_value(),
         settings.sarvam_base_url,
         settings.sarvam_voice,
-        DailyLimit(PostgresSpend(pool) if pool else MemorySpend(), settings.sarvam_daily_rupees),
+        DailyLimit(
+            PostgresSpend(pool) if pool else MemorySpend(),
+            settings.sarvam_daily_rupees,
+            settings.sarvam_daily_rupees_each,
+        ),
     )
 
 

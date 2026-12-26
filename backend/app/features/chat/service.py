@@ -18,6 +18,7 @@ from app.features.moments.models import Moment, expiry_of, now
 from app.features.reminders.store import Reminder
 from app.features.thoughts import service as thoughts
 from app.features.thoughts.models import Thought
+from app.voice.budget import spending_for
 from app.voice.context import Person, VoiceContext
 from app.voice.errors import NotFound, Refused
 from app.voice.files import mime_of
@@ -85,7 +86,8 @@ async def say(
         if card_and_thought := await _reply(ctx, mine, before.proposed):
             card, thought = card_and_thought
         else:
-            mine, card = await _answer(ctx, mine, earlier, before)
+            with spending_for(owner_id):
+                mine, card = await _answer(ctx, mine, earlier, before)
         answer = ChatMessage(id=_answer_id(mine), owner_id=owner_id, author="agent", card=card)
         if not await ctx.chat.add(answer):
             answer = await get(ctx, owner_id, answer.id)
