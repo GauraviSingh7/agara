@@ -114,6 +114,8 @@ async def nudge_into_chat(ctx: VoiceContext, account: Account, now: datetime) ->
         quiet=(account.quiet_from, account.quiet_until),
     )
     if result["nudge_id"]:
-        card = CallCard(person_id=UUID(result["picked_person_id"]))
+        card = CallCard(
+            person_id=UUID(result["picked_person_id"]), nudge_id=UUID(result["nudge_id"])
+        )
         await tell(ctx, user_id, card, UUID(result["nudge_id"]), "nudged")
     return result

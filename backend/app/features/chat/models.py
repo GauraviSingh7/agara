@@ -76,6 +76,8 @@ class CallCard(_Kept):
     best_time: datetime | None = None
     # A second person they asked for in the same message.
     left_out: str | None = None
+    # Set when the agent suggested this call, so tapping Call marks the suggestion acted on.
+    nudge_id: UUID | None = None
 
 
 class MomentCard(_Kept):
@@ -242,6 +244,9 @@ class NoTimesOut(BaseModel):
 class CallOut(BaseModel):
     kind: Literal["call"] = "call"
     nickname: str
+    # Sent back when Call is tapped, so the server can ask "Did you two talk?" afterwards.
+    person_id: UUID
+    nudge_id: UUID | None
     phone: str | None
     best_time: datetime | None
     left_out: str | None
@@ -294,6 +299,7 @@ class TalkedOut(BaseModel):
     nickname: str
     # To open the recording screen for them after "No answer".
     person_id: UUID
+    language: str
     answer: Literal["yes", "no"] | None
 
 

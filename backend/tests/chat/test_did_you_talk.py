@@ -24,7 +24,8 @@ async def test_the_question_names_who_it_is_about(context, om):
 
     [card] = talked_cards(om)
     assert card == {
-        "kind": "talked", "nickname": "Dadi", "person_id": str(DADI.id), "answer": None,
+        "kind": "talked", "nickname": "Dadi", "person_id": str(DADI.id), "language": "hi-IN",
+        "answer": None,
     }
 
 

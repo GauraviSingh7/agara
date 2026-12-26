@@ -83,6 +83,8 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
             person = await ctx.directory.person(me, card.person_id)
             return person and CallOut(
                 nickname=person.nickname,
+                person_id=person.id,
+                nudge_id=card.nudge_id,
                 phone=international(person.phone) or international(person.whatsapp_phone),
                 best_time=card.best_time,
                 left_out=card.left_out,
@@ -97,7 +99,10 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
         case TalkedCard():
             person = await ctx.directory.person(me, card.person_id)
             return person and TalkedOut(
-                nickname=person.nickname, person_id=person.id, answer=card.answer
+                nickname=person.nickname,
+                person_id=person.id,
+                language=person.language,
+                answer=card.answer,
             )
         case ThoughtCard():
             return await _thought(ctx, me, card)
