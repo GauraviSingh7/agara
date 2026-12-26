@@ -19,6 +19,8 @@ from .models import (
     CardOut,
     ChatMessage,
     Choice,
+    DroppedCard,
+    DroppedOut,
     HelpCard,
     HelpOut,
     MessageOut,
@@ -40,7 +42,7 @@ from .models import (
     WhoCard,
     WhoOut,
 )
-from .service import USUAL_MINUTES
+from .service import USUAL_MINUTES, is_still_agreed
 
 
 async def show(ctx: VoiceContext, message: ChatMessage) -> MessageOut:
@@ -86,6 +88,8 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
             return moment and await _moment(ctx, me, moment)
         case MoveCard() | CancelCard():
             return await _change(ctx, me, card)
+        case DroppedCard():
+            return await _dropped(ctx, me, card)
         case ThoughtCard():
             return await _thought(ctx, me, card)
         case HelpCard():
@@ -175,6 +179,18 @@ async def _change(ctx: VoiceContext, me: UUID, card: MoveCard | CancelCard) -> C
     if isinstance(card, MoveCard):
         return MoveOut(nickname=nickname, start=card.start, options=card.options)
     return CancelOut(
+        nickname=nickname, has_app=moment.other_id is not None, start=moment.chosen_start
+    )
+
+
+async def _dropped(ctx: VoiceContext, me: UUID, card: DroppedCard) -> CardOut | None:
+    moment = await ctx.moments.get(card.moment_id)
+    if moment is None:
+        return None
+    if not is_still_agreed(moment, card):
+        return await _moment(ctx, me, moment)
+    nickname = await _nickname(ctx, me, moment.asker_id, moment.person_id)
+    return nickname and DroppedOut(
         nickname=nickname, has_app=moment.other_id is not None, start=moment.chosen_start
     )
 

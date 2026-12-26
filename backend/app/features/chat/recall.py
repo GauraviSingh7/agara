@@ -14,6 +14,7 @@ from .models import (
     CancelCard,
     Card,
     ChatMessage,
+    DroppedCard,
     MomentCard,
     MoveCard,
     NoTimesCard,
@@ -91,7 +92,7 @@ def _waits(card: Card | None) -> bool:
 
 
 async def _moment_of(ctx: VoiceContext, me: UUID, card: Card | None) -> Moment | None:
-    if not isinstance(card, MomentCard | MoveCard | CancelCard):
+    if not isinstance(card, MomentCard | MoveCard | CancelCard | DroppedCard):
         return None
     moment = await ctx.moments.get(card.moment_id)
     return moment if moment and me in (moment.asker_id, moment.other_id) else None
@@ -101,7 +102,7 @@ async def _person_of(
     ctx: VoiceContext, me: UUID, card: Card | None, moment: Moment | None
 ) -> Person | None:
     match card:
-        case MomentCard() | MoveCard() | CancelCard():
+        case MomentCard() | MoveCard() | CancelCard() | DroppedCard():
             return moment and await person_in(ctx, me, moment)
         case PlanCard() | NoTimesCard() | WhoCard():
             person_id = card.request.person_id
@@ -132,6 +133,11 @@ async def _told(ctx: VoiceContext, me: UUID, card: Card | None, zone) -> str:
             return f"Shall I move the call with {name} to one of {_times(card.options, zone)}?"
         case CancelCard():
             return f"Shall I cancel the call with {name}?"
+        case DroppedCard():
+            return (
+                f"You deleted the call with {name} from your calendar. Shall I cancel it, find"
+                " another time, or keep it?"
+            )
         case MomentCard():
             return f"{name}: {_status(moment, me, zone)}" if moment else "That call is gone."
         case NoTimesCard():

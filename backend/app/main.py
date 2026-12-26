@@ -1,6 +1,6 @@
 """The whole app: login, the chat and voice notes, nudges, and the built web pages.
 
-    uv run uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload
 """
 
 import asyncio
@@ -30,6 +30,7 @@ from app.features.reminders import service as _reminders  # noqa: F401
 from app.features.reminders.api import router as reminders_router
 from app.features.reminders.mine import keep_reminding
 from app.scheduler.before_call import keep_reminding_before_calls
+from app.scheduler.deleted_calls import keep_asking_about_deleted_calls
 from app.scheduler.tick import keep_nudging
 from app.voice.dev import DEMO_RIYA, DEMO_USER, DemoDirectory, add_demo_users
 from app.voice.install import build_context, install_voice
@@ -76,6 +77,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
                 asyncio.create_task(keep_reminding(context)),
                 asyncio.create_task(keep_nudging(context, accounts, settings, nudged)),
                 asyncio.create_task(keep_reminding_before_calls(context, nudged)),
+                asyncio.create_task(keep_asking_about_deleted_calls(context)),
             ]
             try:
                 yield

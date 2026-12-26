@@ -100,6 +100,15 @@ class CancelCard(_Kept):
     moment_id: UUID
 
 
+class DroppedCard(_Kept):
+    """They deleted an agreed call in Google Calendar. Asks what they would like."""
+
+    kind: Literal["dropped"] = "dropped"
+    moment_id: UUID
+    # Once the call has moved on, there is nothing left to ask.
+    round: int
+
+
 class ThoughtCard(_Kept):
     """A thought that was sent, or one that arrived. It may belong to the other person."""
 
@@ -150,6 +159,7 @@ Card = Annotated[
     | MomentCard
     | MoveCard
     | CancelCard
+    | DroppedCard
     | ThoughtCard
     | HelpCard
     | ReminderCard
@@ -255,6 +265,13 @@ class CancelOut(BaseModel):
     start: datetime | None
 
 
+class DroppedOut(BaseModel):
+    kind: Literal["dropped"] = "dropped"
+    nickname: str
+    has_app: bool
+    start: datetime
+
+
 class ThoughtCardOut(BaseModel):
     kind: Literal["thought"] = "thought"
     nickname: str
@@ -294,6 +311,7 @@ CardOut = Annotated[
     | MomentOut
     | MoveOut
     | CancelOut
+    | DroppedOut
     | ThoughtCardOut
     | HelpOut
     | ReminderOut
@@ -315,6 +333,10 @@ class MessageOut(BaseModel):
 
 class PersonIn(BaseModel):
     person_id: UUID
+
+
+class DroppedIn(BaseModel):
+    choice: Literal["move", "cancel", "keep"]
 
 
 class YesIn(BaseModel):

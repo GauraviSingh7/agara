@@ -128,6 +128,7 @@ async def book(self, moment) -> str | None               # adds the event, and r
 
 - `free` is asked when times are offered, and again for both people when one is picked. Return the windows unchanged for someone with no calendar. Calls agreed in the app count as busy already.
 - **Both calendars get the call.** Google hides an invitation from someone unknown until they answer its email, and neither accepting it nor importing it over the API changes that. So the other person gets an event of their own with the same Meet link, unless the invitation did show up.
+- **A call deleted in Google Calendar** is noticed within about two minutes (`scheduler/deleted_calls.py`). Only the person who deleted it is asked: find another time, cancel, or keep it and put it back. Google marks their own deleted event `cancelled`, and a deleted invitation `declined`. A call that is dragged to another time in Google is not noticed.
 - `book` runs once for each agreed moment. If it fails, the time stands and the card asks for a pasted Meet link.
 - **To put something in someone's chat**, such as a suggestion to call: `tell(context, user_id, card, about, event)` in `features/chat/inbox.py`. `CallCard(person_id=..., best_time=...)` shows a Call button.
 - **Pull request 3 and this branch both have `features/chat/api.py` and `app/agent/`.** Keep this branch's, and drop `agent/loop.py`, `agent/prompts` and `TalkScreen.tsx`.

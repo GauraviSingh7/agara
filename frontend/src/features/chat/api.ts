@@ -75,6 +75,14 @@ export interface CancelCard {
   start: string | null;
 }
 
+/** They deleted an agreed call in Google Calendar. */
+export interface DroppedCard {
+  kind: "dropped";
+  nickname: string;
+  has_app: boolean;
+  start: string;
+}
+
 export interface ThoughtCard {
   kind: "thought";
   nickname: string;
@@ -124,6 +132,7 @@ export type Card =
   | MomentCard
   | MoveCard
   | CancelCard
+  | DroppedCard
   | ThoughtCard
   | ReminderCard
   | { kind: "reminders"; reminders: ReminderLine[] }
@@ -161,6 +170,9 @@ export const choosePerson = (id: string, personId: string) =>
 /** Without words, the voice note from the chat is sent. */
 export const sayYes = (id: string, words: string | null) =>
   send<Message>(`${CHAT_PATH}/${id}/yes`, "POST", { words });
+
+export const settleDropped = (id: string, choice: "move" | "cancel" | "keep") =>
+  send<Message>(`${CHAT_PATH}/${id}/dropped`, "POST", { choice });
 
 /** With null, none of the times suit, and the two agents look for others. */
 export const answerMoment = (momentId: string, start: string | null, round: number) =>

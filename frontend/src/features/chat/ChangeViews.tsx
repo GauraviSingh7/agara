@@ -1,7 +1,13 @@
 import { whenOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
 import type { Run } from "./AgentCard";
-import { type CancelCard, type MoveCard, sayYes } from "./api";
+import {
+  type CancelCard,
+  type DroppedCard,
+  type MoveCard,
+  sayYes,
+  settleDropped,
+} from "./api";
 import { Times } from "./MomentView";
 
 interface ChangeProps<Card> {
@@ -65,6 +71,44 @@ export function CancelView({ messageId, card, isBusy, run }: ChangeProps<CancelC
         {start ? words.chat.yesCancel : words.chat.yesStop}
       </button>
       <p className="note">{words.chat.nothingYet}</p>
+    </>
+  );
+}
+
+/** They deleted the call in Google Calendar. It may have been a slip, so nothing is done yet. */
+export function DroppedView({ messageId, card, isBusy, run }: ChangeProps<DroppedCard>) {
+  const words = useWords();
+  const { nickname, start } = card;
+  const choose = (choice: "move" | "cancel" | "keep") => run(() => settleDropped(messageId, choice));
+  return (
+    <>
+      <h2 className="card__title">{words.chat.droppedTitle(nickname)}</h2>
+      <p className="agreed__time">{whenOf(start, words.locale)}</p>
+      <p>{card.has_app ? words.chat.droppedBody(nickname) : words.chat.tellThem(nickname)}</p>
+      <button
+        type="button"
+        className="button button--main"
+        disabled={isBusy}
+        onClick={() => choose("move")}
+      >
+        {words.chat.droppedMove}
+      </button>
+      <button
+        type="button"
+        className="button button--quiet"
+        disabled={isBusy}
+        onClick={() => choose("cancel")}
+      >
+        {words.chat.droppedCancel}
+      </button>
+      <button
+        type="button"
+        className="button button--plain"
+        disabled={isBusy}
+        onClick={() => choose("keep")}
+      >
+        {words.chat.droppedKeep}
+      </button>
     </>
   );
 }

@@ -295,6 +295,23 @@ test("when no other time fits, the agreed one stands", async () => {
   expect(screen.queryByRole("button", { name: "Yes, change it" })).toBeNull();
 });
 
+test("a call deleted in Google can be moved, cancelled or kept", async () => {
+  const dropped = { kind: "dropped", nickname: "Om", has_app: true, start: SUNDAY } as const;
+  const chat = serve([agent(dropped)], {
+    "POST /v1/chat/messages/a1/dropped": () => {
+      chat.messages = [agent(moment({ nickname: "Om", state: "agreed", chosen_start: SUNDAY }))];
+      return json(chat.messages[0]);
+    },
+  });
+  render(<ChatScreen />);
+  await screen.findByText("You deleted your call with Om from Google Calendar");
+  expect(button("Find another time")).toBeTruthy();
+  expect(button("Cancel the call")).toBeTruthy();
+  fireEvent.click(button("Keep it, and put it back"));
+  await screen.findByText("You and Om will talk");
+  expect(chat.bodies).toEqual([{ choice: "keep" }]);
+});
+
 test("a WhatsApp link is only made when it is asked for", async () => {
   const chat = serve([agent(moment({ nickname: "Dadi", has_app: false, way: "phone" }))], {
     "POST /v1/thoughts/t1/link": () =>

@@ -27,6 +27,11 @@ class Google:
         self.calendars: dict[str, dict[str, dict]] = {"om": {}, "riya": {}}
         self.calls: list[tuple[str, str, dict]] = []
         self.is_down_for: str | None = None
+        self.clock = 0
+
+    def now(self) -> str:
+        self.clock += 1
+        return str(self.clock)
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         who = request.headers["Authorization"].removeprefix("Bearer ")
@@ -35,9 +40,15 @@ class Google:
         events = self.calendars[who]
         if who == self.is_down_for:
             return httpx.Response(503)
+        if request.method == "GET" and name != "events":
+            found = events.get(name)
+            return httpx.Response(200 if found else 404, json=found or {})
+        if request.method == "PATCH":
+            events[name] |= json.loads(request.content)
+            return httpx.Response(200, json=events[name])
         if request.method == "GET":
             uid = params.get("iCalUID")
-            shown = [e for e in events.values() if not e.get("hidden")]
+            shown = seen(self, who)
             found = [e for e in shown if uid in (None, e["iCalUID"])]
             return httpx.Response(200, json={"items": found})
         if request.method == "DELETE":
@@ -48,16 +59,37 @@ class Google:
         event["iCalUID"] = f"{event['id']}@google.com"
         if "createRequest" in event["conferenceData"]:
             event["conferenceData"] = {"conferenceId": "abc-defg-hij"}
-        event["hangoutLink"] = MEET
+        event |= {"hangoutLink": MEET, "status": "confirmed", "updated": self.now()}
+        event["organizer"] = {"self": True}
         for guest in event.get("attendees", []):
             theirs = self.calendars[guest["email"].split("@")[0]]
-            theirs[event["id"]] = event | {"hidden": not self.shows_invitations}
+            theirs[event["id"]] = event | {
+                "hidden": not self.shows_invitations,
+                "organizer": {},
+                "reminders": {"useDefault": True},
+                "attendees": [guest | {"self": True, "responseStatus": "needsAction"}],
+            }
         events[event["id"]] = event
         return httpx.Response(200, json=event)
 
 
 def seen(server: Google, who: str) -> list[dict]:
-    return [event for event in server.calendars[who].values() if not event.get("hidden")]
+    events = server.calendars[who].values()
+    return [e for e in events if not e.get("hidden") and e.get("status") != "cancelled"]
+
+
+def delete_by_hand(server: Google, who: str) -> None:
+    """What Google keeps when someone deletes it in their calendar, as we saw on the real one."""
+    [event] = seen(server, who)
+    event |= {"status": "cancelled", "updated": server.now()}
+    if not event["organizer"]:
+        # An invitation: deleting it says no.
+        event["attendees"] = [event["attendees"][0] | {"responseStatus": "declined"}]
+    elif event.get("attendees"):
+        # Their own event with guests. Google takes the invitations away as well.
+        for other in server.calendars.values():
+            if invited := other.get(event["id"]):
+                invited["status"] = "cancelled"
 
 
 @pytest.fixture
@@ -191,3 +223,63 @@ def test_an_event_they_deleted_themselves_is_no_problem(google):
     asyncio.run(calendars().cancel(moment()))
     asyncio.run(calendars().cancel(moment(join_url=None)))
     assert list(google.calendars["om"]) == ["dentist"]
+
+
+@pytest.mark.parametrize("shows_invitations", [True, False])
+@pytest.mark.parametrize("who, user_id", [("om", OM), ("riya", RIYA)])
+def test_only_the_one_who_deleted_it_is_found(google, shows_invitations, who, user_id):
+    google.shows_invitations = shows_invitations
+    call = moment()
+    asyncio.run(calendars().book(call))
+    assert asyncio.run(calendars().dropped(call)) == {}
+    delete_by_hand(google, who)
+    assert list(asyncio.run(calendars().dropped(call))) == [user_id]
+
+
+def test_both_may_delete_it(google):
+    call = moment()
+    asyncio.run(calendars().book(call))
+    delete_by_hand(google, "riya")
+    delete_by_hand(google, "om")
+    assert set(asyncio.run(calendars().dropped(call))) == {OM, RIYA}
+
+
+def test_a_calendar_that_never_had_the_call_dropped_nothing(google):
+    call = moment()
+    asyncio.run(calendars(connected={OM: "om"}).book(call))
+    google.calendars["riya"].clear()
+    # Riya connected a calendar only later.
+    assert asyncio.run(calendars().dropped(call)) == {}
+
+
+@pytest.mark.parametrize("shows_invitations", [True, False])
+@pytest.mark.parametrize("who, user_id", [("om", OM), ("riya", RIYA)])
+def test_putting_it_back_and_deleting_it_again(google, shows_invitations, who, user_id):
+    google.shows_invitations = shows_invitations
+    call = moment()
+    asyncio.run(calendars().book(call))
+    delete_by_hand(google, who)
+    first = asyncio.run(calendars().dropped(call))
+    asyncio.run(calendars().put_back(user_id, call))
+    assert len(seen(google, "om")) == len(seen(google, "riya")) == 1
+    assert asyncio.run(calendars().dropped(call)) == {}
+    delete_by_hand(google, who)
+    assert asyncio.run(calendars().dropped(call)) != first
+
+
+def test_what_is_put_back_still_pops_up_before_the_call(google):
+    google.shows_invitations = True
+    call = moment()
+    asyncio.run(calendars().book(call))
+    delete_by_hand(google, "riya")
+    asyncio.run(calendars().put_back(RIYA, call))
+    [riya] = seen(google, "riya")
+    assert riya["reminders"]["overrides"] == [{"method": "popup", "minutes": 15}]
+
+
+def test_putting_back_what_is_still_there_changes_nothing(google):
+    call = moment()
+    asyncio.run(calendars().book(call))
+    before = json.dumps(google.calendars)
+    asyncio.run(calendars().put_back(RIYA, call))
+    assert json.dumps(google.calendars) == before

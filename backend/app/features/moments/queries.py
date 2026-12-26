@@ -27,6 +27,9 @@ class MomentStore(Protocol):
     async def agreed(self, user_id: UUID) -> list[Moment]:
         """What this person has agreed to, with either of the two asking, and is still ahead."""
 
+    async def upcoming(self) -> list[Moment]:
+        """Every agreed call that is still ahead, for everyone. Only for the server's own rounds."""
+
     async def agree(self, moment_id: UUID, start: datetime) -> Moment | None:
         """Settle on a time that is on offer. None if it was already settled or stopped, or if
         other times are on offer by now: the first answer wins."""
@@ -68,6 +71,9 @@ class MemoryMoments:
             and user_id in (row.asker_id, row.other_id)
             and row.chosen_start > now() - LONGEST
         ]
+
+    async def upcoming(self):
+        return [r for r in self.rows.values() if r.state == "agreed" and r.chosen_start > now()]
 
     async def agree(self, moment_id, start):
         row = self.rows.get(moment_id)
@@ -133,6 +139,13 @@ class PostgresMoments:
             " and chosen_start > %s",
             user_id,
             now() - LONGEST,
+        )
+
+    async def upcoming(self):
+        return await self._all(
+            "select {} from moments where state = 'agreed' and chosen_start > %s"
+            " order by chosen_start",
+            now(),
         )
 
     async def agree(self, moment_id, start):

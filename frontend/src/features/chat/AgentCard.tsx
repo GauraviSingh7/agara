@@ -14,7 +14,7 @@ import {
   type WhoCard,
 } from "./api";
 import { CalendarView } from "./CalendarView";
-import { CancelView, MoveView } from "./ChangeViews";
+import { CancelView, DroppedView, MoveView } from "./ChangeViews";
 import { MomentView } from "./MomentView";
 import { PlanView } from "./PlanView";
 import { ReminderList, ReminderView } from "./ReminderViews";
@@ -55,6 +55,8 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
         return <MoveView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
       case "cancel":
         return <CancelView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
+      case "dropped":
+        return <DroppedView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
       case "thought":
         return <ThoughtCardView messageId={message.id} card={shown} />;
       case "call":
