@@ -20,7 +20,7 @@ from app.voice.context import Person
 from . import outings
 from .in_person import asks_for_call
 from .meeting_times import Meal, meal_in
-from .names import any_of, names_in
+from .names import any_of, names_in, one_named
 from .plain_words import (
     LIKING,
     MAX_DAYS_AHEAD,
@@ -133,6 +133,9 @@ async def understand(
     filled, place = await asyncio.gather(
         reader.fill_in(form, instructions, message), outings.hear_place(reader, said)
     )
+    if earlier and _names_another(said, filled, place, people, earlier):
+        # The AI took it for a change to the open request, and would send it to the wrong person.
+        return await understand(reader, said, people, now, voice_id=voice_id)
     if assumed and filled.get("intent") == "something_else":
         filled = filled | {"intent": assumed}
     if earlier and filled.get("is_new_request") is False:
@@ -171,6 +174,25 @@ async def understand(
         # They see who it is before anything is sent.
         request = request.model_copy(update={"person_id": last_person.id, "name_said": None})
     return request
+
+
+def _names_another(
+    said: str,
+    filled: dict[str, Any],
+    place: dict[str, Any] | None,
+    people: list[Person],
+    earlier: Request,
+) -> bool:
+    """True when the only person they name is not the one the AI kept from the open request.
+    "Dadi ke ghar jaana hai" was once taken for a visit to Riya."""
+    kept = next((person for person in people if person.id == earlier.person_id), None)
+    if kept is None or str(filled.get("person")).casefold() != kept.nickname.casefold():
+        return False
+    # "Tell her Dadi is fine" and "at Dadi's Kitchen" name Dadi, and are still for Riya.
+    asked = without_words(said, only_their_words(text_of(filled.get("words_to_send")), said))
+    asked = without_words(asked, only_their_words(text_of((place or {}).get("place_said")), said))
+    named = one_named(asked, people)
+    return named is not None and named.id != kept.id
 
 
 _POINTS_BACK = """

@@ -163,3 +163,10 @@ def test_which_part_of_the_calendar(when, expected):
 def test_days_that_are_ruled_out_or_named_as_a_stretch(when, days):
     found = [f"{w.start:%d}" for w in windows_for(when, 20, SATURDAY_NOON)]
     assert " ".join(found) == days
+
+
+def test_a_lunch_has_a_choice_of_times_and_a_call_keeps_them_apart():
+    hours = [Window(*(datetime(2026, 12, 26, h, m, tzinfo=INDIA) for h, m in ((12, 30), (15, 0))))]
+    lunch = times_to_offer(hours, 90, [INDIA], is_meeting=True)
+    assert [f"{start:%H:%M}" for start in lunch] == ["12:30", "13:00", "13:30"]
+    assert len(times_to_offer(hours, 90, [INDIA])) == 1

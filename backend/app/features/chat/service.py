@@ -768,7 +768,9 @@ async def _times(
     # Hours they name now matter more than a habit.
     known = [] if request.when.names_hours else await about_times(ctx, owner_id, person.id)
     for windows, memory_ids in best_first(free, known, person.time_zone):
-        if options := times_to_offer(windows, minutes, [zone, person.time_zone]):
+        if options := times_to_offer(
+            windows, minutes, [zone, person.time_zone], is_meeting=bool(request.meeting)
+        ):
             return options, memory_ids
     return [], []
 

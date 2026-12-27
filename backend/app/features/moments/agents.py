@@ -160,7 +160,9 @@ async def _times_for_both(ctx: VoiceContext, moment: Moment) -> list[datetime]:
             for slot in map(moment.slot, moment.refused)
         ]
         for windows, _ in best_first(without(free, refused), known, their_zone):
-            if options := times_to_offer(windows, moment.minutes, zones):
+            if options := times_to_offer(
+                windows, moment.minutes, zones, is_meeting=moment.is_meeting
+            ):
                 return options
     return []
 
