@@ -4,6 +4,9 @@ const en = {
   importTitle: "Add from Google Contacts",
   importBody: "Tick the people you'd like to talk to more. Only they are added; the rest are not kept.",
   importStart: "Import from Google Contacts",
+  /** The same, in two lines on the book's footer: what to do, then where from. */
+  importLead: "Import from",
+  importSource: "Google Contacts",
   importFind: "Find someone",
   importAdd: (count: number) => `Add ${count} ${count === 1 ? "person" : "people"}`,
   importAdded: (names: string[]) =>
@@ -60,6 +63,8 @@ const hi: typeof en = {
   importTitle: "Google Contacts से जोड़ें",
   importBody: "जिनसे ज़्यादा बात करनी हो, उन्हें चुनिए। सिर्फ़ वही जुड़ेंगे; बाक़ी नहीं रखे जाते।",
   importStart: "Google Contacts से लाएँ",
+  importLead: "अपने लोग लाएँ",
+  importSource: "Google Contacts",
   importFind: "किसी को ढूँढिए",
   importAdd: (count) => `${count} लोगों को जोड़ें`,
   importAdded: (names) => (names.length ? `जोड़े गए: ${names.join(", ")}।` : "कोई नहीं जोड़ा गया।"),

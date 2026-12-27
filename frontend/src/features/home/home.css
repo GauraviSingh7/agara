@@ -280,34 +280,49 @@
 }
 
 /* The index: a letter for each initial in the book, small, down the edge. */
-/* Adding someone is the book's main act: at the foot of the list, two buttons as wide as the list. */
+/* Adding someone is the book's main act, so it closes the book: a quiet strip with two outlined buttons
+   of one width, set apart from the list by a rule and given room on every side. */
 .people__add--book {
   flex: none;
   align-items: stretch;
   gap: 0;
   margin: 0;
-  padding: 0;
-  border-top: 0;
+  padding: 14px;
+  border-top: 1.5px solid var(--color-line-strong);
+  background: var(--color-paper);
 }
 
 .people__add--book .people__add-buttons {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0;
+  gap: 12px;
   width: 100%;
 }
 
-/* Slim, so that they close the book like a footer and do not compete with the names above them. */
 .people__add--book .button {
-  /* Two halves of the same width (the grid above), so that the footer is even. */
   min-width: 0;
   justify-content: center;
-  min-height: 46px;
-  padding: 0 10px;
-  border-radius: 0;
-  font-size: 13px;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
+  min-height: 52px;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+  /* The longer label may take a second line rather than touch the edges. */
+  white-space: normal;
+}
+
+/* Two lines, deliberately: what it does, then where from beside the Google mark. Both are set exactly
+   as the "Add someone" beside it, so only the layout is different. */
+.people__google-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.people__plus {
+  margin-right: 2px;
+  font: 500 22px / 1 var(--font-sans);
 }
 
 .people__add--book .people__google {

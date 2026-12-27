@@ -223,19 +223,32 @@ function AddPeople({ isFirst = false, inBook = false }: { isFirst?: boolean; inB
     >
       {!isFirst && !inBook && <p className="eyebrow people__add-title">{words.addToPeople}</p>}
       <div className="people__add-buttons">
-        <Link to="/people/new" className={`button ${isFirst || inBook ? "button--main" : "button--quiet"} button--inline`}>
-          {inBook && <span aria-hidden="true">+</span>} {words.addSomeone}
+        <Link to="/people/new" className={`button ${isFirst ? "button--main" : "button--quiet"} button--inline`}>
+          {inBook && (
+            <span className="people__plus" aria-hidden="true">
+              +
+            </span>
+          )}{" "}
+          {words.addSomeone}
         </Link>
         <button
           type="button"
           className="button button--quiet button--inline people__google"
+          aria-label={circle.importStart}
           onClick={() => {
             setHasFailed(false);
             startImport().catch(() => setHasFailed(true));
           }}
         >
           <GoogleMark />
-          {circle.importStart}
+          {inBook ? (
+            <span className="people__google-label">
+              <span>{circle.importLead}</span>
+              <span>{circle.importSource}</span>
+            </span>
+          ) : (
+            circle.importStart
+          )}
         </button>
       </div>
       {hasFailed && (
