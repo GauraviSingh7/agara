@@ -23,33 +23,29 @@ export function PostIts({ availability, onAsk }: PostItsProps) {
         </h2>
         <p className="note">{words.freeTimesBody}</p>
       </header>
-      {availability.length === 0 ? (
-        <p className="note">{words.noFreeTimes}</p>
-      ) : (
-        <ul className="postits__wall">
-          {availability.map((person, index) => (
-            <li key={person.id} className="postit" style={{ "--n": index } as CSSProperties}>
-              <p className="postit__name">{person.person}</p>
-              <ul className="postit__times">
-                {person.windows.map((window) => (
-                  <li key={window.start}>
-                    <button
-                      type="button"
-                      className="postit__time"
-                      onClick={() => onAsk(person.person, `${dayOf(window.start, locale)}, ${clockOf(window.start, locale)}`)}
-                    >
-                      <span>{dayOf(window.start, locale)}</span>
-                      <strong>
-                        {clockOf(window.start, locale)} – {clockOf(window.end, locale)}
-                      </strong>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="postits__wall">
+        {availability.map((person, index) => (
+          <li key={person.id} className="postit" style={{ "--n": index } as CSSProperties}>
+            <p className="postit__name">{person.person}</p>
+            <ul className="postit__times">
+              {person.windows.map((window) => (
+                <li key={window.start}>
+                  <button
+                    type="button"
+                    className="postit__time"
+                    onClick={() => onAsk(person.person, `${dayOf(window.start, locale)}, ${clockOf(window.start, locale)}`)}
+                  >
+                    <span>{dayOf(window.start, locale)}</span>
+                    <strong>
+                      {clockOf(window.start, locale)} – {clockOf(window.end, locale)}
+                    </strong>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

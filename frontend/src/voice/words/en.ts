@@ -159,7 +159,8 @@ export const en = {
     updates: "Updates",
     noUpdates: "Nothing new right now.",
     updateRequest: (name: string, minutes: number) => `${name} would like to talk for ${minutes} minutes`,
-    updateVoice: (name: string) => `${name} sent you a voice note`,
+    updateThought: (name: string, sent: "voice" | "photo" | "text") =>
+      `${name} sent you ${{ voice: "a voice note", photo: "a photo", text: "a message" }[sent]}`,
     updateMoved: (name: string, when: string) =>
       when ? `${name} asked to move your call on ${when}` : `${name} asked to move your call`,
     updateCancelled: (name: string, when: string) =>
@@ -170,7 +171,6 @@ export const en = {
     updateWeekly: (name: string) => `Your weekly call with ${name} is up again this week`,
     freeTimes: "When people are free",
     freeTimesBody: "A glance before you ask. Tap a time to ask for it.",
-    noFreeTimes: "Nobody has shared their free times yet.",
     talkAt: (name: string, when: string) => `I want to talk to ${name} on ${when}`,
     nav: { home: "Home", explore: "Explore", memories: "Memories", main: "Main" },
     settings: "Settings",
@@ -180,7 +180,11 @@ export const en = {
     title: "Your agent",
     hello: "Who would you like to talk to?",
     helloBody: "I can also remind you of things, and check your calendar. Type it or say it, in any language. For example:",
-    examples: ["I want to talk to Riya this week", "Dadi se Sunday ko baat karni hai", "Remind me to call Dadi tomorrow at 6 pm", "What's on my calendar tomorrow?"],
+    // Names are the person's own, and without anyone yet there are only things that need nobody's name.
+    examples: (person: string | null) =>
+      person
+        ? [`I want to talk to ${person} this week`, `${person} se Sunday ko baat karni hai`, `Remind me to call ${person} tomorrow at 6 pm`, "What's on my calendar tomorrow?"]
+        : ["Remind me to call my mother tomorrow at 6 pm", "What's on my calendar tomorrow?"],
     placeholder: "Type or speak…",
     message: "Your message",
     send: "Send",

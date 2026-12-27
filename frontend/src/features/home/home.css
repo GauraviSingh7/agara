@@ -773,7 +773,8 @@
   z-index: 1;
   width: 64%;
   min-height: 230px;
-  padding: 16px 18px;
+  /* Room below the words for the envelope's tab, which is drawn over the note's lower corner. */
+  padding: 16px 18px 40px;
   background: #1c1c1c;
   color: var(--color-paper);
   font: 400 13px / 1.65 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -786,8 +787,10 @@
   --lift: -30px;
 }
 
+/* Lifted by its own height, so that a long note is read in full, whatever the width of the screen
+   makes of its lines. It starts 18px down, so this leaves only 12px of its empty bottom edge tucked in. */
 .envelope.is-open {
-  --lift: -190px;
+  --lift: calc(-100% - 6px);
 }
 
 .note-card__head {

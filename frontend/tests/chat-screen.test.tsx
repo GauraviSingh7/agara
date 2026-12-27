@@ -100,7 +100,7 @@ test("a sentence becomes a plan, and nothing is sent before the yes", async () =
       return json(chat.messages[1]);
     },
   });
-  render(<ChatScreen />);
+  render(<ChatScreen person="Dadi" />);
   fireEvent.click(await screen.findByRole("button", { name: "Dadi se Sunday ko baat karni hai" }));
   expect(screen.getByLabelText("Your message")).toHaveProperty(
     "value",
@@ -115,6 +115,34 @@ test("a sentence becomes a plan, and nothing is sent before the yes", async () =
   fireEvent.click(button("Yes, ask Riya"));
   await screen.findByText("Riya has your question");
   expect(chat.bodies).toEqual([{ words: "When can we talk? Pick a time that suits you." }]);
+});
+
+test("Enter sends the message, and Shift and Enter start a new line", async () => {
+  const chat = serve([], {
+    "POST /v1/chat/messages": () => {
+      chat.messages = [me("Riya se baat karni hai"), agent(plan())];
+      return json(chat.messages, 201);
+    },
+  });
+  render(<ChatScreen />);
+  const box = (await screen.findByLabelText("Your message")) as HTMLTextAreaElement;
+  fireEvent.change(box, { target: { value: "Riya se baat karni hai" } });
+
+  const sent = () => chat.calls.filter((call) => call === "POST /v1/chat/messages").length;
+
+  fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
+  expect(sent()).toBe(0);
+
+  fireEvent.keyDown(box, { key: "Enter" });
+  await screen.findByText("Ask Riya for 20 minutes?");
+  expect(sent()).toBe(1);
+});
+
+test("someone with nobody yet is not offered examples about people they do not have", async () => {
+  serve([]);
+  render(<ChatScreen />);
+  await screen.findByRole("button", { name: "What's on my calendar tomorrow?" });
+  expect(screen.queryByRole("button", { name: /Riya|Dadi/ })).toBeNull();
 });
 
 test("a voice note is sent as it is, unless they choose to write", async () => {

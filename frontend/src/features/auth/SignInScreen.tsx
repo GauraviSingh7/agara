@@ -162,6 +162,17 @@ export function SignInScreen({ isDemo, hasFailed, onSignIn }: Props) {
             </p>
             <h1 className="landing__title">{words.welcome}</h1>
           </div>
+          {/* The way in is on the first screen, so nobody has to scroll through the pictures to find it. */}
+          {!isDemo && (
+            <button
+              type="button"
+              className="button button--light button--inline landing__signin"
+              disabled={isBusy}
+              onClick={() => void signIn()}
+            >
+              {words.google}
+            </button>
+          )}
           <a className="landing__cue" href="#sign-in">
             {words.begin} <span aria-hidden="true">↓</span>
           </a>

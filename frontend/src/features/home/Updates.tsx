@@ -48,8 +48,8 @@ export function Updates({ updates, reminders, onCall, onChanged }: UpdatesProps)
         return update.reason;
       case "request":
         return words.updateRequest(update.person, update.minutes);
-      case "voice":
-        return words.updateVoice(update.person);
+      case "thought":
+        return words.updateThought(update.person, update.sent);
       case "moved":
         return words.updateMoved(update.person, when(update.start));
       case "cancelled":

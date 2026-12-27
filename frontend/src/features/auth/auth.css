@@ -143,6 +143,19 @@
   text-decoration: none;
 }
 
+/* Top right, level with the wordmark: where a sign-in is expected, and clear of the pictures. */
+.landing__signin {
+  position: absolute;
+  top: var(--gutter);
+  right: var(--gutter);
+  z-index: 5;
+  width: auto;
+  min-height: 0;
+  padding: 10px 16px;
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
 .landing__cue:hover {
   text-decoration: underline;
 }

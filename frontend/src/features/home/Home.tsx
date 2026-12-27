@@ -80,6 +80,7 @@ export function Home({ name, agentName }: HomeProps) {
             <ChatScreen
               title={agentName}
               draft={draft}
+              person={home?.friends[0]?.name}
               onNews={reload}
               corner={
                 <button
@@ -97,10 +98,12 @@ export function Home({ name, agentName }: HomeProps) {
         <CalendarPanel planned={home ? planned(home) : undefined} />
         {home && (
           <>
-            <PostIts
-              availability={home.availability}
-              onAsk={(person, when) => say(words.talkAt(person, when))}
-            />
+            {home.availability.length > 0 && (
+              <PostIts
+                availability={home.availability}
+                onAsk={(person, when) => say(words.talkAt(person, when))}
+              />
+            )}
             {home.notes.length > 0 && <Notes notes={home.notes} />}
           </>
         )}

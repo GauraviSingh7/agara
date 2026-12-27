@@ -152,7 +152,7 @@ test("choosing someone puts them in focus, and scheduling asks the agent in the 
   expect(screen.getAllByText(/^Call on Sunday/)).toHaveLength(2);
 
   await userEvent.click(screen.getByRole("button", { name: "Schedule a call" }));
-  const box = screen.getByLabelText("Your message") as HTMLInputElement;
+  const box = screen.getByLabelText("Your message") as HTMLTextAreaElement;
   expect(box.value).toBe("I want to talk to Riya this week");
   expect(document.activeElement).toBe(box);
 });
@@ -380,9 +380,19 @@ test("tapping a time someone is free asks for exactly that time", async () => {
   const wall = (await screen.findByRole("heading", { name: "When people are free" })).closest("section") as HTMLElement;
   expect(within(wall).getByText("Riya")).toBeTruthy();
   await userEvent.click(within(wall).getAllByRole("button")[0] as HTMLElement);
-  expect((screen.getByLabelText("Your message") as HTMLInputElement).value).toMatch(
+  expect((screen.getByLabelText("Your message") as HTMLTextAreaElement).value).toMatch(
     /^I want to talk to Riya on \w+, \d+ \w+, \d+:\d\d (am|pm)$/,
   );
+});
+
+test("a typed answer is called a message, and a picture a photo, never a voice note", async () => {
+  messages = [
+    agent("a1", { kind: "thought", nickname: "Dadi", is_mine: false, has_app: true, thought: { kind: "text" }, thought_id: null }),
+    agent("a2", { kind: "thought", nickname: "Riya", is_mine: false, has_app: true, thought: { kind: "photo" }, thought_id: null }),
+  ];
+  open();
+  expect(await screen.findByText("Dadi sent you a message")).toBeTruthy();
+  expect(screen.getByText("Riya sent you a photo")).toBeTruthy();
 });
 
 test("updates show what came in from others, newest first, and a nudge can start a call", async () => {
@@ -391,7 +401,7 @@ test("updates show what came in from others, newest first, and a nudge can start
     { id: "n2", person_name: "Nana", reason: "Old one", state: "dismissed" },
   ];
   messages = [
-    agent("a1", { kind: "thought", nickname: "Nana", is_mine: false, has_app: true, thought: {}, thought_id: null }),
+    agent("a1", { kind: "thought", nickname: "Nana", is_mine: false, has_app: true, thought: { kind: "voice" }, thought_id: null }),
     agent("a2", moment("asking")),
   ];
   open();
@@ -405,7 +415,7 @@ test("updates show what came in from others, newest first, and a nudge can start
 
   // The real nudge comes first. The sample one after it has the same button.
   await userEvent.click(within(updates).getAllByRole("button", { name: "Set up a call" })[0] as HTMLElement);
-  expect((screen.getByLabelText("Your message") as HTMLInputElement).value).toBe(
+  expect((screen.getByLabelText("Your message") as HTMLTextAreaElement).value).toBe(
     "I want to talk to Dadi this week",
   );
 });
@@ -437,7 +447,7 @@ test("real updates come before the samples", async () => {
 
 test("something another page sent you here to ask is put in the chat once", async () => {
   open({ pathname: "/", state: { draft: "I want to talk to Meera this week" } });
-  const box = (await screen.findByLabelText("Your message")) as HTMLInputElement;
+  const box = (await screen.findByLabelText("Your message")) as HTMLTextAreaElement;
   await waitFor(() => expect(box.value).toBe("I want to talk to Meera this week"));
 });
 
@@ -454,7 +464,7 @@ test("explore: asking for a call goes back to the chat with it written out", asy
   open("/explore");
   await userEvent.click(await screen.findByRole("button", { name: /^Schedule a call with/ }));
   expect(await screen.findByRole("heading", { name: "Who would you like to talk to?" })).toBeTruthy();
-  const box = (await screen.findByLabelText("Your message")) as HTMLInputElement;
+  const box = (await screen.findByLabelText("Your message")) as HTMLTextAreaElement;
   await waitFor(() => expect(box.value).toMatch(/^I want to talk to \w+ this week$/));
 });
 
@@ -580,7 +590,9 @@ test("with samples off, nothing invented is shown anywhere", async () => {
     open();
     const updates = (await screen.findByRole("heading", { name: /^Updates/ })).closest("section") as HTMLElement;
     expect(within(updates).getByText("Nothing new right now.")).toBeTruthy();
-    expect(screen.getByText("Nobody has shared their free times yet.")).toBeTruthy();
+    // Nothing to put on the wall, so there is no wall; and no link to a page of samples.
+    expect(screen.queryByRole("heading", { name: /free/i })).toBeNull();
+    expect(within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", { name: "Explore" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Notes" })).toBeNull();
     cleanup();
 
