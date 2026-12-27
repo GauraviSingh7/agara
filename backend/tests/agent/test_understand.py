@@ -465,3 +465,60 @@ def test_the_second_person_has_the_wish_only_if_it_is_theirs(said, flags):
         reader.filled = {"intent": "send_thought", "words_to_send": "I'm home"}
     found = asyncio.run(also_asked(reader, said, first, [DADI, RIYA], NOW))
     assert [r.is_in_person for r in found] == flags
+
+
+class TwoAnswers:
+    """The AI first takes the words for a change to the open request, and then reads them alone."""
+
+    def __init__(self, first, alone):
+        self.first, self.alone, self.asked = first, alone, []
+
+    async def fill_in(self, form, instructions, said):
+        self.asked.append(said)
+        base = {"intent": "find_moment", "day": "sunday"}
+        return base | (self.first if "request_so_far" in said else self.alone)
+
+
+KEPT_RIYA = {"name_said": "Riya", "person": "Riya", "is_new_request": False}
+
+
+@pytest.mark.parametrize("is_new", [False, True])
+def test_words_that_name_only_someone_else_never_go_to_the_open_person(is_new):
+    said = "Dadi ke ghar jaana hai Sunday ko"
+    reader = TwoAnswers(
+        KEPT_RIYA | {"is_new_request": is_new}, {"name_said": "Dadi", "person": "Dadi"}
+    )
+    earlier = Request(person_id=RIYA.id, name_said="Riya")
+    request = asyncio.run(understand(reader, said, [DADI, RIYA], NOW, earlier))
+    assert request.person_id == DADI.id
+    assert reader.asked[-1] == said
+
+
+@pytest.mark.parametrize(
+    "said, filled",
+    [
+        ("Sunday", {}),
+        ("also tell her Dadi is fine", {"words_to_send": "Dadi is fine"}),
+        ("not Dadi, Riya", {}),
+    ],
+)
+def test_a_change_to_the_open_request_is_not_read_twice(said, filled):
+    reader = TwoAnswers(KEPT_RIYA | filled, {"person": "nobody"})
+    earlier = Request(person_id=RIYA.id, name_said="Riya")
+    request = asyncio.run(understand(reader, said, [DADI, RIYA], NOW, earlier))
+    assert request.person_id == RIYA.id
+    assert len(reader.asked) == 1
+
+
+@pytest.mark.parametrize(
+    "said, day",
+    [
+        ("Lunch with Riya on Friday", "friday"),
+        ("Talk to Riya today, not on Friday", "today"),
+        ("Riya se Friday ko baat karni hai", "friday"),
+        ("Riya se aaj baat karni hai", "today"),
+    ],
+)
+def test_the_name_of_today_is_still_the_day_they_said(said, day):
+    # NOW is a Friday, and the AI worked out that this is today.
+    assert read(said, day="today")[0].when.day == day

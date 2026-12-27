@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict
 from app.voice.context import Person
 
 from .in_person import asks_for_call, asks_to_meet
-from .names import any_of, names_in
+from .names import any_of, names_in, one_named
 from .plain_words import (
     LIKING,
     MAX_DAYS_AHEAD,
@@ -124,6 +124,9 @@ async def understand(
         form["required"].append("points_back")
         instructions += _POINTS_BACK
     filled = await reader.fill_in(form, instructions, message)
+    if earlier and _names_another(said, filled, people, earlier):
+        # The AI took it for a change to the open request, and would send it to the wrong person.
+        return await understand(reader, said, people, now, voice_id=voice_id)
     if assumed and filled.get("intent") == "something_else":
         filled = filled | {"intent": assumed}
     if earlier and filled.get("is_new_request") is False:
@@ -156,6 +159,20 @@ async def understand(
         # They see who it is before anything is sent.
         request = request.model_copy(update={"person_id": last_person.id, "name_said": None})
     return request
+
+
+def _names_another(
+    said: str, filled: dict[str, Any], people: list[Person], earlier: Request
+) -> bool:
+    """True when the only person they name is not the one the AI kept from the open request.
+    "Dadi ke ghar jaana hai" was once taken for a plan with Riya."""
+    kept = next((person for person in people if person.id == earlier.person_id), None)
+    if kept is None or str(filled.get("person")).casefold() != kept.nickname.casefold():
+        return False
+    # "Tell her Dadi is fine" names Dadi, and is still for Riya.
+    asked = without_words(said, only_their_words(text_of(filled.get("words_to_send")), said))
+    named = one_named(asked, people)
+    return named is not None and named.id != kept.id
 
 
 _POINTS_BACK = """
@@ -406,6 +423,9 @@ def _still_meant(when: When, earlier: When) -> When:
 def _near_day_said(day: Day, said: str) -> Day:
     words = split_words(said)
     named = [near for near, spellings in NEAR_DAYS.items() if words & spellings]
+    if day == "today" and not words & TODAY_OR_SOON and len(days := days_in(said)) == 1:
+        # On a Sunday the AI may take "on Sunday" for today, which nobody said.
+        return days[0]
     return named[0] if day in NEAR_DAYS and len(named) == 1 else day
 
 
