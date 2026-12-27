@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.agent.relatives import are_different
+from app.agent.several import also_asked, for_each
 from app.agent.understand import Request, understand
 from app.voice.context import Person
 
@@ -404,3 +405,63 @@ def test_a_part_of_the_day_the_ai_skipped_and_a_date_it_said_twice():
     assert read("Riya morning or evening")[0].when.part == "any"
     when = read("Riya on the 27th", date="2026-12-27", day="day_after_tomorrow")[0].when
     assert (when.on, when.day) == (date(2026, 12, 27), "any")
+
+
+MEETING = "Let's meet Riya at a cafe"
+
+
+def test_a_wish_to_meet_in_person_is_noted():
+    assert read(MEETING)[0].is_in_person
+    # The AI may take "meet" for Google Meet, and their words say otherwise.
+    assert read(MEETING, by="video")[0].is_in_person
+    assert not read("Meet Riya on a video call", by="video")[0].is_in_person
+    assert not read(MEETING, intent="something_else")[0].is_in_person
+
+
+def test_words_to_pass_on_are_not_a_wish_to_meet():
+    said = "Tell Riya we should meet up, I want to talk on Sunday"
+    assert not read(said, words_to_send="we should meet up")[0].is_in_person
+
+
+@pytest.mark.parametrize(
+    "said, filled, is_still",
+    [
+        ("Sunday", {"day": "sunday"}, True),
+        ("ok, a call then", {}, False),
+        ("make it video", {"by": "video"}, False),
+    ],
+)
+def test_an_open_wish_to_meet_lasts_until_they_ask_for_a_call(said, filled, is_still):
+    earlier, _ = read(MEETING)
+    later, _ = read(said, earlier=earlier, is_new_request=False, **filled)
+    assert later.is_in_person is is_still
+
+
+def test_an_open_call_can_turn_into_a_wish_to_meet():
+    earlier, _ = read()
+    later, _ = read("let's meet at a cafe", earlier=earlier, is_new_request=False)
+    assert later.is_in_person
+
+
+@pytest.mark.parametrize("whole_is_meeting", [True, False])
+def test_a_part_that_is_only_a_name_takes_the_wish_from_the_whole(whole_is_meeting):
+    whole = Request(is_in_person=whole_is_meeting)
+    found = asyncio.run(for_each(FakeReader(), "Riya and Dadi", whole, [(DADI, "Dadi")], NOW))
+    assert [r.is_in_person for r in found] == [whole_is_meeting]
+
+
+@pytest.mark.parametrize(
+    "said, flags",
+    [
+        ("Meet Riya and Dadi at a cafe", [True]),
+        ("Call Riya tomorrow and Dadi on Sunday at a cafe, to meet up", [True]),
+        ("Meet Riya at a cafe and tell Dadi that I'm home", [False]),
+    ],
+)
+def test_the_second_person_has_the_wish_only_if_it_is_theirs(said, flags):
+    first = Request(person_id=RIYA.id, is_in_person=not said.startswith("Call"))
+    reader = FakeReader()
+    if "tell Dadi" in said:
+        reader.filled = {"intent": "send_thought", "words_to_send": "I'm home"}
+    found = asyncio.run(also_asked(reader, said, first, [DADI, RIYA], NOW))
+    assert [r.is_in_person for r in found] == flags

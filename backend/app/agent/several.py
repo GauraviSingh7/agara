@@ -93,6 +93,9 @@ async def for_each(
                 "when": _when(part, request),
                 "left_out": None,
                 "minutes": request.minutes or whole.minutes,
+                # "Meet Riya and Dadi at a cafe" can leave only a name in one person's part.
+                "is_in_person": request.intent == "find_moment"
+                and (request.is_in_person or whole.is_in_person),
             }
         )
         for (person, part), request in zip(parts, heard, strict=True)
@@ -176,7 +179,11 @@ async def also_asked(
         }
         if _JOINING.sub("", re.sub(forms, "", own, flags=re.IGNORECASE)):
             changes |= await _read_alone(reader, own, other, before, now)
-        requests.append(first.model_copy(update=changes))
+        request = first.model_copy(update=changes)
+        # "Meet Riya at a cafe and tell Dadi I'm home" asks to meet only one of them.
+        if request.intent != "find_moment":
+            request = request.model_copy(update={"is_in_person": False})
+        requests.append(request)
     return requests
 
 
@@ -192,6 +199,8 @@ async def _read_alone(
         changes |= {"intent": "find_moment", "when": heard.when}
     if heard.minutes:
         changes["minutes"] = heard.minutes
+    if heard.is_in_person:
+        changes["is_in_person"] = True
     return changes
 
 

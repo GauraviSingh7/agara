@@ -242,7 +242,11 @@ def test_both_calendars_are_checked_again_when_a_time_is_picked(om, riya, plan, 
 
 
 def test_nothing_fits_and_anything_else(om, plan, circles):
-    assert plan(om, at="23:00")["card"] == {"kind": "no_times", "nickname": "Riya"}
+    assert plan(om, at="23:00")["card"] == {
+        "kind": "no_times",
+        "nickname": "Riya",
+        "is_in_person": False,
+    }
     help_card = plan(om, "What's the weather?", None, intent="something_else")["card"]
     assert help_card == {"kind": "help", "why": "not_understood"}
     circles[OM] = []

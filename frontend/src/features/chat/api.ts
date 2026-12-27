@@ -37,6 +37,8 @@ export interface PlanCard {
   is_again_this_week: boolean;
   /** What they once said about this person that these times fit. */
   because: string[];
+  /** They asked to meet in person, and this would only be a call. */
+  is_in_person: boolean;
 }
 
 export interface CallCard {
@@ -48,6 +50,7 @@ export interface CallCard {
   phone: string | null;
   best_time: string | null;
   left_out: string | null;
+  is_in_person: boolean;
 }
 
 /** After a call: "Did you two talk?" */
@@ -201,7 +204,7 @@ export type HelpWhy =
 export type Card =
   | WhoCard
   | PlanCard
-  | { kind: "no_times"; nickname: string }
+  | { kind: "no_times"; nickname: string; is_in_person: boolean }
   | CallCard
   | MomentCard
   | MoveCard

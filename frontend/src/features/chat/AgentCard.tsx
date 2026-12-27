@@ -68,7 +68,12 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
       case "talked":
         return <TalkedView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
       case "no_times":
-        return <p>{words.noTimes(shown.nickname)}</p>;
+        return (
+          <>
+            {shown.is_in_person && <p>{words.callNotMeeting}</p>}
+            <p>{words.noTimes(shown.nickname)}</p>
+          </>
+        );
       case "help":
         return <p>{words.helpFor[shown.why]}</p>;
       case "reminder":
@@ -162,6 +167,7 @@ function CallView({ card }: { card: CallCard }) {
       <h2 className="card__title">
         {card.best_time ? words.chat.callAt(card.nickname) : words.chat.callNow(card.nickname)}
       </h2>
+      {card.is_in_person && <p>{words.chat.callNotMeeting}</p>}
       {card.best_time && (
         <p className="agreed__time">{whenOf(card.best_time, words.locale)}</p>
       )}

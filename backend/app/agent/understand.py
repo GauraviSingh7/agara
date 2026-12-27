@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.voice.context import Person
 
+from .in_person import asks_for_call, asks_to_meet
 from .names import any_of, names_in
 from .plain_words import (
     LIKING,
@@ -74,6 +75,8 @@ class Request(BaseModel):
     voice_id: UUID | None = None
     # A second person they asked for in the same message, who is not part of this request.
     left_out: str | None = None
+    # They asked to meet in person, which Agara can't plan. The card says it is a call.
+    is_in_person: bool = False
     # They asked for one call with several people, and this is the one with this person.
     is_apart: bool = False
     # They asked for it every week or every day, and this is only the next time.
@@ -129,6 +132,9 @@ async def understand(
         if earlier.person_id in (None, changed.person_id):
             # "Every day" takes the place of "every Sunday", and "at 6" says nothing about it.
             how_often = changed if is_again_and_again(said) else earlier
+            # "Sunday" leaves it a meeting they asked for, and "ok, a call then" does not.
+            asked = without_words(said, changed.words_to_send)
+            is_meeting = asks_to_meet(asked) or (earlier.is_in_person and not asks_for_call(asked))
             # The first note holds the request. "No, Sunday" is not something to send to anyone.
             return changed.model_copy(
                 update={
@@ -136,6 +142,7 @@ async def understand(
                     "when": _still_meant(changed.when, earlier.when),
                     "is_only_once": how_often.is_only_once,
                     "repeats": how_often.repeats,
+                    "is_in_person": changed.intent == "find_moment" and is_meeting,
                 }
             )
     request = _checked(filled, said, people, now).model_copy(update={"voice_id": voice_id})
@@ -328,6 +335,8 @@ def _checked(filled: dict[str, Any], said: str, people: list[Person], now: datet
         repeats="weekly" if intent == "find_moment" and repeats == "weekly" else None,
         minutes=_minutes(filled.get("minutes")),
         by=one_of_kind(By, filled.get("by"), None),
+        # Their own words decide, as the AI may take "meet" for Google Meet.
+        is_in_person=intent == "find_moment" and asks_to_meet(asked),
         when=when,
         words_to_send=words_to_send,
     )

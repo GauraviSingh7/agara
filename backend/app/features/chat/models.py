@@ -96,6 +96,8 @@ class CallCard(_Kept):
     best_time: datetime | None = None
     # A second person they asked for in the same message.
     left_out: str | None = None
+    # They asked to meet, and this is only a call.
+    is_in_person: bool = False
     # Set when the agent suggested this call, so tapping Call marks the suggestion acted on.
     nudge_id: UUID | None = None
     # The reminder kept for `best_time`, for someone who can only be rung.
@@ -284,11 +286,14 @@ class PlanOut(BaseModel):
     repeats: Repeats | None
     is_again_this_week: bool
     because: list[str]
+    # They asked to meet in person, and this would only be a call.
+    is_in_person: bool
 
 
 class NoTimesOut(BaseModel):
     kind: Literal["no_times"] = "no_times"
     nickname: str
+    is_in_person: bool
 
 
 class CallOut(BaseModel):
@@ -301,6 +306,7 @@ class CallOut(BaseModel):
     phone: str | None
     best_time: datetime | None
     left_out: str | None
+    is_in_person: bool
 
 
 class MomentOut(BaseModel):

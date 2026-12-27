@@ -97,7 +97,9 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
             return await _plan(ctx, me, card)
         case NoTimesCard():
             person = await ctx.directory.person(me, card.request.person_id)
-            return person and NoTimesOut(nickname=person.nickname)
+            return person and NoTimesOut(
+                nickname=person.nickname, is_in_person=card.request.is_in_person
+            )
         case CallCard():
             person = await ctx.directory.person(me, card.person_id)
             return person and CallOut(
@@ -108,6 +110,7 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
                 phone=international(person.phone) or international(person.whatsapp_phone),
                 best_time=card.best_time,
                 left_out=card.left_out,
+                is_in_person=card.is_in_person,
             )
         case MomentCard():
             moment = await ctx.moments.get(card.moment_id)
@@ -204,6 +207,7 @@ async def _plan(ctx: VoiceContext, me: UUID, card: PlanCard) -> PlanOut | None:
         is_again_this_week=card.is_again_this_week,
         # Nothing for one that was forgotten since.
         because=[fact.words for fact in known if fact.id in card.memory_ids],
+        is_in_person=request.is_in_person,
     )
 
 

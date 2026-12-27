@@ -12,6 +12,7 @@ from app.agent.errands import ERRANDS, asks_to_be_reminded, understand_all
 from app.agent.everyday import begins_as_small_talk, small_talk, wants_a_new_one
 from app.agent.follow_up import FollowUp, follow_up
 from app.agent.hear_fact import HeardFact, hear_facts, looks_like_a_fact, wants_a_reminder
+from app.agent.in_person import asks_to_meet
 from app.agent.names import in_order, names_in, one_named
 from app.agent.plain_words import is_together
 from app.agent.repeats import Repeats, next_time
@@ -196,7 +197,8 @@ async def _without_ai(ctx: VoiceContext, mine: ChatMessage, error: SpeechError) 
     if not await ctx.directory.people(mine.owner_id):
         return HelpCard(why=_why(error))
     voice_id = mine.id if mine.voice_path else None
-    return WhoCard(why=_why(error), request=Request(voice_id=voice_id))
+    is_meeting = asks_to_meet(mine.words or "")
+    return WhoCard(why=_why(error), request=Request(voice_id=voice_id, is_in_person=is_meeting))
 
 
 async def _open_request(ctx: VoiceContext, mine: ChatMessage) -> Request | None:
@@ -710,7 +712,9 @@ async def _card_for(ctx: VoiceContext, owner_id: UUID, request: Request) -> Card
     if (request.left_out or "").casefold() == person.nickname.casefold():
         # They tapped the second name themselves.
         request = request.model_copy(update={"left_out": None})
-    call = CallCard(person_id=person.id, left_out=request.left_out)
+    call = CallCard(
+        person_id=person.id, left_out=request.left_out, is_in_person=request.is_in_person
+    )
     if request.intent == "start_now":
         return call
     can_be_sent_to = person.user_id is not None or person.has_whatsapp
