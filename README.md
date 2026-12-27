@@ -4,17 +4,81 @@
 
 Life gets busy. The call with Dadi slips to next week, and Riya's birthday sneaks up on you. Agara is a small, kind helper: tell it who you miss, and it finds a time that suits you both. Then you just pick up the phone.
 
-**Try it at [agara-demo.fly.dev](https://agara-demo.fly.dev)**: sign in with Google, give your agent a name, and say hello.
+**Live at [agara-demo.fly.dev](https://agara-demo.fly.dev).** [Try it in five minutes](#try-it-in-five-minutes), or read [the five questions](#the-five-questions).
+
+<!-- Demo video link goes here -->
 
 ![Agara's first page: "Talk to the people you love"](docs/screenshots/landing.jpg)
 
 > **You:** "Dadi se kal shaam baat karni hai."
 >
-> **Agara:** finds three evenings when you're both free, and shows you what it will send. Nothing leaves before you say yes.
+> **Agara:** finds up to three times tomorrow evening when you're both free, and shows you what it will send. Nothing leaves before you say yes.
 >
-> **Dadi:** gets a WhatsApp link, hears your words in Hindi, and taps the time that suits her. No app, no account.
+> **Dadi:** gets a WhatsApp link from you, hears your words in Hindi, and taps the time that suits her. No app, no account.
 >
 > **You both:** turn up for the call.
+
+## Try it in five minutes
+
+On the public address, [agara-demo.fly.dev](https://agara-demo.fly.dev):
+
+1. Press **Continue with Google**.
+2. Name your agent, tick the Sarvam box and press **Start talking**.
+3. Add a person you'd like to talk to.
+
+   **Not yet: adding people is being built, so the public path stops at step 3 today. Reminders work already. For a call, use the demo accounts below.**
+
+4. Ask for a call, typed or spoken.
+5. Say yes, get the WhatsApp link and open it in a private window, as that person would.
+6. Pick a time there.
+7. Go back to your chat and see the agreed time.
+
+Connecting Google Calendar is optional, in Settings. Google will say "Google hasn't verified this app": press **Advanced**, then **Go to** the app.
+
+**The whole path works today on your own computer.** Follow [Run it](#run-it) with a Sarvam key, and use the two demo accounts, Om and Riya. No Google sign-in is needed. Ask for Dadi to get a guest link, or for Riya to answer from a second tab.
+
+In Om's chat, try:
+
+- "I'd like to call Dadi tomorrow morning"
+- "Dadi ko kal shaam phone karna hai"
+- "Remind me to buy milk tomorrow and ask Riya when she is free on Sunday"
+
+## The five questions
+
+### Does it work?
+
+Yes, from asking to an agreed call, between the demo accounts and through the guest link. On the public address it waits for adding people. The paths are tested in [test_chat.py](backend/tests/chat/test_chat.py) and [test_dadi_picks_a_time.py](backend/tests/chat/test_dadi_picks_a_time.py), with a stand-in for Sarvam.
+
+### How deeply does it use Sarvam?
+
+It is how Agara listens, understands and speaks.
+
+| Model | What it does here |
+|---|---|
+| `sarvam-105b` | Fills in a form from what you say: who, when, what to pass on, what to remember. Also splits a message that holds several wishes |
+| `saaras:v4` | Writes down voice notes and spoken requests |
+| `mayura:v1` | Translates your words into the other person's language |
+| `bulbul:v4-flash` | Reads them aloud |
+
+The AI only fills in the form. Code, not the AI, checks every field and works out the times. See [sarvam.py](backend/app/voice/sarvam.py), [pipeline.py](backend/app/voice/pipeline.py) and [app/agent](backend/app/agent).
+
+### Is it useful?
+
+"Call home more often" is an easy New Year resolution to make, and to drop. The hard part is often finding a time, and remembering. Agara finds the time, reminds you, and suggests who to call without counting the days.
+
+### Is it original?
+
+Two people's free time is matched by their two agents: each looks after its own person's hours and calendar, and when no time on offer suits both, they look for more ([agents.py](backend/app/features/moments/agents.py)). And the other person needs no app and no account.
+
+| They have | What happens |
+|---|---|
+| Agara | The question arrives in their own chat |
+| Only WhatsApp | You send them a link. They hear your voice, read and hear it in their own language, and tap a time |
+| Neither | You get a good time to call them, and a reminder with a Call button |
+
+### Is it polished?
+
+You type or speak, and nothing is sent before a yes. The screens are in English and Hindi, and the guest page is made for a phone. The pictures below show it, [Run it](#run-it) sets it up, and [how it works](docs/voice-guest.md) goes deeper.
 
 ## What it can do
 
@@ -34,13 +98,13 @@ Your agent looks at your free time, keeps to your quiet hours, and offers up to 
 
 ### Dadi doesn't need the app
 
-She gets a link on WhatsApp. It opens in her language, reads your words aloud, and lets her tap a time or reply by voice. It asks before recording, and she can delete her answer.
+You send her a link on WhatsApp. It reads your words aloud in her language, and lets her tap a time or reply by voice. Its buttons are in Hindi or English for now. It asks before recording, and she can delete her answer.
 
 ![Dadi's page on a phone, in Hindi: three times to choose from, and a voice or written reply](docs/screenshots/dadi-phone.png)
 
 ### It remembers the little things
 
-Say "Riya prefers evenings", and it picks evening times for her from then on. Say "Riya's birthday is on 4 March", and it reminds you every year. Only you see what it remembers, it's kept encrypted, and "Forget this" removes it.
+Say "Riya prefers evenings", and it picks evening times for her from then on. Say "Riya's birthday is on 4 March", and it reminds you every year. Only you see what it remembers, and "Forget this" removes it. It's kept encrypted, except the words of a birthday reminder.
 
 ### Gentle nudges, never guilt
 
@@ -48,7 +112,7 @@ At most one suggestion a day, at a free moment and outside your quiet hours: "a 
 
 ### Reminders and weekly calls
 
-"Remind me to call Nana every Sunday at 6 pm." "Dadi every Sunday at 6." Move or cancel them just by saying so, like "I'm busy then".
+"Remind me to call Nana every Sunday at 6 pm." "Dadi every Sunday at 6." Move or cancel a call or a reminder just by saying so, like "I'm busy then" or "Cancel the milk reminder".
 
 ### Everyone in one place
 
@@ -60,34 +124,33 @@ Your people, your next call and your reminders, around the chat.
 
 Nobody else sees your calendar: the other person only gets the times on offer. Memories and calendar sign-ins are encrypted. Sarvam AI, in India, helps understand and translate. The data is kept in Singapore. Read the [privacy page](https://agara-demo.fly.dev/privacy.html).
 
-## Not everyone needs the app
-
-| They have | What happens |
-|---|---|
-| Agara | The question arrives in their own chat |
-| Only WhatsApp | You send them a link. They hear your voice, read and hear it in their own language, and tap a time. No account needed |
-| Neither | You get a good time to call them, and a reminder with a Call button |
-
 ## What works today
 
-The app is live at [agara-demo.fly.dev](https://agara-demo.fly.dev), with Google login. The whole path, from asking to an agreed call, runs between the two demo accounts on a computer (see [Run it](#run-it)). Real phones are being tried next.
+Real phones are being tried next.
 
 | Part | State |
 |---|---|
 | Chat that understands a typed or spoken request, in English and Hindi | Works |
 | Voice notes, written down, translated and read aloud in 11 languages | Works |
 | Web page for someone with no app: listen, answer, pick a time, call back. It asks before recording, and they can delete their answer | Works, in English and Hindi |
-| Moving or cancelling a call by saying so, such as "I'm busy then" | Works |
+| Moving or cancelling a call by saying so, such as "I'm busy then" or "an hour later" | Works |
+| Different things in one message, such as a reminder and a call, with a card for each | Works |
 | Remembering what you say about people, and picking times that fit it. Private to you, and one tap forgets it | Works, in English and Hindi |
-| Reminders in the chat, once or every day, week, month or year. Birthdays too | Works. No phone notifications yet |
+| Reminders in the chat, once or every day, week, month or year. Birthdays too. You can put right one you just made | Works |
 | A call every week, such as "Dadi every Sunday at 6". The other person says yes each time | Works |
 | Google Calendar: ask what you have planned, only offer times you are free, and make Meet links | Works between two real accounts. An agreed call goes into both calendars |
 | Who to call next: one suggestion a day, and "Did you two talk?" after a call | Works between the demo accounts. Picks from your whole circle until people have their own rhythm |
 | Google login, and setting up your own agent: its name, your language and quiet hours | Works, live |
 | Both agents looking in both calendars until a time suits, and agreeing alone once you allow it | Works between the demo accounts, not tried with two real calendars |
 | A public address, with the data in Postgres on Supabase | Live in Singapore, see [docs/deploy.md](docs/deploy.md) |
-| Adding your own people | Being built. A new account starts with nobody in it yet |
-| Linking two accounts, and the board of what you're watching and reading | Later |
+
+### Not built yet
+
+- Adding your own people. A new account starts with nobody in it.
+- Linking two accounts.
+- Phone notifications.
+- Meeting in person. Agara plans calls.
+- The board of what you're watching and reading.
 
 ## Run it
 
@@ -169,8 +232,6 @@ On Windows the server stops with that hint if the flag is missing: Postgres need
 4. Under JWT Keys, check that the project signs with an asymmetric key (ES256 or RS256). The older shared secret is refused.
 5. Fill in `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_KEY` and `DATABASE_URL` in `.env`, then run `uv run python -m app.db.migrate` in `backend`.
 
-A new account has nobody in it yet, because adding people is not built.
-
 ### Connect Google Calendar
 
 1. In the same Google Cloud project, turn on the **Google Calendar API**.
@@ -189,7 +250,7 @@ cd ../frontend && npm test
 
 Every pull request runs both, with a real Postgres, builds the image and looks for leaked keys (`.github/workflows/checks.yml`). `backend/tests/privacy` tries every address in the app as somebody else. **A new address fails it until you add it to one of the lists there.**
 
-The database tests are skipped unless Docker is running a [test database](docs/voice-guest.md#run-it).
+The database tests are skipped unless you point them at a [test database](docs/voice-guest.md#run-it).
 
 ## Stack
 
@@ -200,9 +261,7 @@ The database tests are skipped unless Docker is running a [test database](docs/v
 | Database | Postgres: Docker on your computer, Supabase when deployed |
 | Files and login | Supabase |
 | AI | Sarvam: `sarvam-105b`, `saaras:v4`, `mayura:v1`, `bulbul:v4-flash` |
-| Agent tools | MCP Python SDK |
-
-The AI only fills in a form. Code checks it, works out the times, and sends nothing before you say yes.
+| Tools for other AI apps | MCP Python SDK, built but not switched on in the app |
 
 ## Structure
 
@@ -223,7 +282,7 @@ backend/
       reminders/      what people asked to be reminded of
       thoughts/       voice notes, photos and written lines
       guest/          links that open without an account
-    mcp/              lets other AI apps send a thought
+    mcp/              tools for other AI apps, not switched on yet
     db/               runs the database files
   db/migrations/      numbered SQL, including who may read each row
   tests/
@@ -248,8 +307,8 @@ Folders that hold only a `.gitkeep` are waiting for their feature.
 
 1. `api` checks input and calls `service`.
 2. `service` holds the rules and is the only file that saves data.
-3. Agent `tools` call `service`, so a button and the agent follow the same rules.
-4. The agent reaches data only through tools.
+3. The chat agent and the MCP tools call `service`, so a button and an agent follow the same rules.
+4. The AI never touches data. It only fills in a form.
 5. Features use each other only through functions the team has agreed to share, never each other's tables or files.
 
 ## Working rules
