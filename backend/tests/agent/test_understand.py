@@ -513,3 +513,17 @@ def test_a_change_to_the_open_request_is_not_read_twice(said, filled):
     request = asyncio.run(understand(reader, said, [DADI, RIYA], NOW, earlier))
     assert request.person_id == RIYA.id
     assert len(reader.asked) == 1
+
+
+@pytest.mark.parametrize(
+    "said, day",
+    [
+        ("Lunch with Riya on Friday", "friday"),
+        ("Talk to Riya today, not on Friday", "today"),
+        ("Riya se Friday ko baat karni hai", "friday"),
+        ("Riya se aaj baat karni hai", "today"),
+    ],
+)
+def test_the_name_of_today_is_still_the_day_they_said(said, day):
+    # NOW is a Friday, and the AI worked out that this is today.
+    assert read(said, day="today")[0].when.day == day
