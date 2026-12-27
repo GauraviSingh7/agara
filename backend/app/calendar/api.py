@@ -83,6 +83,14 @@ async def connect(owner: Owner, tokens: Tokens, request: Request, response: Resp
         tokens.client_secret,
         "HS256",
     )
+    set_browser_cookie(request, response, browser)
+    return GoToOut(
+        url=google_oauth.build_authorize_url(tokens.client_id, _return_to(request), state)
+    )
+
+
+def set_browser_cookie(request: Request, response: Response, browser: str) -> None:
+    """Says that Google's answer came back to the browser that asked. Also used for contacts."""
     response.set_cookie(
         COOKIE,
         browser,
@@ -91,9 +99,6 @@ async def connect(owner: Owner, tokens: Tokens, request: Request, response: Resp
         httponly=True,
         samesite="lax",
         secure=_home(request).startswith("https://"),
-    )
-    return GoToOut(
-        url=google_oauth.build_authorize_url(tokens.client_id, _return_to(request), state)
     )
 
 
@@ -105,8 +110,17 @@ async def callback(
     code: str = "",
     browser: Annotated[str, Cookie(alias=COOKIE)] = "",
 ) -> RedirectResponse:
-    result = await _finish(request, tokens, state, code, browser)
-    answer = RedirectResponse(f"{_home(request)}/settings?calendar={result}", 303)
+    kept = _kept(tokens, state, browser)
+    if tokens is not None and kept is not None and kept.get("for") == "contacts":
+        # Adding people from Google Contacts comes back through here: Google needs no new address.
+        from app.features.contacts.api import finish as finish_contacts
+
+        result = await finish_contacts(request, tokens, UUID(kept["sub"]), code)
+        where = f"{_home(request)}/people/import?contacts={result}"
+    else:
+        result = await _finish(request, tokens, state, code, browser)
+        where = f"{_home(request)}/settings?calendar={result}"
+    answer = RedirectResponse(where, 303)
     answer.delete_cookie(COOKIE, path=router.prefix)
     return answer
 
@@ -146,6 +160,23 @@ async def _finish(
 
 def _home(request: Request) -> str:
     return request.app.state.settings.public_url.rstrip("/")
+
+
+def _kept(tokens: GoogleTokens | None, state: str, browser: str) -> dict | None:
+    """What the signed state says, if it is genuine and came back to the browser that asked."""
+    if tokens is None:
+        return None
+    try:
+        kept = jwt.decode(
+            state, tokens.client_secret, ["HS256"], options={"require": ["exp", "sub", "browser"]}
+        )
+    except jwt.InvalidTokenError:
+        return None
+    return kept if browser and kept["browser"] == browser else None
+
+
+def return_to(request: Request) -> str:
+    return _return_to(request)
 
 
 def _return_to(request: Request) -> str:

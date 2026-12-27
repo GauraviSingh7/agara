@@ -36,6 +36,7 @@ from app.features.circle.links_api import router as links_router
 from app.features.circle.links_store import MemoryLinks, PostgresLinks
 from app.features.circle.queries import MemoryPeople, PostgresPeople
 from app.features.circle.service import Circle
+from app.features.contacts.api import router as contacts_router
 from app.features.home.api import router as home_router
 from app.features.memories.sealed import Seal
 from app.features.moments.place_out import location_of
@@ -142,6 +143,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
     app.include_router(people_router)
     app.include_router(links_router)
     app.include_router(calendar_router)
+    app.include_router(contacts_router)
     app.include_router(actions_router)
     app.include_router(nudges_router)
     app.include_router(calls_router)

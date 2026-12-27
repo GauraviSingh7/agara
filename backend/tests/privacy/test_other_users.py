@@ -107,6 +107,8 @@ THEIR_OWN = [
     "GET /v1/tastes",
     "GET /v1/places/areas",
     "GET /v1/calendar/events",
+    # The list read from your own Google Contacts, for ten minutes. tests/test_google_contacts.py.
+    "GET /v1/contacts",
 ]
 # What some of them cannot be asked without.
 ASKED_WITH = {
@@ -127,6 +129,10 @@ FOR_THEMSELVES = [
     "PATCH /v1/tastes/area",
     "POST /v1/calendar/connect",
     "DELETE /v1/calendar",
+    # Only ever your own list from Google, and the people you tick go to your own circle.
+    "POST /v1/contacts/connect",
+    "POST /v1/contacts/add",
+    "DELETE /v1/contacts",
 ]
 # Open without an account. A guest's link is its own key, and is tested in tests/voice.
 PUBLIC = [
