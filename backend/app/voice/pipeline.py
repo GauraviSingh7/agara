@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from .languages import language_of_script, normalise
-from .sarvam import Gender, Heard, SpeechError, Translated
+from .sarvam import Gender, Heard, SpeechError, Translated, nobody_waiting
 
 
 class Speech(Protocol):
@@ -55,7 +55,9 @@ async def carry(
 
     if isinstance(said, Voice):
         try:
-            heard = await speech.transcribe(said.audio, said.mime, keyterms)
+            # The note is sent already. Someone speaking in the chat is waiting, and goes first.
+            with nobody_waiting():
+                heard = await speech.transcribe(said.audio, said.mime, keyterms)
         except SpeechError:
             await save({"words_state": "failed"})
             return

@@ -79,6 +79,10 @@ export function ChatScreen({ title, corner, draft, onNews }: ChatScreenProps) {
                   message={message}
                   isSettledLater={isSettledLater(message, all.slice(place + 1))}
                   onChanged={chat.reload}
+                  onDraft={(text) => {
+                    setLine(text);
+                    input.current?.focus();
+                  }}
                 />
               )}
             </li>

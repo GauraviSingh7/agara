@@ -192,12 +192,17 @@ def _days(day: Day, today: date) -> list[date]:
 
 
 def times_to_offer(
-    windows: Iterable[Window], minutes: int, zones: Iterable[tzinfo], limit: int = MAX_OPTIONS
+    windows: Iterable[Window],
+    minutes: int,
+    zones: Iterable[tzinfo],
+    limit: int = MAX_OPTIONS,
+    is_meeting: bool = False,
 ) -> list[datetime]:
     """Up to three start times, on different days where possible, soonest first.
 
     `zones` are the time zones of both people, the asker's first, so nobody is asked to talk
-    at 3 in the morning.
+    at 3 in the morning. A meeting is long and its hours are narrow, so for a lunch, times that
+    overlap are better than a single one.
     """
     length = timedelta(minutes=minutes)
     zones = list(zones)
@@ -208,6 +213,7 @@ def times_to_offer(
         for start in _starts(here, length):
             if all(_is_daytime(start.astimezone(zone), length) for zone in zones):
                 by_day.setdefault(start.date(), []).append(start)
+    every = sorted(start for starts in by_day.values() for start in starts)
     for starts in by_day.values():
         starts.sort(key=lambda start: (NICE_HOURS.index(start.hour), start.minute))
 
@@ -219,6 +225,8 @@ def times_to_offer(
             by_day[day] = fits[1:]
             if fits and len(chosen) < limit:
                 chosen.append(fits[0])
+    if is_meeting and len(chosen) == 1:
+        chosen += [start for start in every if start != chosen[0]][: limit - 1]
     return sorted(chosen)
 
 

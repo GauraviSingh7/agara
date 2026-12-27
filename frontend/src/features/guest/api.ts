@@ -1,10 +1,14 @@
 import { request } from "../../voice/http";
+import type { PlaceOut, Way } from "../chat/api";
 import { dropWaiting } from "../../voice/outbox";
 import type { ThoughtView } from "../../voice/thought";
 
-/** The question that came with the thought: when can we talk? */
+/** The question that came with the thought: when can we talk, or meet? */
 export interface GuestMoment {
   minutes: number;
+  way: Way;
+  /** Only for in_person, from her side: "my_home" is her own. */
+  place: PlaceOut | null;
   /** Times still on offer. Empty once it is settled, or once they have all passed. */
   options: string[];
   chosen_start: string | null;

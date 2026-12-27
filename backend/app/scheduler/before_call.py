@@ -1,4 +1,5 @@
-"""A little before an agreed call, it shows up again in the chat, with its Join button.
+"""A little before an agreed call, it shows up again in the chat, with its Join button. A meeting
+in person shows up earlier, in time to set out.
 
 Not held back by quiet hours: the two people chose this time themselves.
 """
@@ -17,6 +18,7 @@ from app.voice.context import VoiceContext
 log = logging.getLogger("agara.before_call")
 
 LEAD = timedelta(minutes=15)
+LEAD_TO_MEET = timedelta(minutes=60)
 CHECK_SECONDS = 60
 
 
@@ -24,7 +26,8 @@ async def remind_before_calls(ctx: VoiceContext, user_ids: list[UUID], now: date
     for user_id in user_ids:
         try:
             for moment in await ctx.moments.agreed(user_id):
-                if moment.chosen_start and now < moment.chosen_start <= now + LEAD:
+                lead = LEAD_TO_MEET if moment.is_meeting else LEAD
+                if moment.chosen_start and now < moment.chosen_start <= now + lead:
                     # Keyed on the start too, so a call moved to a new time is reminded again.
                     event = f"soon:{moment.chosen_start.isoformat()}"
                     await tell(ctx, user_id, MomentCard(moment_id=moment.id), moment.id, event)

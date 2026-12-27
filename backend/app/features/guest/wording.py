@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from app.features.moments.models import Way
 from app.features.thoughts.models import Kind
 from app.voice.context import Person
 
@@ -29,6 +30,11 @@ _SHARE_TIMES = {
     "hi": "{nickname}, {name} से बात करने का समय चुनिए 💙",
     "en": "{nickname}, pick a time to talk to {name} 💙",
 }
+# A preview and a message show on a locked phone, so neither ever says where.
+_MEET_TITLE = {
+    "hi": "{nickname}, {name} से मिलने का समय चुनिए",
+    "en": "{nickname}, pick a time to meet {name}",
+}
 
 # For a link that no longer works, so the preview gives nothing away.
 CLOSED = Preview("en", "Agara", "Small thoughts between people who love each other.")
@@ -38,17 +44,24 @@ def _interface(language: str) -> str:
     return "hi" if language == "hi-IN" else "en"
 
 
-def share_message(person: Person, sender_name: str, url: str, asks_for_time: bool) -> str:
-    lines = _SHARE_TIMES if asks_for_time else _SHARE
-    line = lines[_interface(person.language)].format(nickname=person.nickname, name=sender_name)
-    return f"{line}\n{url}"
+def share_message(person: Person, sender_name: str, url: str, way: Way | None) -> str:
+    """`way` is how they are asked to get together. None for a thought with no question."""
+    code = _interface(person.language)
+    if way == "in_person":
+        line = f"{_MEET_TITLE[code]} 💙"
+    else:
+        line = (_SHARE if way is None else _SHARE_TIMES)[code]
+    return f"{line.format(nickname=person.nickname, name=sender_name)}\n{url}"
 
 
-def preview(sender_name: str, nickname: str, language: str, kind: Kind) -> Preview:
+def preview(
+    sender_name: str, nickname: str, language: str, kind: Kind, way: Way | None = None
+) -> Preview:
     """Says who it is from and never what was said: a preview shows on a locked phone."""
     code = _interface(language)
+    title = _MEET_TITLE if way == "in_person" else _TITLE
     return Preview(
         language=code,
-        title=_TITLE[code].format(nickname=nickname, name=sender_name),
+        title=title[code].format(nickname=nickname, name=sender_name),
         description=f"{_ACTION[code][kind]} {_NO_APP[code]}",
     )

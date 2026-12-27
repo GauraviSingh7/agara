@@ -165,6 +165,13 @@ def test_days_that_are_ruled_out_or_named_as_a_stretch(when, days):
     assert " ".join(found) == days
 
 
+def test_a_lunch_has_a_choice_of_times_and_a_call_keeps_them_apart():
+    hours = [Window(*(datetime(2026, 12, 26, h, m, tzinfo=INDIA) for h, m in ((12, 30), (15, 0))))]
+    lunch = times_to_offer(hours, 90, [INDIA], is_meeting=True)
+    assert [f"{start:%H:%M}" for start in lunch] == ["12:30", "13:00", "13:30"]
+    assert len(times_to_offer(hours, 90, [INDIA])) == 1
+
+
 def test_this_week_said_late_on_a_sunday_is_the_coming_one():
     """The home screen's own button says "this week", on any day and at any hour."""
     late = datetime(2026, 12, 27, 22, 24, tzinfo=INDIA)

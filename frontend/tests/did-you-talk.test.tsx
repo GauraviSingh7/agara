@@ -14,6 +14,7 @@ const talked = (changes: Partial<TalkedCard> = {}): TalkedCard => ({
   nickname: "Nana",
   person_id: "p-nana",
   language: "hi-IN",
+  way: "phone",
   answer: null,
   ...changes,
 });
@@ -26,7 +27,8 @@ const call = (changes: Partial<CallCard> = {}): CallCard => ({
   phone: "+919876543210",
   best_time: null,
   left_out: null,
-  is_in_person: false,
+  way: "phone",
+  place: null,
   ...changes,
 });
 
@@ -124,4 +126,66 @@ test("tapping Call tells the server who was rung, so it can ask afterwards", asy
       { path: "/v1/calls", body: { person_id: "p-nana", nudge_id: "n1" } },
     ]),
   );
+});
+
+/** The note after "No answer", with the server's answer about when you stop being free. */
+function openNote(freeUntil: () => Promise<Response>) {
+  vi.stubGlobal("fetch", async (path: string) =>
+    path === "/v1/calls/free-until" ? freeUntil() : json([]),
+  );
+  const state = { person: { id: "p-nana", nickname: "Nana", language: "hi-IN" } };
+  render(
+    <MemoryRouter initialEntries={[{ pathname: "/record", state }]}>
+      <Routes>
+        <Route path="/record" element={<LeaveNote myName="Om" />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+/** A request that is answered when the test says so. */
+function later() {
+  let answer: (response: Response) => void = () => {};
+  const response = new Promise<Response>((resolve) => (answer = resolve));
+  return { response, answer };
+}
+
+const PLAIN = "I just tried to call you. Call me when you can.";
+const TILL_NINE = "I just tried to call you. I'm free till 9 pm. Call me when you can.";
+const NINE = "2026-12-27T21:00:00+05:30";
+
+const writeInstead = () => fireEvent.click(screen.getByRole("radio", { name: "Write" }));
+const written = () => screen.getByRole<HTMLTextAreaElement>("textbox").value;
+
+test("the time you are free till is put into the words when it arrives", async () => {
+  const slow = later();
+  openNote(() => slow.response);
+  writeInstead();
+  expect(written()).toBe(PLAIN);
+
+  slow.answer(json({ free_until: NINE }));
+  await waitFor(() => expect(written()).toBe(TILL_NINE));
+});
+
+test("words you have changed are left alone", async () => {
+  const slow = later();
+  openNote(() => slow.response);
+  writeInstead();
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "Ring me, Nana" } });
+
+  slow.answer(json({ free_until: NINE }));
+  // The suggestion for a voice note shows that the time did arrive.
+  fireEvent.click(screen.getByRole("radio", { name: "Voice" }));
+  await screen.findByText(TILL_NINE);
+});
+
+test.each([
+  ["there is none", async () => json({ free_until: null })],
+  ["the request fails", async () => Promise.reject(new TypeError("offline"))],
+])("the words name no time when %s", async (_, freeUntil) => {
+  const asked = vi.fn(freeUntil);
+  openNote(asked);
+  await waitFor(() => expect(asked).toHaveBeenCalled());
+  writeInstead();
+  expect(written()).toBe(PLAIN);
 });

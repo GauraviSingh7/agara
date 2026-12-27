@@ -9,6 +9,7 @@ import pytest
 from app.agent.relatives import are_different
 from app.agent.several import also_asked, for_each
 from app.agent.understand import Request, understand
+from app.features.moments.models import Place
 from app.voice.context import Person
 
 from ..conftest import DADI, NANI
@@ -411,16 +412,16 @@ MEETING = "Let's meet Riya at a cafe"
 
 
 def test_a_wish_to_meet_in_person_is_noted():
-    assert read(MEETING)[0].is_in_person
+    assert read(MEETING)[0].meeting
     # The AI may take "meet" for Google Meet, and their words say otherwise.
-    assert read(MEETING, by="video")[0].is_in_person
-    assert not read("Meet Riya on a video call", by="video")[0].is_in_person
-    assert not read(MEETING, intent="something_else")[0].is_in_person
+    assert read(MEETING, by="video")[0].meeting
+    assert not read("Meet Riya on a video call", by="video")[0].meeting
+    assert not read(MEETING, intent="something_else")[0].meeting
 
 
 def test_words_to_pass_on_are_not_a_wish_to_meet():
     said = "Tell Riya we should meet up, I want to talk on Sunday"
-    assert not read(said, words_to_send="we should meet up")[0].is_in_person
+    assert not read(said, words_to_send="we should meet up")[0].meeting
 
 
 @pytest.mark.parametrize(
@@ -434,20 +435,20 @@ def test_words_to_pass_on_are_not_a_wish_to_meet():
 def test_an_open_wish_to_meet_lasts_until_they_ask_for_a_call(said, filled, is_still):
     earlier, _ = read(MEETING)
     later, _ = read(said, earlier=earlier, is_new_request=False, **filled)
-    assert later.is_in_person is is_still
+    assert bool(later.meeting) is is_still
 
 
 def test_an_open_call_can_turn_into_a_wish_to_meet():
     earlier, _ = read()
     later, _ = read("let's meet at a cafe", earlier=earlier, is_new_request=False)
-    assert later.is_in_person
+    assert later.meeting
 
 
 @pytest.mark.parametrize("whole_is_meeting", [True, False])
 def test_a_part_that_is_only_a_name_takes_the_wish_from_the_whole(whole_is_meeting):
-    whole = Request(is_in_person=whole_is_meeting)
+    whole = Request(meeting=Place("open") if whole_is_meeting else None)
     found = asyncio.run(for_each(FakeReader(), "Riya and Dadi", whole, [(DADI, "Dadi")], NOW))
-    assert [r.is_in_person for r in found] == [whole_is_meeting]
+    assert [bool(r.meeting) for r in found] == [whole_is_meeting]
 
 
 @pytest.mark.parametrize(
@@ -459,12 +460,13 @@ def test_a_part_that_is_only_a_name_takes_the_wish_from_the_whole(whole_is_meeti
     ],
 )
 def test_the_second_person_has_the_wish_only_if_it_is_theirs(said, flags):
-    first = Request(person_id=RIYA.id, is_in_person=not said.startswith("Call"))
+    meeting = None if said.startswith("Call") else Place("open")
+    first = Request(person_id=RIYA.id, meeting=meeting)
     reader = FakeReader()
     if "tell Dadi" in said:
         reader.filled = {"intent": "send_thought", "words_to_send": "I'm home"}
     found = asyncio.run(also_asked(reader, said, first, [DADI, RIYA], NOW))
-    assert [r.is_in_person for r in found] == flags
+    assert [bool(r.meeting) for r in found] == flags
 
 
 class TwoAnswers:
@@ -474,6 +476,8 @@ class TwoAnswers:
         self.first, self.alone, self.asked = first, alone, []
 
     async def fill_in(self, form, instructions, said):
+        if "where" in form["properties"]:
+            return {"where": "their_home", "place_said": None}
         self.asked.append(said)
         base = {"intent": "find_moment", "day": "sunday"}
         return base | (self.first if "request_so_far" in said else self.alone)
@@ -491,6 +495,7 @@ def test_words_that_name_only_someone_else_never_go_to_the_open_person(is_new):
     earlier = Request(person_id=RIYA.id, name_said="Riya")
     request = asyncio.run(understand(reader, said, [DADI, RIYA], NOW, earlier))
     assert request.person_id == DADI.id
+    assert request.meeting.kind == "their_home"
     assert reader.asked[-1] == said
 
 
@@ -554,4 +559,4 @@ def test_a_time_is_never_a_person(name):
     ],
 )
 def test_asking_to_see_each_other_is_noticed(said, in_person):
-    assert read(said)[0].is_in_person is in_person
+    assert (read(said)[0].meeting is not None) is in_person

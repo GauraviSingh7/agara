@@ -271,6 +271,8 @@ test("she can still take her answer back once the letter is closed", async () =>
 const TIMES = ["2026-12-27T13:30:00Z", "2026-12-28T04:30:00Z"];
 const question: GuestMoment = {
   minutes: 20,
+  way: "meet",
+  place: null,
   options: TIMES,
   chosen_start: null,
   none_suited: false,
@@ -319,4 +321,78 @@ test("a tap that did not arrive can be tried again, in her own language", async 
   fireEvent.click(await screen.findByRole("button", { name: /रविवार/ }));
   expect((await screen.findByRole("alert")).textContent).toBe("जवाब नहीं गया। फिर से कोशिश करें।");
   expect(screen.getByRole("button", { name: /रविवार/ })).toHaveProperty("disabled", false);
+});
+
+const meeting: GuestMoment = {
+  ...question,
+  way: "in_person",
+  minutes: 90,
+  place: { kind: "named", words: "Blue Tokai", map_url: "https://maps.example/blue-tokai" },
+};
+
+/** Words that would make a meeting sound like a call, in either language. */
+const OF_A_CALL = /call|ring|phone near|join|video|minutes|कॉल|फ़ोन पास|फ़ोन करें|मिनट|बात/i;
+
+function serveMeeting(language: string, moment: GuestMoment, settled = moment) {
+  // Her page never gets a number for a meeting, and a text has no talk of its own.
+  const letter = thought({
+    listener_language: language,
+    kind: "text",
+    voice_url: null,
+    words: "See you?",
+    translation: null,
+    read_aloud_url: null,
+    moment,
+  });
+  vi.stubGlobal("fetch", async (path: string) =>
+    path.endsWith("/time") ? json(settled) : json(letter),
+  );
+}
+
+test.each([
+  ["en-IN", "Om wants to meet you", "At Blue Tokai", "Open in Maps", "You will meet Om"],
+  ["hi-IN", "Om को आपसे मिलना है", "जगह: Blue Tokai", "नक्शे में देखें", "Om से मिलना तय हो गया"],
+])("a meeting says so and where, and nothing of a call (%s)", async (code, ...lines) => {
+  const [asked, at, map, agreed] = lines as [string, string, string, string];
+  serveMeeting(code, meeting, { ...meeting, options: [], chosen_start: TIMES[0]! });
+  show();
+  expect(await screen.findByText(asked)).toBeTruthy();
+  expect(screen.getByText(at, { exact: false })).toBeTruthy();
+  expect(screen.getByRole("link", { name: map }).getAttribute("href")).toBe(meeting.place!.map_url);
+  expect(document.body.textContent).not.toMatch(OF_A_CALL);
+
+  fireEvent.click(screen.getByRole("button", { name: /27/ }));
+  expect(await screen.findByText(agreed)).toBeTruthy();
+  expect(screen.getByText(at, { exact: false })).toBeTruthy();
+  expect(screen.getByText(/27 (December|दिसंबर)/)).toBeTruthy();
+  expect(screen.getAllByRole("link")).toHaveLength(1);
+  expect(document.body.textContent).not.toMatch(OF_A_CALL);
+});
+
+test.each([
+  [{ kind: "near", words: "near the station", map_url: null }, "Near the station"],
+  [{ kind: "my_home", words: null, map_url: null }, "At your home"],
+  [{ kind: "their_home", words: null, map_url: null }, "At Om's home"],
+  [{ kind: "open", words: null, map_url: null }, "Place not decided yet"],
+] as const)("a meeting's place reads %o", async (place, line) => {
+  serveMeeting("en-IN", { ...meeting, place });
+  show();
+  expect(await screen.findByText(line)).toBeTruthy();
+  expect(screen.queryByRole("link")).toBeNull();
+  expect(document.body.textContent).not.toMatch(OF_A_CALL);
+});
+
+test("a meeting with no time that suits asks her to say when, with no talk of a call", async () => {
+  serveMeeting("en-IN", { ...meeting, options: [], none_suited: true });
+  show();
+  expect(await screen.findByText("Tell Om below when you are free.")).toBeTruthy();
+  expect(document.body.textContent).not.toMatch(OF_A_CALL);
+});
+
+test("a call says nothing of a place", async () => {
+  serveQuestion(() => json({ ...question, options: [], chosen_start: TIMES[0] }));
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: /रविवार/ }));
+  expect(await screen.findByText("उस समय फ़ोन पास रखिए।")).toBeTruthy();
+  expect(document.querySelector(".meeting-place")).toBeNull();
 });

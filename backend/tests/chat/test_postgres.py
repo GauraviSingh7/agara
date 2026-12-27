@@ -11,13 +11,13 @@ from cryptography.fernet import Fernet
 from app.agent.times import When
 from app.agent.understand import Request
 from app.db.pool import make_pool
-from app.features.chat.models import ChatMessage, MomentCard, PlanCard
+from app.features.chat.models import CallCard, ChatMessage, MomentCard, PlanCard, TalkedCard
 from app.features.chat.queries import PostgresChat
 from app.features.memories.models import Fact
 from app.features.memories.sealed import Seal
 from app.features.memories.store import PostgresMemories
 from app.features.moments.allowed import PostgresAllowed
-from app.features.moments.models import Moment, Window, expiry_of, now
+from app.features.moments.models import Moment, Place, Window, expiry_of, now
 from app.features.moments.queries import PostgresMoments
 from app.features.moments.weekly_store import PostgresWeekly, WeeklyCall
 from app.features.reminders.store import PostgresReminders, Reminder
@@ -85,6 +85,52 @@ def test_a_moment_round_trips_and_is_settled_once(with_pool):
         assert (reopened.state, reopened.round) == ("asking", 2)
         assert (await store.close(declined.id)).state == "closed"
         assert await store.agree(declined.id, declined.options[0]) is None
+
+    with_pool(work)
+
+
+def test_a_meeting_and_its_place_are_kept(with_pool, database_url):
+    place = Place("named", "Blue Tokai")
+    lunch = moment(way="in_person", minutes=90, place=place)
+    home = moment(way="in_person", place=Place("my_home"))
+
+    async def work(pool):
+        store = PostgresMoments(pool)
+        for one in (lunch, home):
+            await store.add(one)
+        assert await store.get(lunch.id) == lunch and await store.get(home.id) == home
+        # Moving it keeps the place.
+        later = [start + timedelta(days=7) for start in lunch.options]
+        moved = await store.next_round(replace(lunch, options=later))
+        assert (moved.way, moved.place) == ("in_person", place)
+
+    with_pool(work)
+
+    with psycopg.connect(database_url, autocommit=True) as db:
+        with pytest.raises(psycopg.errors.CheckViolation):
+            db.execute("update moments set way = 'meet' where id = %s", (lunch.id,))
+        with pytest.raises(psycopg.errors.CheckViolation):
+            db.execute(
+                "insert into weekly_calls (owner_id, person_id, minutes, way, moment_id)"
+                " values (%s, %s, 90, 'in_person', %s)",
+                (OM, DADI.id, lunch.id),
+            )
+
+
+def test_cards_about_a_meeting_round_trip(with_pool):
+    place = Place("near", "near the station")
+    cards = [
+        PlanCard(request=Request(person_id=DADI.id, meeting=place, meal="lunch"), way="in_person"),
+        CallCard(person_id=DADI.id, meeting=Place("open")),
+        TalkedCard(person_id=DADI.id, way="in_person"),
+    ]
+    messages = [ChatMessage(owner_id=OM, author="agent", card=card) for card in cards]
+
+    async def work(pool):
+        chat = PostgresChat(pool)
+        for message in messages:
+            await chat.add(message)
+            assert await chat.get(OM, message.id) == message
 
     with_pool(work)
 

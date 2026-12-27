@@ -61,7 +61,14 @@ def test_only_the_one_who_deleted_it_is_asked_and_only_once(om, riya, agreed, ca
     look()
     asked = [card for card in cards(riya) if card["kind"] == "dropped"]
     assert asked == [
-        {"kind": "dropped", "nickname": "Omi", "has_app": True, "start": agreed["chosen_start"]}
+        {
+            "kind": "dropped",
+            "nickname": "Omi",
+            "has_app": True,
+            "start": agreed["chosen_start"],
+            "way": "meet",
+            "place": None,
+        }
     ]
     # Om hears nothing yet, and the call stands.
     assert last(om)["card"]["state"] == "agreed"

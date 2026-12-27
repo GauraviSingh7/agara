@@ -10,10 +10,18 @@ from uuid import UUID, uuid4
 # suggesting: no time is left that suits both, and the asker can let the agents look further ahead.
 # The last three are final.
 State = Literal["looking", "asking", "suggesting", "agreed", "closed", "withdrawn"]
-Way = Literal["meet", "phone"]
+# meet is Google Meet. Meeting face to face is in_person.
+Way = Literal["meet", "phone", "in_person"]
+PlaceKind = Literal["named", "near", "my_home", "their_home", "open"]
 
 MAX_OPTIONS = 3
 LONGEST = timedelta(minutes=240)
+# How long after it starts an agreed moment is still listed, so that even the longest one is over
+# and can be asked about.
+LISTED_FOR = LONGEST + timedelta(hours=24)
+# Kept free before and after a meeting, for the way there and back. We don't know the real one.
+TRAVEL = timedelta(minutes=30)
+LONGEST_PLACE = 60
 
 
 def now() -> datetime:
@@ -26,6 +34,14 @@ class Window:
 
     start: datetime
     end: datetime
+
+
+@dataclass(frozen=True)
+class Place:
+    """Where to meet, seen from the one who asked. Only named and near have words."""
+
+    kind: PlaceKind
+    words: str | None = None
 
 
 @dataclass(frozen=True)
@@ -50,9 +66,16 @@ class Moment:
     refused: list[datetime] = field(default_factory=list)
     # The agreed time that was given up, once the call is moved or cancelled.
     moved_from: datetime | None = None
+    # Only for in_person.
+    place: Place | None = None
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=now)
     updated_at: datetime = field(default_factory=now)
+
+    @property
+    def is_meeting(self) -> bool:
+        """Face to face, and not a call."""
+        return self.way == "in_person"
 
     @property
     def is_open(self) -> bool:

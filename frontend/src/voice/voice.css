@@ -20,6 +20,18 @@
   font: 400 28px / 1.15 var(--font-serif);
 }
 
+.meeting-place {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* On a line of its own, and tall enough to tap. */
+.meeting-place__map {
+  display: block;
+  width: fit-content;
+  padding: 12px 0;
+}
+
 /* Letter */
 .letter {
   background: var(--color-raised);

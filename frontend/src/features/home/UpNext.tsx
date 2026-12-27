@@ -2,9 +2,10 @@ import { useState } from "react";
 import { useWords } from "../../voice/words";
 import { clockOf } from "../../voice/when";
 import { stopWeekly } from "../chat/api";
+import { Place } from "../chat/Place";
 import type { UpcomingCall } from "./data";
 
-/** The next call, set like a page torn from a calendar. */
+/** The next call or meeting, set like a page torn from a calendar. */
 export function UpNext({
   call,
   onChanged,
@@ -41,10 +42,17 @@ export function UpNext({
       </time>
       <div className="stack">
         <p className="up-next__what">
-          {words.home.callWith(call.person, clockOf(call.start, words.locale))}
+          {call.way === "in_person"
+            ? words.home.meet.with(call.person, clockOf(call.start, words.locale))
+            : words.home.callWith(call.person, clockOf(call.start, words.locale))}
         </p>
-        <p className="note">{words.home.minutesOn(call.minutes, call.way)}</p>
-        {call.joinUrl ? (
+        {call.way === "in_person" ? (
+          // Nothing to join and nobody to ring, so only where to go.
+          <Place place={call.place} nickname={call.person} />
+        ) : (
+          <p className="note">{words.home.minutesOn(call.minutes, call.way)}</p>
+        )}
+        {call.way === "in_person" ? null : call.joinUrl ? (
           <a className="button button--main" href={call.joinUrl} target="_blank" rel="noreferrer">
             {words.times.join}
           </a>

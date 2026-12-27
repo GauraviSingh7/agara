@@ -14,13 +14,15 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.agent.repeats import Repeats
 from app.agent.understand import Intent, Request
 from app.calendar.events import CalendarEvent
-from app.features.moments.models import Way, Window, now
+from app.features.moments.models import Place, Way, Window, now
+from app.features.moments.place_out import PlaceOut
+from app.features.places.models import Kind
 from app.features.reminders.store import State as ReminderState
+from app.features.suggestions.reasons import Code
+from app.features.suggestions.sets import State as SetState
 from app.features.thoughts.models import SeenThought
 
 Author = Literal["me", "agent"]
-# Long enough to catch up, and short enough to say yes to.
-USUAL_MINUTES = 20
 # Why the agent asks who is meant.
 # With none_planned, only the people they have no call with are shown.
 WhyWho = Literal[
@@ -96,8 +98,8 @@ class CallCard(_Kept):
     best_time: datetime | None = None
     # A second person they asked for in the same message.
     left_out: str | None = None
-    # They asked to meet, and this is only a call.
-    is_in_person: bool = False
+    # They asked to meet, and this person can only be rung to agree on it.
+    meeting: Place | None = None
     # Set when the agent suggested this call, so tapping Call marks the suggestion acted on.
     nudge_id: UUID | None = None
     # The reminder kept for `best_time`, for someone who can only be rung.
@@ -143,6 +145,8 @@ class TalkedCard(_Kept):
     kind: Literal["talked"] = "talked"
     person_id: UUID
     answer: Literal["yes", "no"] | None = None
+    # in_person asks "Did you two meet?".
+    way: Way = "meet"
 
 
 class DroppedCard(_Kept):
@@ -217,6 +221,23 @@ class MemoriesCard(_Kept):
     to_forget: bool = False
 
 
+class SuggestionsCard(_Kept):
+    """Places for two people to meet at, for either of them."""
+
+    kind: Literal["suggestions"] = "suggestions"
+    set_id: UUID
+    # The asker's own request, to turn into a call instead. The other person's card has none.
+    request: Request | None = None
+
+
+class NearbyCard(_Kept):
+    """Both pressed "Up for a plan?". Nothing about where."""
+
+    kind: Literal["nearby"] = "nearby"
+    # The other one, in the reader's circle.
+    person_id: UUID
+
+
 Card = Annotated[
     WhoCard
     | PlanCard
@@ -233,7 +254,9 @@ Card = Annotated[
     | RemindersCard
     | MemoryCard
     | MemoriesCard
-    | CalendarCard,
+    | CalendarCard
+    | SuggestionsCard
+    | NearbyCard,
     Field(discriminator="kind"),
 ]
 
@@ -288,14 +311,15 @@ class PlanOut(BaseModel):
     repeats: Repeats | None
     is_again_this_week: bool
     because: list[str]
-    # They asked to meet in person, and this would only be a call.
-    is_in_person: bool
+    place: PlaceOut | None
+    # "Find us a place" can be offered.
+    can_suggest: bool
 
 
 class NoTimesOut(BaseModel):
     kind: Literal["no_times"] = "no_times"
     nickname: str
-    is_in_person: bool
+    way: Way
 
 
 class CallOut(BaseModel):
@@ -310,7 +334,9 @@ class CallOut(BaseModel):
     # Where `best_time` is kept now. None once it was removed or moved.
     kept_in: Literal["reminders", "calendar"] | None
     left_out: str | None
-    is_in_person: bool
+    # in_person: ring them to agree on where and when to meet.
+    way: Literal["phone", "in_person"]
+    place: PlaceOut | None
 
 
 class MomentOut(BaseModel):
@@ -322,6 +348,7 @@ class MomentOut(BaseModel):
     has_app: bool
     minutes: int
     way: Way
+    place: PlaceOut | None
     # out_of_times: nothing left suits both, and the asker can let the agents look further ahead.
     state: Literal["asking", "agreed", "none_suited", "out_of_times", "cancelled", "over"]
     # The agreed time that was given up, when the call was moved or cancelled.
@@ -349,6 +376,8 @@ class MoveOut(BaseModel):
     options: list[datetime]
     from_answer: bool
     minutes: int | None
+    way: Way
+    place: PlaceOut | None
 
 
 class CancelOut(BaseModel):
@@ -356,6 +385,8 @@ class CancelOut(BaseModel):
     nickname: str
     has_app: bool
     start: datetime | None
+    way: Way
+    place: PlaceOut | None
 
 
 class TalkedOut(BaseModel):
@@ -365,6 +396,7 @@ class TalkedOut(BaseModel):
     person_id: UUID
     language: str
     answer: Literal["yes", "no"] | None
+    way: Way
 
 
 class DroppedOut(BaseModel):
@@ -372,6 +404,8 @@ class DroppedOut(BaseModel):
     nickname: str
     has_app: bool
     start: datetime
+    way: Way
+    place: PlaceOut | None
 
 
 class ThoughtCardOut(BaseModel):
@@ -431,6 +465,43 @@ class MemoriesOut(BaseModel):
     memories: list[MemoryLine]
 
 
+class SuggestedPlaceOut(BaseModel):
+    place_id: str
+    name: str
+    kind: Kind
+    # About the reader and the place, and nothing else.
+    reasons: list[Code]
+    map_url: str | None
+
+
+class TimeOut(BaseModel):
+    start: datetime
+    place_ids: list[str]
+
+
+class SuggestionsOut(BaseModel):
+    kind: Literal["suggestions"] = "suggestions"
+    set_id: UUID
+    nickname: str
+    mine: bool
+    state: SetState
+    cards: list[SuggestedPlaceOut]
+    # Empty until it is sent.
+    times: list[TimeOut]
+    # The asker is told only yes or no, never what kind of no.
+    agreed: bool | None
+    place_name: str | None
+    chosen_start: datetime | None
+    # They have not said what they like yet.
+    asks_tastes: bool
+
+
+class NearbyOut(BaseModel):
+    kind: Literal["nearby"] = "nearby"
+    nickname: str
+    person_id: UUID
+
+
 CardOut = Annotated[
     WhoOut
     | PlanOut
@@ -447,7 +518,9 @@ CardOut = Annotated[
     | RemindersOut
     | MemoryOut
     | MemoriesOut
-    | CalendarCard,
+    | CalendarCard
+    | SuggestionsOut
+    | NearbyOut,
     Field(discriminator="kind"),
 ]
 
@@ -478,3 +551,8 @@ class YesIn(BaseModel):
     """The words to send. Without them, the voice note from the chat goes instead."""
 
     words: str | None = None
+    # For a meeting: the place as typed or changed on the card. "" leaves it open, and None is as
+    # shown.
+    place: str | None = None
+    # "Make it a call instead": the new plan is shown, and nothing is sent.
+    as_call: bool = False
