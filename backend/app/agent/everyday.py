@@ -78,7 +78,7 @@ def small_talk(said: str) -> SmallTalk | None:
 
 
 def begins_as_small_talk(said: str) -> SmallTalk | None:
-    """For "hi Atlas", which nobody understood as anything else."""
+    """For "hi Agara", which nobody understood as anything else."""
     first = next(iter(re.split(r"[\s,.!]+", said.strip())), "")
     return small_talk(first)
 

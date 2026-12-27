@@ -31,7 +31,7 @@ _SHARE_TIMES = {
 }
 
 # For a link that no longer works, so the preview gives nothing away.
-CLOSED = Preview("en", "AI Atlas", "Small thoughts between people who love each other.")
+CLOSED = Preview("en", "Agara", "Small thoughts between people who love each other.")
 
 
 def _interface(language: str) -> str:

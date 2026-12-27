@@ -218,3 +218,10 @@ def test_link_keys_never_reach_the_request_log(caplog):
         for path in ("/g/KEY", "/v1/guest/KEY/reply", "/v1/files/om/voice.webm?until=1&sig=KEY"):
             access.info('%s - "%s %s HTTP/%s" %d', "1.2.3.4", "GET", path, "1.1", 200)
     assert "KEY" not in caplog.text and "/v1/guest/***/reply" in caplog.text
+
+
+def test_previews_say_agara_not_the_old_name(guest, link):
+    for page in (guest.get(f"/g/{link}"), guest.get("/g/nope")):
+        assert '<meta property="og:site_name" content="Agara">' in page.text
+        assert "AI Atlas" not in page.text
+    assert "<title>Agara</title>" in guest.get("/g/nope").text
