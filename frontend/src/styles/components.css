@@ -200,3 +200,25 @@
 .check input:checked::after {
   transform: rotate(40deg) scale(1);
 }
+
+/* A card: a hairline box with a blue edge, for something the agent is asking or telling you. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1.5px solid var(--color-line);
+  border-left: 4px solid var(--color-blue);
+  background: var(--color-paper);
+}
+
+.card__title {
+  font: 400 clamp(26px, 2.4vw, 32px) / 1.1 var(--font-serif);
+  text-wrap: balance;
+}
+
+.card__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}

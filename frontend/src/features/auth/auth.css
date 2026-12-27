@@ -11,7 +11,6 @@
 
 /* The landing is three screens tall. Its stage stays put while the pictures move past it. */
 .landing {
-  --p: 0;
   height: 280dvh;
 }
 
@@ -44,26 +43,37 @@
 }
 
 .landing__steps li {
-  width: 14px;
+  width: 30px;
   height: 2px;
   background: color-mix(in srgb, var(--color-paper) 45%, transparent);
+  transform: scaleX(0.47);
+  transform-origin: left;
   transition:
-    width var(--slow) var(--ease),
+    transform var(--slow) var(--ease),
     background var(--fast);
 }
 
 .landing__steps li[data-active] {
-  width: 30px;
   background: var(--color-paper);
+  transform: none;
 }
 
-/* Each picture rests where it is placed, tilts a little, and rises at its own speed. */
+/*
+ * Each picture rests centred on its place and tilts a little. Scrolling moves it from script, one
+ * element at a time (see fly in SignInScreen), so it flies out along its own line from the middle of
+ * the screen, growing as it comes towards you and fading as it goes. Here is only where it rests.
+ */
 .landing__tile {
   position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--width);
   z-index: 2;
   rotate: var(--tilt);
-  translate: calc(var(--p) * var(--drift) * 1vw) calc(var(--p) * var(--speed) * -70vh);
-  will-change: translate;
+  translate: -50% -50%;
+  /* Their own layers, moved by the graphics chip alone. */
+  will-change: translate, scale, opacity;
+  backface-visibility: hidden;
   animation: arrive 1s var(--ease) var(--delay) both;
 }
 
@@ -79,11 +89,11 @@
   top: 50%;
   left: 50%;
   z-index: 1;
-  width: min(52vw, 900px);
+  /* Wide, but never taller than about half the window, so the pictures above and below stay clear. */
+  width: min(52vw, 900px, 88dvh);
   aspect-ratio: 16 / 10;
   translate: -50% -50%;
-  scale: calc(1 + var(--p) * 0.08);
-  opacity: calc(1 - var(--p) * 0.55);
+  will-change: scale, opacity;
 }
 
 .landing__image .artwork {
@@ -95,13 +105,15 @@
   top: 50%;
   left: 50%;
   z-index: 4;
-  width: min(94vw, 1400px);
+  /* Narrow enough to break into two lines between the side columns. */
+  width: min(58vw, 1000px);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  translate: -50% calc(-50% - var(--p) * 16vh);
+  translate: -50% -50%;
   text-align: center;
+  will-change: translate;
 }
 
 .landing__kicker {
@@ -111,7 +123,7 @@
 }
 
 .landing__title {
-  font: 400 clamp(44px, 9.2vw, 150px) / 0.93 var(--font-serif);
+  font: 400 clamp(44px, 8.6vw, 140px) / 0.93 var(--font-serif);
   letter-spacing: -0.01em;
   text-transform: uppercase;
   text-wrap: balance;
@@ -140,13 +152,16 @@
     width: 88vw;
   }
 
-  .landing__tile {
-    translate: 0 calc(var(--p) * var(--speed) * -40vh);
+  /* Only some pictures fit round the image on a narrow screen. They sit above and below it, and
+     as you scroll they fly out along their own lines, away from it. */
+  .landing__tile:not(.landing__tile--narrow) {
+    display: none;
   }
 
-  /* Fewer pictures on a narrow screen, so the headline keeps room. */
-  .landing__tile:nth-of-type(n + 6) {
-    display: none;
+  .landing__tile--narrow {
+    left: var(--narrow-x);
+    top: var(--narrow-y);
+    width: var(--narrow-width);
   }
 }
 

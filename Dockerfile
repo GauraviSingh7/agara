@@ -9,6 +9,8 @@ COPY frontend/package.json frontend/package-lock.json ./
 # npm says nothing when an optional part fails to download, and Vite can't run without one of them.
 RUN npm ci && node -e "import('rolldown')"
 COPY frontend/ ./
+# A public address never shows invented updates, books or memories. See frontend/src/features/home/samples.ts.
+ENV VITE_SHOW_SAMPLES=false
 RUN npm run build
 
 FROM python:3.12-slim

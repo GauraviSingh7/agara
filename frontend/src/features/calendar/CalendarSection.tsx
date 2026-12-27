@@ -3,7 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { type CalendarLink, disconnect, getCalendar, startConnecting } from "./api";
 import { useCalendarWords } from "./words";
 
-/** Connects your own Google Calendar. Shows nothing where the server can't offer it. */
+/** Connects your own Google Calendar. Shows nothing where the server can't offer it. It sits in the
+ * setup form, so it takes that page's group styling. */
 export function CalendarSection() {
   const words = useCalendarWords();
   const [link, setLink] = useState<CalendarLink | null>(null);
@@ -33,8 +34,10 @@ export function CalendarSection() {
 
   if (!link?.is_available) return null;
   return (
-    <section className="stack">
-      <h2 className="card__title">{words.title}</h2>
+    <section className="setup__group" aria-labelledby="calendar-title">
+      <h2 id="calendar-title" className="setup__legend" data-step="05">
+        {words.title}
+      </h2>
       {link.is_connected ? (
         <>
           <p role="status">{words.connected(link.email)}</p>
