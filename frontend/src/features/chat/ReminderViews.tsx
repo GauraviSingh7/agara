@@ -47,8 +47,10 @@ export function ReminderView({ card, isBusy, run }: Doing & { card: ReminderCard
               : chat.reminderKept}
       </h2>
       <p>{card.what}</p>
-      {!isOver && !card.is_due && (
-        <p className="note">{card.at ? whenOf(card.at, words.locale) : chat.reminderNoTime}</p>
+      {card.state === "pending" && !card.is_due && (
+        <p className="note">
+          {card.at ? whenOf(card.at, words.locale) : card.next_free ? chat.reminderNextFree : chat.reminderNoTime}
+        </p>
       )}
       {!isOver && card.at && card.repeats && (
         <p className="note">{repeatsOf(card.at, card.repeats, words)}</p>
@@ -104,6 +106,9 @@ export function ReminderList({ list, isBusy, run }: Doing & { list: ReminderLine
             <span>
               {one.what}
               {one.at && <span className="note lines__when">{whenOf(one.at, words.locale)}</span>}
+              {one.next_free && one.state === "pending" && (
+                <span className="note lines__when">{words.chat.reminderNextFree}</span>
+              )}
               {one.at && one.repeats && (
                 <span className="note lines__when">{repeatsOf(one.at, one.repeats, words)}</span>
               )}

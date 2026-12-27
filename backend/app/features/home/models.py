@@ -35,6 +35,7 @@ class ReminderOut(BaseModel):
     id: UUID
     what: str
     at: datetime | None
+    next_free: bool
 
 
 class HomeOut(BaseModel):

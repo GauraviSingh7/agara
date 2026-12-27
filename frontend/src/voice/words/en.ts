@@ -418,6 +418,7 @@ export const en = {
     reminderDone: "Done",
     reminderRemoved: "Reminder removed",
     reminderNoTime: "It's on your list. To be reminded, tell me when.",
+    reminderNextFree: "When you're next free.",
     markDone: "Done",
     markDoneOf: (what: string) => `Done: ${what}`,
     removeReminder: "Remove this reminder",

@@ -33,6 +33,14 @@ MAX_MINUTES_AHEAD = 7 * 24 * 60
 
 # "Remind me", said in so many words.
 _REMIND_ME = re.compile(r"\bremind\s+me\b|\byaad\s+dil\w+|याद\s+दिल", re.IGNORECASE)
+_NEXT_FREE = re.compile(
+    r"\b(?:when(?:ever)?|once|as soon as|next time)\s+i(?:['’]?m| am)\s+(?:next\s+)?free\b"
+    r"|\bmy next free (?:slot|moment)\b"
+    r"|\bjab\s+(?:main|mai|mein)\s+(?:free|khaali|khali)\b"
+    r"|जब\s+मैं\s+(?:खाली|ख़ाली|फ्री|फ़्री|free)",
+    re.IGNORECASE,
+)
+_CALL = re.compile(r"\b(?:call|ring|phone|talk to|baat)\b|कॉल|फ़ोन|फोन|बात", re.IGNORECASE)
 _NOTE_THIS = re.compile(
     r"^\W*(?:please\s+)?(?:note\s+kar\s*(?:lo|lena|do)|note\s+(?:this|down)|नोट\s+कर\s*(?:लो|लेना|दो))[\s,:-]+",
     re.IGNORECASE,
@@ -40,6 +48,15 @@ _NOTE_THIS = re.compile(
 _WAKES = re.compile(
     r"\bwake\s+me\b|\b(utha|jaga)\s+(dena|do|dijiye)\b|उठा\s+द|जगा\s+द", re.IGNORECASE
 )
+
+
+def when_free(said: str) -> bool:
+    """Only the speaker's own availability, never 'when Dadi is free'."""
+    return _NEXT_FREE.search(said) is not None
+
+
+def is_call(what: str) -> bool:
+    return _CALL.search(what) is not None
 
 
 def asks_to_be_reminded(said: str) -> bool:
@@ -194,6 +211,7 @@ at 19:00, part any
 "Kal subah mujhe Mausi ko phone karne ki yaad dilana": remind, remind_of "Mausi ko phone karne", \
 day tomorrow, part morning
 "Remind me in 20 minutes to turn off the gas": remind, remind_of "turn off the gas", in_minutes 20
+"Remind me to call Dadi when I'm free": remind, remind_of "call Dadi", no day or clock time
 "Note kar lo, Bua ko paise dene hai": remind, remind_of "Bua ko paise dene hai"
 "Remind me every Friday to water the plants": remind, remind_of "water the plants", day friday
 "Har roz raat ko darwaza band karne ki yaad dilana": remind, remind_of "darwaza band karne", day \

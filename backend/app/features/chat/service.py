@@ -9,7 +9,7 @@ from itertools import takewhile
 from typing import Literal
 from uuid import UUID, uuid5
 
-from app.agent.errands import ERRANDS, asks_to_be_reminded, understand_all
+from app.agent.errands import ERRANDS, asks_to_be_reminded, is_call, understand_all, when_free
 from app.agent.everyday import begins_as_small_talk, small_talk, wants_a_new_one
 from app.agent.follow_up import FollowUp, follow_up
 from app.agent.hear_fact import HeardFact, hear_facts, looks_like_a_fact, wants_a_reminder
@@ -426,7 +426,7 @@ async def _understood(
         return await _remember(ctx, mine, facts, earlier, here)
     match request.intent:
         case "remind":
-            return [await _remind(ctx, mine, request, here)]
+            return [await _remind(ctx, mine, request, here, people)]
         case "see_reminders":
             return [RemindersCard()]
     # "What do I have on Sunday?" is about the whole day, and not only the call in it.
@@ -652,7 +652,9 @@ def _move_card(moment: Moment, draft: Moment) -> MoveCard:
     )
 
 
-async def _remind(ctx: VoiceContext, mine: ChatMessage, request: Request, here: datetime) -> Card:
+async def _remind(
+    ctx: VoiceContext, mine: ChatMessage, request: Request, here: datetime, people: list[Person]
+) -> Card:
     kept = request.reminder_id and await ctx.reminders.get(mine.owner_id, request.reminder_id)
     if kept and kept.state != "pending":
         # It has rung or was removed since, so this is a new one.
@@ -671,11 +673,16 @@ async def _remind(ctx: VoiceContext, mine: ChatMessage, request: Request, here: 
         return HelpCard(why="time_passed")
     # The ID comes from the message, so a resend does not add it twice.
     reminder_id = request.reminder_id or uuid5(mine.id, "reminder")
+    next_free = at is None and when_free(mine.words)
+    call = next_free and is_call(request.remind_of)
+    person = one_named(request.remind_of, people) if call else None
     await ctx.reminders.save(
         Reminder(
             id=reminder_id,
             owner_id=mine.owner_id,
             what=request.remind_of,
+            next_free=next_free,
+            person_id=person.id if person else None,
             at=at,
             repeats=request.repeats if at else None,
         )
@@ -759,7 +766,9 @@ async def _own_time(
     for window in windows_for(request.when, USUAL_MINUTES, now().astimezone(zone)):
         for planned in await ctx.reminders.open(owner_id):
             is_theirs = planned.person_id == person.id and planned.state == "pending"
-            if is_theirs and abs(planned.at - window.start) < timedelta(minutes=USUAL_MINUTES):
+            if not is_theirs or not planned.at:
+                continue
+            if abs(planned.at - window.start) < timedelta(minutes=USUAL_MINUTES):
                 return window.start
     return None
 

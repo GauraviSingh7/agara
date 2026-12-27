@@ -156,6 +156,7 @@ export type Repeats = "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
 
 export interface ReminderLine {
   reminder_id: string;
+  next_free?: boolean;
   what: string;
   /** Null when they said no time. */
   at: string | null;
