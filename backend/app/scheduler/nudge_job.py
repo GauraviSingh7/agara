@@ -16,8 +16,9 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from app.calendar.freebusy import get_calendar_client
 from app.calendar.slots import FreeSlot
 from app.core.config import get_settings
-from app.core.matching import filter_min_length
+from app.core.matching import contains_now, filter_min_length
 from app.core.rhythm import PersonRhythm
+from app.core.time_utils import is_quiet
 from app.features.auth.models import Account
 from app.features.calls import talks
 from app.features.chat.inbox import tell
@@ -27,6 +28,7 @@ from app.features.moments.models import Window
 from app.features.nudges import queries as nudge_queries
 from app.features.nudges import service as nudges
 from app.features.reminders import service as reminders
+from app.features.reminders.mine import deliver
 from app.scheduler.people_provider import get_people_provider
 from app.voice.context import VoiceContext
 
@@ -94,7 +96,18 @@ async def nudge_into_chat(ctx: VoiceContext, account: Account, now: datetime) ->
     now = now.astimezone(_zone_of(account))
     # Their real calendar. Without one connected, only their quiet hours count.
     windows = await ctx.calendars.free(user_id, [Window(now, now + LOOKS_AHEAD)])
-    free = [FreeSlot(start=window.start, end=window.end) for window in windows]
+    # A gap between two meetings is no time to call anyone.
+    slots = [FreeSlot(start=window.start, end=window.end) for window in windows]
+    free = filter_min_length(slots, USUAL_MINUTES)
+    quiet = (account.quiet_from, account.quiet_until)
+    if not is_quiet(now, *quiet) and contains_now(free, now):
+        waiting = await ctx.reminders.waiting_for_free_time(user_id)
+        if waiting:
+            # What they asked for comes before a suggestion and doesn't use up the day's pick.
+            await deliver(ctx, waiting)
+            result = await run_for_user(user_id, now, [], quiet=quiet, free=free)
+            result["reminders_fired"].extend(str(r.id) for r in waiting)
+            return result
     people = [
         PersonRhythm(
             person_id=p.id,
@@ -109,9 +122,8 @@ async def nudge_into_chat(ctx: VoiceContext, account: Account, now: datetime) ->
         user_id,
         now,
         people,
-        quiet=(account.quiet_from, account.quiet_until),
-        # A gap between two meetings is no time to call anyone.
-        free=filter_min_length(free, USUAL_MINUTES),
+        quiet=quiet,
+        free=free,
     )
     if result["nudge_id"]:
         card = CallCard(

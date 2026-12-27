@@ -424,6 +424,7 @@ class HelpOut(BaseModel):
 
 class ReminderLine(BaseModel):
     reminder_id: UUID
+    next_free: bool
     what: str
     at: datetime | None
     state: ReminderState

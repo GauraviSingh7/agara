@@ -545,6 +545,13 @@ test("updates say when a weekly call is up again this week", async () => {
   expect(await screen.findByText("Your weekly call with Dadi is up again this week")).toBeTruthy();
 });
 
+test("home shows when a reminder is waiting for free time", async () => {
+  home = { people: PEOPLE, next_call: CALL, reminders: [{ ...REMINDERS[1], next_free: true }] };
+  open();
+  expect(await screen.findByText("When you're next free.")).toBeTruthy();
+  expect(screen.queryByText("No time set")).toBeNull();
+});
+
 test("a reminder that repeats says how often", async () => {
   messages = [agent("a1", { kind: "reminders", reminders: [{ reminder_id: "r1", what: "buy milk", at: SUNDAY, state: "pending", repeats: "weekly" }] })];
   open();

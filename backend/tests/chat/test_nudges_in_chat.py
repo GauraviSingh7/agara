@@ -34,6 +34,66 @@ def account(user_id=OM, zone="Asia/Kolkata", quiet_from=time(22), quiet_until=ti
 OM_ACCOUNT = account()
 
 
+@pytest.mark.parametrize(
+    "said, what",
+    [
+        ("Remind me to call Dadi when I'm free", "call Dadi"),
+        ("remind me when im free to call Dadi", "call Dadi"),
+        ("Jab main free hoon tab Dadi ko call karna yaad dilana", "Dadi ko call karna"),
+        ("जब मैं खाली हूँ तो दादी को फ़ोन करना याद दिलाना", "दादी को फ़ोन करना"),
+    ],
+)
+async def test_a_call_waits_for_my_next_free_moment(context, om, riya, plan, said, what):
+    kept = plan(om, said, None, intent="remind", remind_of=what)["card"]
+    assert kept["next_free"] and kept["at"] is None
+    context.calendars = Busy(FREE, FREE + timedelta(hours=1))
+    for tick in (FREE.replace(hour=7), FREE - timedelta(minutes=5), FREE):
+        await nudge_into_chat(context, OM_ACCOUNT, tick)
+    assert cards(om) == [kept]
+
+    later = FREE + timedelta(hours=1)
+    result = await nudge_into_chat(context, OM_ACCOUNT, later)
+    assert result["nudge_id"] is None
+    first, due = cards(om)
+    assert first["state"] == "fired"
+    assert due["kind"] == "call" and due["nickname"] == "Dadi"
+    assert cards(riya) == []
+    await nudge_into_chat(context, OM_ACCOUNT, later + timedelta(minutes=15))
+    assert cards(om).count(due) == 1
+
+
+async def test_a_cancelled_or_rescheduled_reminder_no_longer_waits_for_free_time(
+    context, om, plan, circles
+):
+    circles.clear()
+    said = "Remind me to buy milk when I am free"
+    kept = plan(om, said, None, intent="remind", remind_of="buy milk")["card"]
+    assert kept["next_free"]
+    address = f"/v1/reminders/{kept['reminder_id']}"
+    assert om.delete(address).status_code == 204
+    await nudge_into_chat(context, OM_ACCOUNT, FREE)
+    assert cards(om)[0]["state"] == "cancelled"
+    assert om.post(f"{address}/back").status_code == 204
+    assert cards(om)[0]["next_free"]
+    moved = plan(
+        om, "Move the milk reminder to tomorrow at 6 pm", None,
+        intent="other", day="tomorrow", at="18:00",
+    )["card"]
+    assert moved["at"] and not moved["next_free"]
+    await nudge_into_chat(context, OM_ACCOUNT, FREE)
+    assert len(cards(om)) == 2 and cards(om)[0]["state"] == "pending"
+
+
+async def test_only_requested_free_time_reminders_ring(context, om, plan, circles):
+    circles.clear()
+    for what, when in [("buy milk", "when I’m free"), ("ask when Riya is free", "")]:
+        plan(om, f"Remind me to {what} {when}", None, intent="remind", remind_of=what)
+    await nudge_into_chat(context, OM_ACCOUNT, FREE)
+    first, second, due = cards(om)
+    assert first["state"] == "fired" and second["state"] == "pending"
+    assert due["is_due"] and due["what"] == "buy milk"
+
+
 class Busy:
     """A real calendar, with these hours taken."""
 

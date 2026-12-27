@@ -126,7 +126,7 @@ async def _change_reminder(
     if at <= here:
         return HelpCard(why="time_passed")
     if found.state == "pending":
-        changed = replace(found, at=at)
+        changed = replace(found, at=at, next_free=False)
     else:
         # It has rung already, so this is a new one in its place, for the same person.
         changed = Reminder(

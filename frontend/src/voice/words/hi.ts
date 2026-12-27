@@ -407,6 +407,7 @@ export const hi: Words = {
     reminderDone: "हो गया",
     reminderRemoved: "हटा दिया",
     reminderNoTime: "यह आपकी सूची में है। याद दिलाने के लिए समय बताइए।",
+    reminderNextFree: "अगली बार जब आप खाली हों।",
     markDone: "हो गया",
     markDoneOf: (what) => `हो गया: ${what}`,
     removeReminder: "यह याद हटाएँ",

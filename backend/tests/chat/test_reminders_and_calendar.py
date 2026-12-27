@@ -195,6 +195,14 @@ def test_reminders_and_calendars_on_a_real_postgres(database_url):
             assert await store.put_back(OM, soon.id, soon.at)
             assert await store.get(OM, soon.id) == soon
 
+            waiting = Reminder(owner_id=OM, what="call Amma", next_free=True)
+            await store.save(waiting)
+            assert await store.waiting_for_free_time(OM) == [waiting]
+            assert await store.waiting_for_free_time(RIYA) == []
+            assert await store.due() == []
+            await store.mark_fired(waiting.id)
+            assert await store.waiting_for_free_time(OM) == []
+
             accounts = PostgresCalendarAccounts(pool, Seal(None))
             assert await accounts.get(OM) is None
             for token in ("one", "two"):

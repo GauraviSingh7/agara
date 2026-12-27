@@ -36,6 +36,7 @@ export interface UpcomingCall {
 export interface Reminder {
   id: string;
   title: string;
+  nextFree: boolean;
   /** ISO time, or null for one that waits on the list. */
   at: string | null;
   /** How often it comes back. Null for once. */
@@ -117,7 +118,7 @@ interface HomeRow {
     is_mine: boolean;
     join_url: string | null;
   } | null;
-  reminders: { id: string; what: string; at: string | null }[];
+  reminders: { id: string; what: string; at: string | null; next_free?: boolean }[];
 }
 
 interface NudgeRow {
@@ -180,6 +181,7 @@ export async function loadHome(): Promise<Home> {
     reminders: reminders.map((row) => ({
       id: row.id,
       title: row.what,
+      nextFree: !!row.next_free,
       at: row.at,
       repeats: known.repeats.get(row.id) ?? null,
     })),

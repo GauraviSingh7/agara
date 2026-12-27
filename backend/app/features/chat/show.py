@@ -227,6 +227,7 @@ def _line(reminder: Reminder) -> dict:
         "reminder_id": reminder.id,
         "what": reminder.what,
         "at": reminder.at,
+        "next_free": reminder.next_free,
         "state": reminder.state,
         "repeats": reminder.repeats,
     }
