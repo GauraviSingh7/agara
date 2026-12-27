@@ -9,6 +9,7 @@ from uuid import UUID
 
 from app.features.moments import service as moments
 from app.features.moments.models import Moment
+from app.features.moments.place_out import place_out
 from app.features.thoughts import service as thoughts
 from app.features.thoughts.models import Kind, Thought, now
 from app.voice.context import Person, Profile, VoiceContext
@@ -71,7 +72,7 @@ async def share(ctx: VoiceContext, owner_id: UUID, thought_id: UUID) -> ShareOut
 
     url = f"{ctx.settings.public_url.rstrip('/')}/g/{token}"
     sender = await ctx.directory.profile(owner_id)
-    message = share_message(person, sender.name, url, asks_for_time=moment is not None)
+    message = share_message(person, sender.name, url, moment.way if moment else None)
     phone = international(person.whatsapp_phone)
     return ShareOut(
         url=url,
@@ -79,7 +80,8 @@ async def share(ctx: VoiceContext, owner_id: UUID, thought_id: UUID) -> ShareOut
         whatsapp_url=whatsapp_link(message, phone),
         opens_chat=phone is not None,
         expires_at=expires_at,
-        my_phone=international(sender.phone),
+        # A meeting page offers no Call button: they have each other's WhatsApp already.
+        my_phone=None if moment and moment.is_meeting else international(sender.phone),
     )
 
 
@@ -121,11 +123,13 @@ async def open_thought(ctx: VoiceContext, token: str) -> GuestThought:
     thought = await thoughts.mark_opened(ctx, opened.thought)
     shown = await thoughts.show_receiver(ctx, thought)
     moment = await ctx.moments.for_thought(thought.id)
+    # A number is only for ringing, which a meeting's page never offers.
+    shares_phone = opened.link.share_phone and not (moment and moment.is_meeting)
     return GuestThought(
         **shown.model_dump(),
         from_name=opened.sender.name,
         from_photo_url=opened.sender.photo_url,
-        from_phone=international(opened.sender.phone) if opened.link.share_phone else None,
+        from_phone=international(opened.sender.phone) if shares_phone else None,
         nickname=opened.person.nickname,
         sent_at=thought.sent_at or thought.created_at,
         replied=bool(await ctx.thoughts.list(thought.owner_id, reply_to=thought.id)),
@@ -144,6 +148,8 @@ async def answer_time(ctx: VoiceContext, token: str, start: datetime | None) -> 
 async def _show_moment(ctx: VoiceContext, moment: Moment) -> GuestMoment:
     return GuestMoment(
         minutes=moment.minutes,
+        way=moment.way,
+        place=place_out(moment.way, moment.place, is_asker=False),
         options=await moments.options_now(ctx, moment),
         chosen_start=moment.chosen_start,
         none_suited=moment.state == "closed",

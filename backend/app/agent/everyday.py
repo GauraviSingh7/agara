@@ -68,8 +68,19 @@ _A_NEW_ONE = re.compile(
 )
 
 
+# "Kal milte hain" and "see you Sunday", with nobody named, say goodbye. They arrange nothing.
+_GOODBYE = re.compile(
+    r"^\W*(?:(?:ok|okay|accha|acha|chalo|theek\s+hai|bye|अच्छा|चलो)\W+)*(?:"
+    r"(?:(?:kal|phir|fir)\s+)?milte\s+(?:hain|hai)|(?:(?:कल|फिर)\s+)?मिलते\s+(?:हैं|है)"
+    r"|see\s+(?:you|ya)(?:\s+(?:soon|later|tomorrow|then))?)\W*$",
+    re.IGNORECASE,
+)
+
+
 def small_talk(said: str) -> SmallTalk | None:
     """Only when there is nothing else in it."""
+    if _GOODBYE.search(said):
+        return "bye"
     words = split_words(said)
     for kind, known in (("hello", _HELLO), ("bye", _BYE), ("thanks", _THANKS)):
         if words & known and words <= _HELLO | _BYE | _THANKS | _ALSO:

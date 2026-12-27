@@ -7,9 +7,10 @@ AI ever picks a time. An agent only agrees by itself for someone who has allowed
 
 import logging
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, tzinfo
 from uuid import UUID
 
+from app.agent.meeting_times import NOTICE_TO_MEET, at_usual_hours
 from app.agent.times import NOTICE, When, span_of, times_to_offer, windows_for
 from app.features.chat.inbox import tell
 from app.features.chat.models import MomentCard
@@ -32,7 +33,7 @@ WEEKS_AHEAD = 4
 async def first_look(ctx: VoiceContext, moment: Moment) -> None:
     """The other person's agent compares the times with their calendar, before they need to."""
     asked = [moment.slot(start) for start in moment.options]
-    free = await moments.free_for(ctx, moment.other_id, asked)
+    free = await moments.free_for(ctx, moment.other_id, asked, travel=moments.travel_for(moment))
     left = [slot.start for slot in asked if any(_holds(piece, slot) for piece in free)]
     if not left:
         await _look(ctx, moment)
@@ -56,7 +57,8 @@ async def look_later(ctx: VoiceContext, moment: Moment) -> Moment:
     zone = (await ctx.directory.profile(moment.asker_id)).time_zone
     for _ in range(WEEKS_AHEAD):
         after = max([now(), *(window.end for window in moment.windows)]).astimezone(zone)
-        moment = replace(moment, windows=windows_for(When(), moment.minutes, after))
+        hours = _usual_hours(moment, When(), zone)
+        moment = replace(moment, windows=windows_for(hours, moment.minutes, after))
         if options := await _times_for_both(ctx, moment):
             return await _propose(ctx, replace(moment, options=options))
     return await _propose(ctx, replace(moment, options=[]))
@@ -93,13 +95,17 @@ async def other_times(
     elif wanted == When() or moment.state == "closed":
         refused = [*refused, *moment.options]
     taken = [span_of(busy, here)] if busy != When() else []
-    named = windows_for(wanted, moment.minutes, here) if wanted != When() else moment.windows
+    named = moment.windows
+    if wanted != When():
+        hours = _usual_hours(moment, wanted, here.tzinfo)
+        named = windows_for(hours, moment.minutes, here)
     windows = named if is_asker else moment.windows
     draft = replace(moment, refused=refused, windows=without(windows, taken))
     # Only the one who asked can go outside the days they gave.
     options = await _times_for_both(ctx, replace(draft, windows=overlap(draft.windows, named)))
     if not options and is_asker and wanted == When():
-        week = without(windows_for(When(), moment.minutes, here), taken)
+        hours = _usual_hours(moment, When(), here.tzinfo)
+        week = without(windows_for(hours, moment.minutes, here), taken)
         draft = replace(draft, windows=week)
         options = await _times_for_both(ctx, draft)
     return replace(draft, options=options)
@@ -112,11 +118,15 @@ async def other_length(ctx: VoiceContext, user_id: UUID, moment: Moment, minutes
     if not moment.chosen_start:
         return replace(draft, options=await _times_for_both(ctx, draft))
     slot, new_slot = moment.slot(moment.chosen_start), draft.slot(moment.chosen_start)
-    # The call itself fills their calendars until then, so only what comes after it counts.
-    extra = [Window(slot.end, new_slot.end)] if slot.end < new_slot.end else []
+    # The call itself fills their calendars until then, so only what comes after it counts, and
+    # for a meeting the way home after that.
+    until = new_slot.end + moments.travel_for(moment)
+    extra = [Window(slot.end, until)] if slot.end < new_slot.end else []
     free = extra
     for who in _users(moment):
-        free = await moments.free_for(ctx, who, free) if free else []
+        if free:
+            travel = moments.travel_for(moment)
+            free = await moments.free_for(ctx, who, free, kept=travel, ignore=moment.id)
     if free == extra:
         return replace(draft, options=[moment.chosen_start])
     return await other_times(ctx, user_id, draft, When(), When())
@@ -132,12 +142,11 @@ async def _look(ctx: VoiceContext, moment: Moment) -> Moment:
 
 
 async def _times_for_both(ctx: VoiceContext, moment: Moment) -> list[datetime]:
-    soonest = now() + NOTICE
-    free = [Window(max(w.start, soonest), w.end) for w in moment.windows if w.end > soonest]
+    free = _with_notice(moment)
     person = await ctx.directory.person(moment.asker_id, moment.person_id)
     zones = []
     for user_id in _users(moment):
-        free = await moments.free_for(ctx, user_id, free)
+        free = await moments.free_for(ctx, user_id, free, travel=moments.travel_for(moment))
         zones.append((await ctx.directory.profile(user_id)).time_zone)
     if moment.other_id is None:
         # Someone with no app has no calendar here, but still sleeps at night.
@@ -151,9 +160,29 @@ async def _times_for_both(ctx: VoiceContext, moment: Moment) -> list[datetime]:
             for slot in map(moment.slot, moment.refused)
         ]
         for windows, _ in best_first(without(free, refused), known, their_zone):
-            if options := times_to_offer(windows, moment.minutes, zones):
+            if options := times_to_offer(
+                windows, moment.minutes, zones, is_meeting=moment.is_meeting
+            ):
                 return options
     return []
+
+
+def _with_notice(moment: Moment) -> list[Window]:
+    """The parts of its windows that leave time to notice the question, and for a meeting to get
+    there. A window only as long as the meeting is an hour they named, and keeps it."""
+    length = timedelta(minutes=moment.minutes)
+    found = []
+    for window in moment.windows:
+        is_named = window.end - window.start <= length
+        soonest = now() + (NOTICE_TO_MEET if moment.is_meeting and not is_named else NOTICE)
+        if window.end > soonest:
+            found.append(Window(max(window.start, soonest), window.end))
+    return found
+
+
+def _usual_hours(moment: Moment, wanted: When, zone: tzinfo) -> When:
+    """A lunch moved to another day is still a lunch."""
+    return at_usual_hours(wanted, moment.windows, zone) if moment.is_meeting else wanted
 
 
 async def _propose(
@@ -186,8 +215,11 @@ async def _propose(
 
 
 async def _agree_alone(ctx: VoiceContext, moment: Moment) -> Moment | None:
-    """Their agent takes the first time that still suits both, if they have allowed it to."""
-    if moment.other_id is None or not await ctx.allowed.has(moment.other_id, moment.asker_id):
+    """Their agent takes the first time that still suits both, if they have allowed it to. Never a
+    meeting: going somewhere is for the person to say."""
+    if moment.is_meeting or moment.other_id is None:
+        return None
+    if not await ctx.allowed.has(moment.other_id, moment.asker_id):
         return None
     for start in await moments.options_now(ctx, moment):
         try:

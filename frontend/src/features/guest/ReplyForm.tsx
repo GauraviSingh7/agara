@@ -17,7 +17,7 @@ interface ReplyFormProps {
 }
 
 export function ReplyForm({ token, to, hasReplied }: ReplyFormProps) {
-  const words = useWords().guest;
+  const { locale, guest: words } = useWords();
   const [step, setStep] = useState<Step>(hasReplied ? "sent" : "choose");
   const [way, setWay] = useState<Way>("voice");
   // Never remembered between visits: the next person to open this link may be someone else.
@@ -39,7 +39,9 @@ export function ReplyForm({ token, to, hasReplied }: ReplyFormProps) {
       setLine("");
       setStep(answer === "kept" ? "kept" : "sent");
     } catch (error) {
-      setProblem((error instanceof HttpError && error.message) || words.failed);
+      // The backend's sentences are in English, which Hindi readers are shown too, as before.
+      const isShown = error instanceof HttpError && (locale === "en-IN" || locale === "hi-IN");
+      setProblem((isShown && error.message) || words.failed);
     } finally {
       setIsSending(false);
     }

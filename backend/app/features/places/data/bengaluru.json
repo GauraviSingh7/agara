@@ -1,0 +1,345 @@
+{
+  "credit": "Contains information from OpenStreetMap, available under the Open Database Licence: https://www.openstreetmap.org/copyright",
+  "places": [
+    {
+      "id": "cubbon-park",
+      "name": {"value": "Cubbon Park", "source_url": "https://karnatakatourism.org/attractions/cubbon-park/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://karnatakatourism.org/attractions/cubbon-park/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://karnatakatourism.org/attractions/cubbon-park/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "park_walk", "source_url": "https://karnatakatourism.org/attractions/cubbon-park/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "price": {"value": 0, "source_url": "https://karnatakatourism.org/attractions/cubbon-park/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"wed": ["06:00-18:00"], "thu": ["06:00-18:00"], "fri": ["06:00-18:00"], "sat": ["06:00-18:00"], "sun": ["06:00-18:00"]}, "source_url": "https://karnatakatourism.org/attractions/cubbon-park/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://karnatakatourism.org/attractions/cubbon-park/", "source_url": "https://karnatakatourism.org/attractions/cubbon-park/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "museum-of-art-and-photography",
+      "name": {"value": "Museum of Art & Photography", "source_url": "https://map-india.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://map-india.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://map-india.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "https://map-india.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "price": {"value": 1, "source_url": "https://map-india.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"tue": ["10:00-18:30"], "wed": ["10:00-18:30"], "thu": ["10:00-18:30"], "fri": ["10:00-18:30"], "sat": ["10:00-19:30"], "sun": ["10:00-19:30"]}, "source_url": "https://map-india.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "yes", "source_url": "https://map-india.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://map-india.org/visit/", "source_url": "https://map-india.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "visvesvaraya-museum",
+      "name": {"value": "Visvesvaraya museum", "source_url": "https://vismuseum.gov.in/tickets", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://vismuseum.gov.in/tickets", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://vismuseum.gov.in/tickets", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "https://vismuseum.gov.in/tickets", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "price": {"value": 1, "source_url": "https://vismuseum.gov.in/tickets", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["09:30-18:00"], "tue": ["09:30-18:00"], "wed": ["09:30-18:00"], "thu": ["09:30-18:00"], "fri": ["09:30-18:00"], "sat": ["09:30-18:00"], "sun": ["09:30-18:00"]}, "source_url": "https://vismuseum.gov.in/tickets", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://vismuseum.gov.in/tickets", "source_url": "https://vismuseum.gov.in/tickets", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "venkatappa-art-gallery",
+      "name": {"value": "Venkatappa Art Gallery", "source_url": "https://www.openstreetmap.org/way/1156298790", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/way/1156298790", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://www.openstreetmap.org/way/1156298790", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "https://www.openstreetmap.org/way/1156298790", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": [], "tue": ["10:00-17:00"], "wed": ["10:00-17:00"], "thu": ["10:00-17:00"], "fri": ["10:00-17:00"], "sat": ["10:00-17:00"], "sun": ["10:00-17:00"]}, "source_url": "https://www.openstreetmap.org/way/1156298790", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "state-central-library",
+      "name": {"value": "State Central Library", "source_url": "https://www.openstreetmap.org/way/52032473", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/way/52032473", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://www.openstreetmap.org/way/52032473", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "https://www.openstreetmap.org/way/52032473", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "museum-of-indian-paper-money",
+      "name": {"value": "Museum of Indian Paper Money", "source_url": "https://www.indianpapermoneymuseum.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.indianpapermoneymuseum.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://www.indianpapermoneymuseum.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "https://www.indianpapermoneymuseum.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "price": {"value": 1, "source_url": "https://www.indianpapermoneymuseum.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"tue": ["10:30-18:00"], "wed": ["10:30-18:00"], "thu": ["10:30-18:00"], "fri": ["10:30-18:00"], "sat": ["10:30-18:00"]}, "source_url": "https://www.indianpapermoneymuseum.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "yes", "source_url": "https://www.openstreetmap.org/node/7293721311", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://www.indianpapermoneymuseum.com/", "source_url": "https://www.indianpapermoneymuseum.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "blossom-book-house",
+      "name": {"value": "Blossom Book House", "source_url": "https://www.openstreetmap.org/node/6400075545", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/node/6400075545", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://www.openstreetmap.org/node/6400075545", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "market", "source_url": "https://www.openstreetmap.org/node/6400075545", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["10:30-22:00"], "tue": ["10:30-22:00"], "wed": ["10:30-22:00"], "thu": ["10:30-22:00"], "fri": ["10:30-22:00"], "sat": ["10:30-22:00"], "sun": ["10:30-22:00"]}, "source_url": "https://www.openstreetmap.org/node/6400075545", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "the-bookworm",
+      "name": {"value": "The Bookworm", "source_url": "https://www.openstreetmap.org/node/9536777473", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/node/9536777473", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://www.openstreetmap.org/node/9536777473", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "market", "source_url": "https://www.openstreetmap.org/node/9536777473", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "goobes-book-republic",
+      "name": {"value": "Goobe's Book Republic", "source_url": "https://www.openstreetmap.org/node/9536777469", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/node/9536777469", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://www.openstreetmap.org/node/9536777469", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "market", "source_url": "https://www.openstreetmap.org/node/9536777469", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "higginbothams",
+      "name": {"value": "Higginbotham's", "source_url": "https://www.openstreetmap.org/relation/20071915", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/relation/20071915", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://www.openstreetmap.org/relation/20071915", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "market", "source_url": "https://www.openstreetmap.org/relation/20071915", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["10:00-21:00"], "tue": ["10:00-21:00"], "wed": ["10:00-21:00"], "thu": ["10:00-21:00"], "fri": ["10:00-21:00"], "sat": ["10:00-21:00"], "sun": ["10:00-21:00"]}, "source_url": "https://www.openstreetmap.org/relation/20071915", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "koshys",
+      "name": {"value": "Koshy's", "source_url": "https://www.openstreetmap.org/node/349291886", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/node/349291886", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://www.openstreetmap.org/node/349291886", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "meal", "source_url": "https://www.openstreetmap.org/node/349291886", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["09:00-23:00"], "tue": ["09:00-23:00"], "wed": ["09:00-23:00"], "thu": ["09:00-23:00"], "fri": ["09:00-23:00"], "sat": ["09:00-23:00"], "sun": ["09:00-23:00"]}, "source_url": "https://www.openstreetmap.org/node/349291886", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "the-caffeine-baar",
+      "name": {"value": "The Caffeine Baar", "source_url": "https://thecaffeinebaar.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://thecaffeinebaar.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Church Street", "source_url": "https://thecaffeinebaar.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "cafe", "source_url": "https://thecaffeinebaar.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["08:00-23:00"], "tue": ["08:00-23:00"], "wed": ["08:00-23:00"], "thu": ["08:00-23:00"], "fri": ["08:00-23:00"], "sat": ["08:00-23:00"], "sun": ["08:00-23:00"]}, "source_url": "https://thecaffeinebaar.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "yes", "source_url": "https://www.openstreetmap.org/node/11035521590", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://thecaffeinebaar.com/", "source_url": "https://thecaffeinebaar.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "airlines",
+      "name": {"value": "Airlines", "source_url": "https://www.openstreetmap.org/node/1536592062", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/node/1536592062", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://www.openstreetmap.org/node/1536592062", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "meal", "source_url": "https://www.openstreetmap.org/node/1536592062", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "karavalli",
+      "name": {"value": "Karavalli", "source_url": "https://www.openstreetmap.org/node/3761073062", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/node/3761073062", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://www.openstreetmap.org/node/3761073062", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "meal", "source_url": "https://www.openstreetmap.org/node/3761073062", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["12:30-15:00", "19:00-23:30"], "tue": ["12:30-15:00", "19:00-23:30"], "wed": ["12:30-15:00", "19:00-23:30"], "thu": ["12:30-15:00", "19:00-23:30"], "fri": ["12:30-15:00", "19:00-23:30"], "sat": ["12:30-15:00", "19:00-23:30"], "sun": ["12:30-15:00", "19:00-23:30"]}, "source_url": "https://www.openstreetmap.org/node/3761073062", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "julianas",
+      "name": {"value": "Juliana's", "source_url": "https://www.openstreetmap.org/node/13098372342", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/node/13098372342", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "MG Road, Church Street, Cubbon Park", "source_url": "https://www.openstreetmap.org/node/13098372342", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "meal", "source_url": "https://www.openstreetmap.org/node/13098372342", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["11:00-22:00"], "tue": ["11:00-22:00"], "wed": ["11:00-22:00"], "thu": ["11:00-22:00"], "fri": ["11:00-22:00"], "sat": ["11:00-22:00"], "sun": ["11:00-22:00"]}, "source_url": "https://www.openstreetmap.org/node/13098372342", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "yes", "source_url": "https://www.openstreetmap.org/node/13098372342", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "national-gallery-of-modern-art",
+      "name": {"value": "National Gallery of Modern Art", "source_url": "http://www.ngmaindia.gov.in/ngma_bangaluru.asp", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "http://www.ngmaindia.gov.in/ngma_bangaluru.asp", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Vasanth Nagar and High Grounds", "source_url": "http://www.ngmaindia.gov.in/ngma_bangaluru.asp", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "http://www.ngmaindia.gov.in/ngma_bangaluru.asp", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "yes", "source_url": "https://www.openstreetmap.org/way/121883114", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "link": {"value": "http://www.ngmaindia.gov.in/ngma_bangaluru.asp", "source_url": "http://www.ngmaindia.gov.in/ngma_bangaluru.asp", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "nehru-planetarium",
+      "name": {"value": "Nehru Planetarium", "source_url": "https://taralaya.karnataka.gov.in/39/info-for-physically-challenged/en", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://taralaya.karnataka.gov.in/39/info-for-physically-challenged/en", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Vasanth Nagar and High Grounds", "source_url": "https://taralaya.karnataka.gov.in/39/info-for-physically-challenged/en", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "https://taralaya.karnataka.gov.in/39/info-for-physically-challenged/en", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "price": {"value": 1, "source_url": "https://taralaya.karnataka.gov.in/42/entry-fee/en", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "yes", "source_url": "https://taralaya.karnataka.gov.in/39/info-for-physically-challenged/en", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://taralaya.karnataka.gov.in/39/info-for-physically-challenged/en", "source_url": "https://taralaya.karnataka.gov.in/39/info-for-physically-challenged/en", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "chitrakala-parishath",
+      "name": {"value": "Chitrakala Parishath", "source_url": "https://chitrakalaparishath.org/visit-us/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://chitrakalaparishath.org/visit-us/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Vasanth Nagar and High Grounds", "source_url": "https://chitrakalaparishath.org/visit-us/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "https://chitrakalaparishath.org/visit-us/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": [], "tue": ["10:30-18:30"], "wed": ["10:30-18:30"], "thu": ["10:30-18:30"], "fri": ["10:30-18:30"], "sat": ["10:30-18:30"], "sun": ["10:30-18:30"]}, "source_url": "https://chitrakalaparishath.org/visit-us/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://chitrakalaparishath.org/visit-us/", "source_url": "https://chitrakalaparishath.org/visit-us/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "champaca-vasanth-nagar",
+      "name": {"value": "Champaca", "source_url": "https://champaca.in/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://champaca.in/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Vasanth Nagar", "source_url": "https://champaca.in/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "market", "source_url": "https://champaca.in/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"tue": ["10:00-19:00"], "wed": ["10:00-19:00"], "thu": ["10:00-19:00"], "fri": ["10:00-19:00"], "sat": ["10:00-19:00"], "sun": ["10:00-19:00"]}, "source_url": "https://champaca.in/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "no", "source_url": "https://champaca.in/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://champaca.in/", "source_url": "https://champaca.in/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "la-bonita-confiteria",
+      "name": {"value": "La Bonita Confiteria", "source_url": "https://www.openstreetmap.org/node/10761493314", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/node/10761493314", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "Vasanth Nagar and High Grounds", "source_url": "https://www.openstreetmap.org/node/10761493314", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "cafe", "source_url": "https://www.openstreetmap.org/node/10761493314", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"tue": ["09:00-19:00"], "wed": ["09:00-19:00"], "thu": ["09:00-19:00"], "fri": ["09:00-19:00"], "sat": ["09:00-19:00"], "sun": ["08:00-20:00"]}, "source_url": "https://www.openstreetmap.org/node/10761493314", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "yes", "source_url": "https://www.openstreetmap.org/node/10761493314", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "alliance-francaise",
+      "name": {"value": "Alliance Française", "source_url": "https://bangalore.afindia.org/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://bangalore.afindia.org/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Vasanth Nagar and High Grounds", "source_url": "https://bangalore.afindia.org/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "https://bangalore.afindia.org/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["09:30-13:30", "14:30-17:30"], "tue": ["09:30-13:30", "14:30-17:30"], "wed": ["09:30-13:30", "14:30-17:30"], "thu": ["09:30-13:30", "14:30-17:30"], "fri": ["09:30-13:30", "14:30-17:30"], "sat": ["09:30-13:30", "14:30-17:30"]}, "source_url": "https://www.openstreetmap.org/way/35277205", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "yes", "source_url": "https://www.openstreetmap.org/way/35277205", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://bangalore.afindia.org/", "source_url": "https://bangalore.afindia.org/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "bangalore-international-centre",
+      "name": {"value": "Bangalore International Centre", "source_url": "https://bangaloreinternationalcentre.org/about/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://bangaloreinternationalcentre.org/about/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Indiranagar and Domlur", "source_url": "https://bangaloreinternationalcentre.org/about/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "https://bangaloreinternationalcentre.org/about/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://bangaloreinternationalcentre.org/about/", "source_url": "https://bangaloreinternationalcentre.org/about/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "atta-galatta",
+      "name": {"value": "Atta Galatta", "source_url": "https://attagalatta.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://attagalatta.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Indiranagar and Domlur", "source_url": "https://attagalatta.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "market", "source_url": "https://attagalatta.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://attagalatta.com/", "source_url": "https://attagalatta.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "champaca-indiranagar",
+      "name": {"value": "Champaca", "source_url": "https://champaca.in/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://champaca.in/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Indiranagar", "source_url": "https://champaca.in/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "market", "source_url": "https://champaca.in/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["10:00-20:00"], "tue": ["10:00-20:00"], "wed": ["10:00-20:00"], "thu": ["10:00-20:00"], "fri": ["10:00-20:00"], "sat": ["10:00-20:00"], "sun": ["10:00-20:00"]}, "source_url": "https://champaca.in/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://champaca.in/", "source_url": "https://champaca.in/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "the-kind",
+      "name": {"value": "The Kind", "source_url": "https://thekindindia.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://thekindindia.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Indiranagar and Domlur", "source_url": "https://thekindindia.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "cafe", "source_url": "https://thekindindia.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["08:00-23:00"], "tue": ["08:00-23:00"], "wed": ["08:00-23:00"], "thu": ["08:00-23:00"], "fri": ["08:00-23:00"], "sat": ["08:00-23:00"], "sun": ["08:00-23:00"]}, "source_url": "https://www.openstreetmap.org/node/12119612607", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "veg": {"value": "yes", "source_url": "https://thekindindia.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://thekindindia.com/", "source_url": "https://thekindindia.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "german-brezelhaus",
+      "name": {"value": "German BrezelHaus", "source_url": "https://www.germanbrezelhaus.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.germanbrezelhaus.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Indiranagar and Domlur", "source_url": "https://www.germanbrezelhaus.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "cafe", "source_url": "https://www.germanbrezelhaus.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["09:00-22:30"], "tue": ["09:00-22:30"], "wed": ["09:00-22:30"], "thu": ["09:00-22:30"], "fri": ["09:00-22:30"], "sat": ["08:00-22:30"], "sun": ["08:00-22:30"]}, "source_url": "https://www.germanbrezelhaus.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "seating": {"value": "yes", "source_url": "https://www.openstreetmap.org/node/10075729572", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://www.germanbrezelhaus.com/", "source_url": "https://www.germanbrezelhaus.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "double-road-park",
+      "name": {"value": "Double Road Park", "source_url": "https://www.openstreetmap.org/way/59358786", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/way/59358786", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "Indiranagar and Domlur", "source_url": "https://www.openstreetmap.org/way/59358786", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "park_walk", "source_url": "https://www.openstreetmap.org/way/59358786", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["05:00-09:00", "16:00-20:30"], "tue": ["05:00-09:00", "16:00-20:30"], "wed": ["05:00-09:00", "16:00-20:30"], "thu": ["05:00-09:00", "16:00-20:30"], "fri": ["05:00-09:00", "16:00-20:30"], "sat": ["05:00-09:00", "16:00-20:30"], "sun": ["05:00-09:00", "16:00-20:30"]}, "source_url": "https://www.openstreetmap.org/way/59358786", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "yes", "source_url": "https://www.openstreetmap.org/way/59358786", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "lalbagh",
+      "name": {"value": "Lalbagh", "source_url": "https://karnatakatourism.org/attractions/lalbagh-botanical-garden/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://karnatakatourism.org/attractions/lalbagh-botanical-garden/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Basavanagudi, Jayanagar, JP Nagar", "source_url": "https://karnatakatourism.org/attractions/lalbagh-botanical-garden/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "park_walk", "source_url": "https://karnatakatourism.org/attractions/lalbagh-botanical-garden/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "price": {"value": 1, "source_url": "https://karnatakatourism.org/attractions/lalbagh-botanical-garden/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["06:00-19:00"], "tue": ["06:00-19:00"], "wed": ["06:00-19:00"], "thu": ["06:00-19:00"], "fri": ["06:00-19:00"], "sat": ["06:00-19:00"], "sun": ["06:00-19:00"]}, "source_url": "https://karnatakatourism.org/attractions/lalbagh-botanical-garden/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "seating": {"value": "yes", "source_url": "https://karnatakatourism.org/attractions/lalbagh-botanical-garden/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://karnatakatourism.org/attractions/lalbagh-botanical-garden/", "source_url": "https://karnatakatourism.org/attractions/lalbagh-botanical-garden/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "indian-music-experience",
+      "name": {"value": "Indian Music Experience", "source_url": "https://indianmusicexperience.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://indianmusicexperience.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Basavanagudi, Jayanagar, JP Nagar", "source_url": "https://indianmusicexperience.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "https://indianmusicexperience.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "price": {"value": 1, "source_url": "https://indianmusicexperience.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"tue": ["10:00-18:00"], "wed": ["10:00-18:00"], "thu": ["10:00-18:00"], "fri": ["10:00-18:00"], "sat": ["11:00-19:00"], "sun": ["11:00-19:00"]}, "source_url": "https://indianmusicexperience.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "yes", "source_url": "https://indianmusicexperience.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://indianmusicexperience.org/visit/", "source_url": "https://indianmusicexperience.org/visit/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "ranga-shankara",
+      "name": {"value": "Ranga Shankara", "source_url": "https://rangashankara.org/book-tickets-2/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://rangashankara.org/book-tickets-2/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Basavanagudi, Jayanagar, JP Nagar", "source_url": "https://rangashankara.org/book-tickets-2/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "https://rangashankara.org/book-tickets-2/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://rangashankara.org/book-tickets-2/", "source_url": "https://rangashankara.org/book-tickets-2/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "spiceklub-jayanagar",
+      "name": {"value": "SpiceKlub", "source_url": "https://www.openstreetmap.org/node/12411955440", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/node/12411955440", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "Jayanagar", "source_url": "https://www.openstreetmap.org/node/12411955440", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "meal", "source_url": "https://www.openstreetmap.org/node/12411955440", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["12:00-15:30", "18:30-23:30"], "tue": ["12:00-15:30", "18:30-23:30"], "wed": ["12:00-15:30", "18:30-23:30"], "thu": ["12:00-15:30", "18:30-23:30"], "fri": ["12:00-15:30", "18:30-23:30"], "sat": ["12:00-15:30", "18:30-23:30"], "sun": ["12:00-15:30", "18:30-23:30"]}, "source_url": "https://www.openstreetmap.org/node/12411955440", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "veg": {"value": "yes", "source_url": "https://www.openstreetmap.org/node/12411955440", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "jain": {"value": "yes", "source_url": "https://www.openstreetmap.org/node/12411955440", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "yes", "source_url": "https://www.openstreetmap.org/node/12411955440", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "parsec",
+      "name": {"value": "PARSEC", "source_url": "https://www.openstreetmap.org/node/11680849403", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/node/11680849403", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "Basavanagudi, Jayanagar, JP Nagar", "source_url": "https://www.openstreetmap.org/node/11680849403", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "https://www.openstreetmap.org/node/11680849403", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"tue": ["10:00-18:00"], "wed": ["10:00-18:00"], "thu": ["10:00-18:00"], "fri": ["10:00-18:00"], "sat": ["11:00-19:00"], "sun": ["11:00-19:00"]}, "source_url": "https://www.openstreetmap.org/node/11680849403", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "bugle-rock-park",
+      "name": {"value": "Bugle Rock Park", "source_url": "https://www.openstreetmap.org/way/299877333", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/way/299877333", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "Basavanagudi, Jayanagar, JP Nagar", "source_url": "https://www.openstreetmap.org/way/299877333", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "park_walk", "source_url": "https://www.openstreetmap.org/way/299877333", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "yediyur-lake-park",
+      "name": {"value": "Yediyur Lake Park", "source_url": "https://www.openstreetmap.org/relation/9362928", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/relation/9362928", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "Basavanagudi, Jayanagar, JP Nagar", "source_url": "https://www.openstreetmap.org/relation/9362928", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "park_walk", "source_url": "https://www.openstreetmap.org/relation/9362928", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["07:00-21:30"], "tue": ["07:00-21:30"], "wed": ["07:00-21:30"], "thu": ["07:00-21:30"], "fri": ["07:00-21:30"], "sat": ["07:00-21:30"], "sun": ["07:00-21:30"]}, "source_url": "https://www.openstreetmap.org/relation/9362928", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "science-gallery",
+      "name": {"value": "Science Gallery", "source_url": "https://bengaluru.sciencegallery.com/visit-science-gallery-bengaluru", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://bengaluru.sciencegallery.com/visit-science-gallery-bengaluru", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "area": {"value": "Sadashivanagar, Malleshwaram, Sanjaynagar, Fraser Town", "source_url": "https://bengaluru.sciencegallery.com/visit-science-gallery-bengaluru", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "kind": {"value": "museum_or_show", "source_url": "https://bengaluru.sciencegallery.com/visit-science-gallery-bengaluru", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "price": {"value": 0, "source_url": "https://bengaluru.sciencegallery.com/", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"wed": ["10:00-18:00"], "thu": ["10:00-18:00"], "fri": ["10:00-20:00"], "sat": ["10:00-20:00"], "sun": ["10:00-20:00"]}, "source_url": "https://bengaluru.sciencegallery.com/visit-science-gallery-bengaluru", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null},
+      "link": {"value": "https://bengaluru.sciencegallery.com/visit-science-gallery-bengaluru", "source_url": "https://bengaluru.sciencegallery.com/visit-science-gallery-bengaluru", "source_licence": "official page: fact and link only", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "sankey-tank-park",
+      "name": {"value": "Sankey Tank Park", "source_url": "https://www.openstreetmap.org/relation/6030714", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/relation/6030714", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "Sadashivanagar, Malleshwaram, Sanjaynagar, Fraser Town", "source_url": "https://www.openstreetmap.org/relation/6030714", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "park_walk", "source_url": "https://www.openstreetmap.org/relation/6030714", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["06:00-10:00", "16:00-20:00"], "tue": ["06:00-10:00", "16:00-20:00"], "wed": ["06:00-10:00", "16:00-20:00"], "thu": ["06:00-10:00", "16:00-20:00"], "fri": ["06:00-10:00", "16:00-20:00"], "sat": ["06:00-10:00", "16:00-20:00"], "sun": ["06:00-10:00", "16:00-20:00"]}, "source_url": "https://www.openstreetmap.org/relation/6030714", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "quattro-bistro",
+      "name": {"value": "Quattro Bistro", "source_url": "https://www.openstreetmap.org/node/12412376090", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/node/12412376090", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "Sadashivanagar, Malleshwaram, Sanjaynagar, Fraser Town", "source_url": "https://www.openstreetmap.org/node/12412376090", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "cafe", "source_url": "https://www.openstreetmap.org/node/12412376090", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "hours": {"value": {"mon": ["11:00-00:30"], "tue": ["11:00-00:30"], "wed": ["11:00-00:30"], "thu": ["11:00-00:30"], "fri": ["11:00-00:30"], "sat": ["11:00-00:30"], "sun": ["11:00-00:30"]}, "source_url": "https://www.openstreetmap.org/node/12412376090", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "veg": {"value": "yes", "source_url": "https://www.openstreetmap.org/node/12412376090", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "yes", "source_url": "https://www.openstreetmap.org/node/12412376090", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    },
+    {
+      "id": "coles-park",
+      "name": {"value": "Coles Park", "source_url": "https://www.openstreetmap.org/way/133182891", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "city": {"value": "Bengaluru", "source_url": "https://www.openstreetmap.org/way/133182891", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "area": {"value": "Sadashivanagar, Malleshwaram, Sanjaynagar, Fraser Town", "source_url": "https://www.openstreetmap.org/way/133182891", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "kind": {"value": "park_walk", "source_url": "https://www.openstreetmap.org/way/133182891", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null},
+      "step_free": {"value": "yes", "source_url": "https://www.openstreetmap.org/way/133182891", "source_licence": "ODbL-1.0", "checked_on": null, "checked_by": null}
+    }
+  ]
+}

@@ -21,7 +21,8 @@ from app.core.rhythm import PersonRhythm
 from app.features.auth.models import Account
 from app.features.calls import talks
 from app.features.chat.inbox import tell
-from app.features.chat.models import USUAL_MINUTES, CallCard
+from app.features.chat.meetings import USUAL_MINUTES
+from app.features.chat.models import CallCard
 from app.features.moments.models import Window
 from app.features.nudges import queries as nudge_queries
 from app.features.nudges import service as nudges

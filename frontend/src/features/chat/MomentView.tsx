@@ -13,6 +13,7 @@ import {
   type MomentCard,
   stopWeekly,
 } from "./api";
+import { Place } from "./Place";
 
 interface MomentViewProps {
   messageId: string;
@@ -21,7 +22,7 @@ interface MomentViewProps {
   run: Run;
 }
 
-/** A request to talk, from the first question to the link both people join with. */
+/** A request to talk or meet, from the first question to the agreed time. */
 export function MomentView(props: MomentViewProps) {
   const words = useWords().chat.weekly;
   const { card, isBusy, run } = props;
@@ -48,12 +49,15 @@ export function MomentView(props: MomentViewProps) {
 function Request({ messageId, card, isBusy, run }: MomentViewProps) {
   const { chat: words, locale } = useWords();
   const { nickname } = card;
-  const isOff = card.moved_from && <p>{words.isOff(whenOf(card.moved_from, locale))}</p>;
+  const isMeeting = card.way === "in_person";
+  // The lines that would otherwise speak of a call, or of talking.
+  const said = isMeeting ? words.meet : words;
+  const isOff = card.moved_from && <p>{said.isOff(whenOf(card.moved_from, locale))}</p>;
   if (card.state === "cancelled") {
     return (
       <>
         <h2 className="card__title">
-          {card.moved_from ? words.cancelled(nickname) : words.stopped(nickname)}
+          {card.moved_from ? said.cancelled(nickname) : words.stopped(nickname)}
         </h2>
         {isOff}
       </>
@@ -65,12 +69,12 @@ function Request({ messageId, card, isBusy, run }: MomentViewProps) {
     return card.is_mine ? (
       <>
         <h2 className="card__title">
-          {card.has_app ? words.notThisTime(nickname) : words.noneSuited(nickname)}
+          {card.has_app ? said.notThisTime(nickname) : words.noneSuited(nickname)}
         </h2>
         <p>{words.tryAnother}</p>
       </>
     ) : (
-      <h2 className="card__title">{words.youDeclined(nickname)}</h2>
+      <h2 className="card__title">{said.youDeclined(nickname)}</h2>
     );
   }
   if (card.state === "out_of_times") {
@@ -89,6 +93,7 @@ function Request({ messageId, card, isBusy, run }: MomentViewProps) {
             : words.asked(nickname)}
       </h2>
       {isOff}
+      {isMeeting && <Place place={card.place} nickname={nickname} />}
       {card.is_again && <Times options={card.options} />}
       <p>{words.askedBody}</p>
       {!card.has_app && card.thought_id && (
@@ -115,7 +120,10 @@ function OutOfTimes({ card, isBusy, run }: Omit<MomentViewProps, "messageId">) {
   return (
     <>
       <h2 className="card__title">{words.outOfTimes(card.nickname)}</h2>
-      {card.moved_from && <p>{words.isOff(whenOf(card.moved_from, locale))}</p>}
+      {card.moved_from && (
+        <p>{(card.way === "in_person" ? words.meet : words).isOff(whenOf(card.moved_from, locale))}</p>
+      )}
+      {card.way === "in_person" && <Place place={card.place} nickname={card.nickname} />}
       <p>{card.is_mine ? words.outOfTimesBody : words.waitForLater(card.nickname)}</p>
       {card.is_mine && (
         <button
@@ -139,14 +147,22 @@ function Question({ messageId, card, isBusy, run }: MomentViewProps) {
     if (fresh?.kind !== "moment" || !fresh.thought) throw new Error("no longer there");
     return fresh.thought;
   }, [messageId]);
+  const isMeeting = card.way === "in_person";
   return (
     <>
       <h2 className="card__title">
-        {card.is_again
-          ? words.otherTimes(card.nickname, card.minutes)
-          : words.wantsToTalk(card.nickname, card.minutes)}
+        {isMeeting
+          ? card.is_again
+            ? words.meet.otherTimes(card.nickname)
+            : words.meet.wantsToMeet(card.nickname)
+          : card.is_again
+            ? words.otherTimes(card.nickname, card.minutes)
+            : words.wantsToTalk(card.nickname, card.minutes)}
       </h2>
-      {card.moved_from && <p>{words.isOff(whenOf(card.moved_from, locale))}</p>}
+      {card.moved_from && (
+        <p>{(isMeeting ? words.meet : words).isOff(whenOf(card.moved_from, locale))}</p>
+      )}
+      {isMeeting && <Place place={card.place} nickname={card.nickname} />}
       {thought && !card.is_again && <Received initial={thought} from={card.nickname} load={load} />}
       <TimeButtons
         options={card.options}
@@ -162,17 +178,22 @@ function Question({ messageId, card, isBusy, run }: MomentViewProps) {
       >
         {words.notNow}
       </button>
-      <div className="card__more stack">
-        <p className="note">{words.letAgentBody(card.nickname)}</p>
-        <button
-          type="button"
-          className="button button--quiet"
-          disabled={isBusy}
-          onClick={() => run(() => letAgentAgree(card.moment_id, true))}
-        >
-          {words.letAgent}
-        </button>
-      </div>
+      {isMeeting ? (
+        <p className="note">{words.meet.elsewhere(card.nickname)}</p>
+      ) : (
+        // Only for calls: nobody's agent may say yes to meeting somewhere.
+        <div className="card__more stack">
+          <p className="note">{words.letAgentBody(card.nickname)}</p>
+          <button
+            type="button"
+            className="button button--quiet"
+            disabled={isBusy}
+            onClick={() => run(() => letAgentAgree(card.moment_id, true))}
+          >
+            {words.letAgent}
+          </button>
+        </div>
+      )}
     </>
   );
 }
@@ -180,13 +201,17 @@ function Question({ messageId, card, isBusy, run }: MomentViewProps) {
 function Agreed({ card, isBusy, run }: Omit<MomentViewProps, "messageId">) {
   const words = useWords();
   const [url, setUrl] = useState("");
+  const isMeeting = card.way === "in_person";
   return (
     <>
-      <h2 className="card__title">{words.chat.agreed(card.nickname)}</h2>
+      <h2 className="card__title">
+        {(isMeeting ? words.chat.meet : words.chat).agreed(card.nickname)}
+      </h2>
       {card.chosen_start && (
         <p className="agreed__time">{whenOf(card.chosen_start, words.locale)}</p>
       )}
-      {card.join_url && (
+      {isMeeting && <Place place={card.place} nickname={card.nickname} />}
+      {!isMeeting && card.join_url && (
         <a className="button button--main" href={card.join_url} target="_blank" rel="noreferrer">
           {words.times.join}
         </a>

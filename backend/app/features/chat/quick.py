@@ -71,7 +71,7 @@ async def quick_answer(
         case "whom_to_call" if people:
             return WhoCard(why="none_planned", request=Request())
         case "next_call" if named is None:
-            coming = await ctx.moments.agreed(me)
+            coming = [m for m in await ctx.moments.agreed(me) if m.is_ahead]
             if not coming:
                 return HelpCard(why="no_calls")
             return MomentCard(moment_id=min(coming, key=lambda m: m.chosen_start).id)

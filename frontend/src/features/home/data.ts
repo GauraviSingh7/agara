@@ -1,5 +1,5 @@
 import { request } from "../../voice/http";
-import { listMessages, type Message, type Repeats } from "../chat/api";
+import { listMessages, type Message, type PlaceOut, type Repeats, type Way } from "../chat/api";
 import { listPeople } from "../circle/api";
 import { showSamples } from "./samples";
 
@@ -10,6 +10,10 @@ export interface Friend {
   name: string;
   /** ISO time of the next call with them, if one is planned. */
   nextCall: string | null;
+  /** That time is for meeting in person. */
+  isMeeting?: boolean;
+  /** They use the app and are linked with you. */
+  hasApp?: boolean;
   /** You added them yourself, so you can change or remove them. */
   canEdit?: boolean;
 }
@@ -18,7 +22,9 @@ export interface UpcomingCall {
   person: string;
   start: string;
   minutes: number;
-  way: "meet" | "phone";
+  way: Way;
+  /** Where to meet. Null unless it is in person. */
+  place: PlaceOut | null;
   /** On the phone, the one who asked is the one who rings. */
   isMine: boolean;
   joinUrl: string | null;
@@ -40,7 +46,7 @@ export interface Reminder {
  * Something that happened, or that needs you, shown in the updates list. These come from your chat and
  * from your agent's nudges, so they are real.
  */
-export type Update =
+export type Update = { /** It is about meeting in person, not a call. */ isMeeting?: boolean } & (
   | { id: string; kind: "nudge"; person: string; reason: string }
   | { id: string; kind: "request"; person: string; minutes: number }
   | { id: string; kind: "voice"; person: string }
@@ -50,7 +56,8 @@ export type Update =
   /** After a call, the agent is waiting to hear whether they talked. */
   | { id: string; kind: "talked"; person: string }
   /** A call that repeats each week is up again, and needs planning. */
-  | { id: string; kind: "weekly"; person: string };
+  | { id: string; kind: "weekly"; person: string }
+);
 
 /** When someone is free, to glance at before asking them. */
 export interface Availability {
@@ -99,13 +106,14 @@ export interface Home {
 }
 
 interface HomeRow {
-  people: { id: string; nickname: string; next_call: string | null }[];
+  people: { id: string; nickname: string; next_call: string | null; has_app?: boolean }[];
   next_call: {
     moment_id: string;
     nickname: string;
     start: string;
     minutes: number;
-    way: "meet" | "phone";
+    way: Way;
+    place: PlaceOut | null;
     is_mine: boolean;
     join_url: string | null;
   } | null;
@@ -144,12 +152,26 @@ export async function loadHome(): Promise<Home> {
   const samples = showSamples();
   const own = new Set(added.map((person) => person.id));
   return {
-    friends: people.map((row) => ({ id: row.id, name: row.nickname, nextCall: row.next_call, canEdit: own.has(row.id) })),
+    friends: people.map((row) => ({
+      id: row.id,
+      name: row.nickname,
+      nextCall: row.next_call,
+      hasApp: row.has_app,
+      canEdit: own.has(row.id),
+      // The people rows do not say how, so the next thing planned and the chat are asked.
+      isMeeting:
+        row.next_call !== null &&
+        ((next_call?.way === "in_person" &&
+          next_call.nickname === row.nickname &&
+          next_call.start === row.next_call) ||
+          known.meetings.has(meetingKey(row.nickname, row.next_call))),
+    })),
     call: next_call && {
       person: next_call.nickname,
       start: next_call.start,
       minutes: next_call.minutes,
       way: next_call.way,
+      place: next_call.place,
       isMine: next_call.is_mine,
       joinUrl: next_call.join_url,
       momentId: next_call.moment_id,
@@ -182,18 +204,23 @@ export const finishReminder = (id: string) =>
 
 /**
  * What the chat knows that /v1/home does not say: how often each reminder comes back, which calls
- * repeat each week, and what the agent has been told to remember. The last card shown for each is
+ * repeat each week, which agreed times are for meeting, and what the agent has been told to remember. The last card shown for each is
  * its latest state, so a memory that was forgotten, or a weekly call that was stopped, drops out.
  */
 function knownFrom(messages: Message[]) {
   const repeats = new Map<string, Repeats | null>();
   const weeklyByCall = new Map<string, boolean>();
+  const meetingByMoment = new Map<string, string | null>();
   const memories = new Map<string, MemoryFile>();
   for (const { card } of messages) {
     if (!card) continue;
     if (card.kind === "reminder") repeats.set(card.reminder_id, card.repeats);
     else if (card.kind === "reminders") card.reminders.forEach((line) => repeats.set(line.reminder_id, line.repeats));
-    else if (card.kind === "moment") weeklyByCall.set(card.moment_id, card.is_weekly);
+    else if (card.kind === "moment") {
+      weeklyByCall.set(card.moment_id, card.is_weekly);
+      const isMeeting = card.state === "agreed" && card.way === "in_person" && card.chosen_start;
+      meetingByMoment.set(card.moment_id, isMeeting ? meetingKey(card.nickname, card.chosen_start!) : null);
+    }
     else if (card.kind === "memory" && card.memory) {
       const { memory_id: id, nickname: label, words: text } = card.memory;
       memories.set(id, { id, label, text, canForget: true });
@@ -204,8 +231,12 @@ function knownFrom(messages: Message[]) {
     }
   }
   const weekly = new Set([...weeklyByCall].filter(([, isWeekly]) => isWeekly).map(([id]) => id));
-  return { repeats, weekly, memories: [...memories.values()] };
+  const meetings = new Set(meetingByMoment.values());
+  return { repeats, weekly, meetings, memories: [...memories.values()] };
 }
+
+/** One person at one moment, however the time was written. */
+const meetingKey = (nickname: string, start: string) => `${nickname}|${Date.parse(start)}`;
 
 /** A time `days` from now, on the hour. */
 const at = (now: Date, days: number, hour: number): string => {
@@ -291,20 +322,32 @@ function updatesFrom(messages: Message[]): Update[] {
       if (seen.has(card.moment_id)) continue;
       seen.add(card.moment_id);
       if (card.state === "asking" && !card.is_mine) {
-        updates.push({ id: message.id, kind: "request", person: card.nickname, minutes: card.minutes });
+        const isMeeting = card.way === "in_person";
+        updates.push({ id: message.id, kind: "request", person: card.nickname, minutes: card.minutes, isMeeting });
+      }
+    } else if (card.kind === "suggestions") {
+      // Suggestions come in place of the usual question, so they are listed as a request to meet.
+      if (seen.has(card.set_id)) continue;
+      seen.add(card.set_id);
+      if (card.state === "sent" && !card.mine) {
+        updates.push({ id: message.id, kind: "request", person: card.nickname, minutes: 0, isMeeting: true });
       }
     } else if (card.kind === "thought" && !card.is_mine) {
       updates.push({ id: message.id, kind: "voice", person: card.nickname });
     } else if (card.kind === "move") {
-      updates.push({ id: message.id, kind: "moved", person: card.nickname, start: card.start });
+      const isMeeting = card.way === "in_person";
+      updates.push({ id: message.id, kind: "moved", person: card.nickname, start: card.start, isMeeting });
     } else if (card.kind === "cancel") {
-      updates.push({ id: message.id, kind: "cancelled", person: card.nickname, start: card.start });
+      const isMeeting = card.way === "in_person";
+      updates.push({ id: message.id, kind: "cancelled", person: card.nickname, start: card.start, isMeeting });
     } else if (card.kind === "dropped") {
-      updates.push({ id: message.id, kind: "dropped", person: card.nickname, start: card.start });
+      const isMeeting = card.way === "in_person";
+      updates.push({ id: message.id, kind: "dropped", person: card.nickname, start: card.start, isMeeting });
     } else if (card.kind === "talked") {
       // Only the newest question about each person, and only while it is unanswered.
       if (!seen.has(`talked-${card.person_id}`) && card.answer === null) {
-        updates.push({ id: message.id, kind: "talked", person: card.nickname });
+        const isMeeting = card.way === "in_person";
+        updates.push({ id: message.id, kind: "talked", person: card.nickname, isMeeting });
       }
       seen.add(`talked-${card.person_id}`);
     } else if (card.kind === "plan" && card.is_again_this_week) {

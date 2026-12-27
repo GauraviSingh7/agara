@@ -3,7 +3,7 @@
 Sends each sentence in tests/phrases to Sarvam-105B and prints the fields that came back wrong.
 Takes about nine minutes and a few rupees. Run it after changing the instructions. After the
 command, name a file (listener, everyday, follow_up, last_person, heard_time, memory, several,
-wishes), or words the phrases hold.
+wishes, outings), or words the phrases hold.
 """
 
 import asyncio
@@ -20,6 +20,7 @@ from app.voice.sarvam import Sarvam, SpeechError
 from app.voice.settings import get_voice_settings
 
 from .errands import as_errand, understand_all
+from .everyday import small_talk
 from .follow_up import Call, follow_up
 from .hear_fact import hear_facts, looks_like_a_fact
 from .hear_time import hear_time
@@ -152,6 +153,27 @@ async def wrong_heard_time(reader: Reader, phrase: dict) -> dict[str, tuple]:
     return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}
 
 
+async def wrong_outings(reader: Reader, phrase: dict) -> dict[str, tuple]:
+    """Meeting in person, and where. Only the fields a phrase has are looked at, and the meeting
+    always."""
+    said = phrase["said"]
+    if phrase.get("goodbye"):
+        # Plain words settle this one, and nothing is sent to the AI.
+        return {} if small_talk(said) == "bye" else {"goodbye": ("bye", small_talk(said))}
+    request = await understand_all(reader, said, PEOPLE, NOW)
+    meeting = request.meeting
+    got = as_form(request, PEOPLE) | {"meeting": meeting and meeting.kind}
+    got["place"] = meeting and meeting.words
+    wanted = {name: phrase[name] for name in got if name in phrase}
+    wanted |= {"place": phrase.get("place")}
+    if "about" in phrase:
+        names = [person.nickname for person in PEOPLE]
+        found = await follow_up(reader, said, NOW, CALLS, names, CONVERSATION)
+        got["about"] = found.what if found else "other"
+        wanted = {"about": phrase["about"], "meeting": phrase["meeting"]}
+    return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}
+
+
 def found_in_words(request: Request) -> dict:
     """What code finds without the AI."""
     when = request.when
@@ -204,7 +226,7 @@ ONE_CALL = {
     "several": wrong_several,
     "wishes": wrong_wishes,
 }
-CHECKS = ONE_CALL | {"everyday": wrong_everyday}
+CHECKS = ONE_CALL | {"everyday": wrong_everyday, "outings": wrong_outings}
 
 
 def _calls(phrase: dict) -> int:
@@ -214,6 +236,9 @@ def _calls(phrase: dict) -> int:
         return 1
     if phrase["file"] == "everyday":
         return 3
+    if phrase["file"] == "outings":
+        # The two forms, the one for the place, and at times the one about a call.
+        return 0 if phrase.get("goodbye") else 4
     return 4 if "after_saying" in phrase else 2
 
 

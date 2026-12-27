@@ -146,7 +146,7 @@ Real phones are being tried next.
 
 - Linking two accounts.
 - Phone notifications.
-- Meeting in person. Agara plans calls.
+- Places to meet. You can plan to meet in person and name the place, but we have checked no places to suggest yet.
 - The board of what you're watching and reading.
 
 ## Run it
