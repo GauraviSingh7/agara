@@ -120,7 +120,7 @@ On Windows the server stops with that hint if the flag is missing: Postgres need
 ### Use Google login instead
 
 1. Make a [Supabase](https://supabase.com/) project.
-2. In Google Cloud, make an OAuth client of type "Web application". Its redirect address is `https://<your project>.supabase.co/auth/v1/callback`. While the consent screen is in testing, add each person as a test user.
+2. In Google Cloud, make an OAuth client of type "Web application". Its redirect address is `https://<your project>.supabase.co/auth/v1/callback`. While the consent screen is in testing, add each person as a test user. For a public address, publish it instead, as in [docs/deploy.md](docs/deploy.md#publish-the-app-so-anyone-can-sign-in).
 3. In Supabase, under Authentication, turn on the Google provider with that client's ID and secret. Under URL Configuration, allow `http://localhost:8000/`, and later the public address.
 4. Under JWT Keys, check that the project signs with an asymmetric key (ES256 or RS256). The older shared secret is refused.
 5. Fill in `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_KEY` and `DATABASE_URL` in `.env`, then run `uv run python -m app.db.migrate` in `backend`.
@@ -134,7 +134,7 @@ A new account has nobody in it yet, because adding people is not built.
 3. Put the client's ID and secret in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and restart.
 4. Open Settings in the app and press **Connect Google Calendar**. Tick both calendar boxes on Google's page.
 
-Use the built app on port 8000 for this, not the Vite page. While the consent screen is in testing, Google ends the connection after 7 days, and you connect again.
+Use the built app on port 8000 for this, not the Vite page. While the consent screen is in testing, Google ends the connection after 7 days, and you connect again. Once it is published, it lasts.
 
 ## Test it
 

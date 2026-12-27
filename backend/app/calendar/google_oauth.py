@@ -12,9 +12,9 @@ Configure in .env:
 
 The redirect address is PUBLIC_URL followed by /v1/calendar/callback.
 
-Testing-mode OAuth: add every teammate's Gmail as a test user in the Google
-Cloud console or the callback will reject them. The plan allows up to 100 test
-users for 7 days (26 Dec deadline).
+While the Google app is in Testing, only listed test users can connect, for 7
+days at a time. For the public address it is published (docs/deploy.md): anyone
+can connect, past an "unverified app" warning, up to 100 people in all.
 """
 from __future__ import annotations
 
