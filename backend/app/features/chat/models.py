@@ -5,7 +5,7 @@ old card always shows how things stand now.
 """
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
@@ -23,6 +23,10 @@ from app.features.suggestions.sets import State as SetState
 from app.features.thoughts.models import SeenThought
 
 Author = Literal["me", "agent"]
+# A search for places, and how it went when it did not end in cards.
+Places = Literal["looking", "none"]
+# A search takes under two minutes. One still "looking" after this was lost, as by a restart.
+LOOKING_FOR = timedelta(minutes=3)
 # Why the agent asks who is meant.
 # With none_planned, only the people they have no call with are shown.
 WhyWho = Literal[
@@ -81,6 +85,13 @@ class PlanCard(_Kept):
     is_again_this_week: bool = False
     # What they once said about this person that these times fit.
     memory_ids: list[UUID] = []
+    # Set once they tap "Find us a place", until cards with places take this card's place.
+    places: Places | None = None
+    looking_since: datetime | None = None
+
+    def places_at(self, at: datetime) -> Places | None:
+        lost = self.places == "looking" and at - self.looking_since >= LOOKING_FOR
+        return "none" if lost else self.places
 
 
 class NoTimesCard(_Kept):
@@ -314,6 +325,9 @@ class PlanOut(BaseModel):
     place: PlaceOut | None
     # "Find us a place" can be offered.
     can_suggest: bool
+    # They have not said which area they start from, so that is asked first.
+    needs_area: bool
+    places: Places | None
 
 
 class NoTimesOut(BaseModel):
@@ -424,6 +438,7 @@ class HelpOut(BaseModel):
 
 class ReminderLine(BaseModel):
     reminder_id: UUID
+    next_free: bool
     what: str
     at: datetime | None
     state: ReminderState
@@ -469,8 +484,15 @@ class SuggestedPlaceOut(BaseModel):
     place_id: str
     name: str
     kind: Kind
+    area: str
     # About the reader and the place, and nothing else.
     reasons: list[Code]
+    # The web page that names it, and that page's host to show.
+    source_url: str
+    source: str
+    # Its opening hours as that page wrote them. None when we don't know them.
+    hours_listed: str | None
+    check_first: bool
     map_url: str | None
 
 

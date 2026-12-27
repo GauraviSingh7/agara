@@ -2,25 +2,32 @@
 
 from datetime import date
 
-from app.features.places.hours import read_week
-from app.features.places.models import FACTS, Place, Provenance
+from app.features.places.models import Place, Stretch
 
 TODAY = date(2026, 12, 28)  # A Monday.
 
 
-def made_up(id="chai-ghar", checked_on=TODAY, checked_by="Tester", unchecked=(), **facts):
-    """A place that passed a full check, except for the facts named in `unchecked`."""
+def every_day(text: str):
+    """ "daily 10-20" or "daily 17:45-22", as a week of hours."""
+    opens, closes = (_minutes(part) for part in text.removeprefix("daily ").split("-"))
+    return ((Stretch(opens, closes if closes > opens else closes + 24 * 60),),) * 7
+
+
+def _minutes(text: str) -> int:
+    hours, _, minutes = text.partition(":")
+    return int(hours) * 60 + int(minutes or 0)
+
+
+def made_up(id="chai-ghar", **facts):
+    """A place about which everything that matters is known."""
     values = {
         "name": id.replace("-", " ").title(),
         "city": "Bengaluru",
         "area": "Indiranagar and Domlur",
         "kind": "cafe",
-        "still_open": "yes",
-        "hours": read_week("daily 10-20"),
+        "source_url": f"https://www.example.org/{id}",
+        "hours": every_day("daily 10-20"),
         "price": 1,
         "step_free": "yes",
     } | facts
-    listed = Provenance("https://example.org/listing", "test")
-    checked = Provenance(None, "team check: visit", checked_on, checked_by if checked_on else None)
-    sources = {fact: listed if fact in unchecked else checked for fact in FACTS if fact in values}
-    return Place(id=id, sources=sources, **values)
+    return Place(id=id, **values)

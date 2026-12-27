@@ -38,7 +38,10 @@ async def home(ctx: VoiceContext, me: UUID) -> HomeOut:
             join_url=soonest.join_url,
         ),
         reminders=[
-            ReminderOut(id=r.id, what=r.what, at=r.at) for r in await ctx.reminders.open(me)
+            ReminderOut(
+                id=r.id, what=r.what, at=r.at, next_free=r.next_free and r.state == "pending"
+            )
+            for r in await ctx.reminders.open(me)
         ],
     )
 

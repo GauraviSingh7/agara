@@ -15,11 +15,6 @@ FAVOURITE, OTHER, CROSSED, NEVER_ASKED = 85, 45, 15, 50
 MOST_FAVOURITES = 2
 
 
-def plain_area(area: str) -> str:
-    """So that "MG Road " and "mg road" are one area."""
-    return " ".join(area.casefold().split())
-
-
 @dataclass(frozen=True)
 class Tastes:
     favourites: tuple[Kind, ...] = ()
@@ -28,8 +23,9 @@ class Tastes:
     needs: frozenset[Need] = frozenset()
     # The most they want to pay, as a price band.
     price_ceiling: int = PRICE_BANDS[-1]
-    # Where they are happy to go. None chosen means anywhere.
-    areas: frozenset[str] = frozenset()
+    # Where they start from, as typed. It can say where someone lives, so it is stored encrypted.
+    home_area: str | None = None
+    city: str | None = None
     # Kinds resting after "not this kind", each with the last day of the rest.
     paused: Mapping[Kind, date] = field(default_factory=dict)
     # Points their answers have moved, by kind or mood.
@@ -38,7 +34,6 @@ class Tastes:
     said: bool = False
 
     def __post_init__(self):
-        object.__setattr__(self, "areas", frozenset(filter(None, map(plain_area, self.areas))))
         kinds = set(get_args(Kind))
         if not set(self.favourites) <= kinds or self.crossed not in (None, *kinds):
             raise ValueError("a kind we don't know")
@@ -52,6 +47,11 @@ class Tastes:
             raise ValueError("a need we don't know")
         if self.price_ceiling not in PRICE_BANDS:
             raise ValueError("a price outside 0-3")
+
+    @property
+    def has_home(self) -> bool:
+        """Whether there is enough to search near them."""
+        return bool(self.home_area and self.city)
 
     def points(self, tag: str, appeal: int | None = None) -> int:
         """How much they like a kind or a mood. `appeal` stands in only if never asked."""

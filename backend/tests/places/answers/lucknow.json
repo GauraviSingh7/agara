@@ -1,0 +1,374 @@
+{
+ "status": "completed",
+ "output": [
+  {
+   "role": "assistant",
+   "parts": [
+    {
+     "type": "dynamic-tool",
+     "toolName": "web_search",
+     "state": "output-available",
+     "input": {
+      "query": "heritage places in Lucknow accessible from Gomti Nagar and Aminabad"
+     },
+     "output": {
+      "results": [
+       {
+        "title": "heritage places in Lucknow accessible from Gomti Nagar and Aminabad",
+        "url": "https://exa.ai/library/places?ids=1cpv5j700mj%2C2cxzppqt2l7%2Cckdl3sy035z%2C421m97mmmj7%2Cl3hkplj531f%2Cb0spk2nb6s9%2Cg3rqwwfzx79%2Cmr69hmv31n5%2Cktgyf15vqn4%2Cm1sdy60cl12",
+        "highlights": [
+         "1. Clock Tower Aminabad — 202, 2nd Floor, Kalpana Market, Hanuman Mandir Rd, Mohan Market, Swadeshi Market, Aminabad, Lucknow, Uttar Pradesh 226018, India, Mohan Market, Swadeshi Market, Aminabad · Historic and Protected Site · rated 4.5 (159)\n2. Chhatar Manzil — Mahatma Gandhi Marg, Kaiser Bagh · Landmark Building · rated 4.1 (1191)\n3. Safed Baradari — VW2J+WQG, Maharaja Mahmudabad, Kaiser Bagh · Historic and Protected Site · rated 4.4 (2589)\n4. Cattedrale di San Giuseppe — VW2V+542, Shahnajaf Rd, Hazratganj, Lucknow, Uttar Pradesh 226001, India, Hazratganj · Church · rated 4.5 (888)\n5. The Residency, Lucknow — VW6G+7P3, Mahatma Gandhi Marg, Deep Manak Nagar, Kaiser Bagh · Archaeological Site · rated 4.3 (16253)\n6. Residency Main"
+        ]
+       },
+       {
+        "title": "12 places to visit in Lucknow that are not tourist traps | Condé Nast Traveller India",
+        "url": "https://www.cntraveller.in/story/places-to-visit-in-lucknow-that-are-not-tourist-traps/",
+        "highlights": [
+         "ast lovers, love is a revolution in its own right. Timings: Museum (10am-5pm, closed Friday) Residency (7am-6pm, closed Monday) Tickets: Rs15 per person\n\n#### Bada Imambara\n\nAjaish Jaiswal\n\nAn imambara is a court, where people come together to worship. Bada Imambara was constructed in 1784 by Nawab Asad Ud Daula, the fourth ",
+         "troyed to keep people employed for as long as possible. The Bada Imambara is one of the most iconic monuments in Lucknow, divided int",
+         "r insiders to see the reflection of the outsiders. Timings: 9am-6pm, closed Friday Tickets: Rs50 for Indian adults and Rs25 for kids\n\n#### Chota Imambara\n\nAjaish Jaiswal\n\nChota Imambara was ca",
+         "Sultan’s sword and the robe of Napoleon Bonaparte. Timings: 9am-6pm, closed Fridays Tickets: Rs50 per person for Indian adults and Rs25 for ki",
+         "omphe in Paris, Rumi Darwaza is a massive arch on Lucknow’s Hussainabad Road. The inspiration for the road came from Sublime Porte,",
+         "ourite for a traditional Awadhi wedding.\n\n#### Clock Tower (Hussainabad)\n\nAjaish Jaiswal\n\nThe clock tower, located in Hussainabad alongside Bara and Chota Imambara, towers over the old Luck"
+        ]
+       },
+       {
+        "title": "Best landmarks in Lucknow · Do Try Visit",
+        "url": "https://dotryvisit.com/lucknow/visit/landmarks",
+        "highlights": [
+         "3. 3\n\nDr. B. R. Ambedkar's Memorial\n\nLandmarks · Gomti Nagar\n\n4.4(33.8K)\n\nSave Dr. B. R. Ambedkar's Memorial\n\n4. 4\n\nThe Residency, Lucknow\n\nLandmarks · Aminabad\n\nBuzzing\n\n4.4(16.9K)\n\n...\n\n6. 6\n\nSafed Baradari\n\nLandmarks · Aminabad\n\n...\n\n8. 8\n\nDr. Ram Manohar Lohia Park\n\nLandmarks · Gomti Nagar\n\n4.3(20.6K)\n\n...\n\nClock Tower Aminabad"
+        ]
+       },
+       {
+        "title": "Ghanta Ghar Chowk, Lucknow: Location, Directions, Connectivity, Nearby Areas - Inspire Insides",
+        "url": "https://www.inspireinsides.com/ghanta-ghar-chowk/",
+        "highlights": [
+         "| Detail | Information |\n| --- | --- |\n| Location | Ghanta Ghar Chowk, Hussainabad, Lucknow, Uttar Pradesh |\n| Type of Junction | Historic Commercial Intersection / Heritage Zone Hub |\n| Primary Road | Hussainabad Road / Ghanta Ghar Road |\n| Nearest Metro Station | Hussainabad — Lucknow Metro Red Line |\n| Nearest Railway Station | Luck",
+         " Approx. 4–5 km |\n| Key Roads Connected | Hussainabad Road, Aminabad Road, Nakhas Road, Sikandra Road |\n| Distance from Charbagh Station | Approx. 4–5 km |\n| Distance from Hazratganj | Approx. 3–4 km |\n| Distance from Aminabad | Approx. 1–2 km |\n\n...\n\n| Nearby Landmarks | Hussainabad Clock Tower (1887), Bara Imambara, Rumi Darwaza |\n\n...\n\nGhanta Ghar Chowk is in the Hussainabad area of old Lucknow, at the junction ",
+         " arterials connecting toward the Bara Imambara complex, the Aminabad commercial belt, and the older residential mohallas of this",
+         "rally sophisticated kingdom.\n\n...\n\n## Directions\n\n...\n\nFrom Aminabad Market: Aminabad and Ghanta Ghar Chowk are practically adjacent — 1 to 2 kilometres apart, 5 to 10 minutes through the commercial streets.\n\n...\n\nFrom Gomti Nagar: Head westward from Lucknow’s modern residential district v"
+        ]
+       },
+       {
+        "title": "Lucknow – Travel guide at Wikivoyage",
+        "url": "https://en.wikivoyage.org/wiki/Lucknow",
+        "highlights": [
+         "### Hussainabad Complex\n\n...\n\n- 26.869104 80.912885 8 Bara Imambara (बड़ा इ"
+        ]
+       },
+       {
+        "title": "Best Landmarks in Lucknow",
+        "url": "https://evendo.com/locations/india/lucknow/best-landmarks",
+        "highlights": [
+         "t-visit destination. Daily 5:00–19:30 10 min drive · 4.8 km·Gomti Nagar, Lucknow, Uttar Pradesh 226010 Show on map Janeshwar Mishra",
+         "n drive · 3.1 km·Vipul Khand 2, Vipul Khand 3, Vipin Khand, Gomti Nagar, Lucknow, Uttar Pradesh 226010 Show on map Dr. Babasaheb Am",
+         "s alike. Daily 6:00–22:00 7 min drive · 3.4 km·Vipin Khand, Gomti Nagar, Lucknow, Uttar Pradesh 226010 Show on map Dr. Ram Manohar Lohia Park\n\n...\n\n10. 10Market 4.3*★*13,469 reviews Aminabad Market Aminabad Market is a vibrant shopping destination in Lucknow, offering a ri",
+         "aily 10:00–22:00 26 min walk · 2.0 km·Mumtaz Market, 27-52, Aminabad, Siraj Dokadia Rd, Aminabad, Lucknow, Uttar Pradesh 226018 Show on map Aminabad Market"
+        ]
+       },
+       {
+        "title": "List of tourist attractions in Lucknow",
+        "url": "https://en.wikipedia.org/wiki/List_of_tourist_attractions_in_Lucknow",
+        "highlights": [
+         "Complex\n- Charbagh Railway Station\n- La Martinere College\n- The Residency, Lucknow\n- Jama Masjid\n- Chhatar Manzil\n-\n\n...\n\n- Satkhanda\n- Hazratganj Market\n- Sikandar Bagh\n- Vidhan Bhavan, Lucknow"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "type": "dynamic-tool",
+     "toolName": "web_search",
+     "state": "output-available",
+     "input": {
+      "query": "meal restaurants in Lucknow between Gomti Nagar and Aminabad"
+     },
+     "output": {
+      "results": [
+       {
+        "title": "meal restaurants in Lucknow between Gomti Nagar and Aminabad",
+        "url": "https://exa.ai/library/places?ids=b2wfrk1gdlh%2C21c1wt4mlj0%2C8mf5mscp1y4%2Cb71777f07z7%2Cfm249ghhbhr%2Cv2z1jm6qsx1%2Cps7k02vs0r0%2Cb6zftcqf9ps%2Cvv9kd96g9k0%2Cmnj8cvlzs1b",
+        "highlights": [
+         "1. Alamgir Hotel — Old Nazirabad Rd, Old Nazirabad, Khayali Ganj, Aminabad · Mughlai Restaurant · rated 4.1 (2487)\n2. Tunday Kababi, Aminabad — 168/6, Old Nazirabad Rd, Mohan Market, Khayali Ganj, Aminabad · Kebab Restaurant · rated 4.2 (51864)\n3. Pizza Hut | Burli"
+        ]
+       },
+       {
+        "title": "Best restaurants in Lucknow · Do Try Visit",
+        "url": "https://dotryvisit.com/lucknow/try/restaurants",
+        "highlights": [
+         "# Best restaurants in Lucknow\n\nMost are in Gomti Nagar, Hazratganj and Aminabad. Google Maps' reviews, ranked properly. Nobody pays to be h",
+         "30+ reviews.\n\n1. 1\n\nMilan A Speciality Restaurant\n\nAwadhi · Aminabad\n\n4.8(16.4K)\n\nSave Milan A Speciality Restaurant\n2. 2\n\nIshaara\n\nIndian · Gomti Nagar\n\n4.9(2.5K) Buzzing\n\nSave Ishaara\n3. 3\n\nCurry Leaf Indiranag",
+         "rry Leaf Indiranagar\n\n...\n\n7. 7\n\nKalika Kothi\n\nRestaurant · Gomti Nagar\n\n4.8(3K)\n\nSave Kalika Kothi\n\n...\n\n13. 13\n\nThe Big Grill\n\nSe",
+         "\n4.7(4.8K)\n\nSave The Big Grill\n\n...\n\n17. 17\n\nTunday kababi, HUSSAINABAD\n\nAwadhi · Husainabad\n\n4.7(926)\n\nSave Tunday kababi, HUSSAINABAD\n\n...\n\n19. 19\n\nMadhurima Sweets & Restaurant\n\nVegetarian · G"
+        ]
+       },
+       {
+        "title": "8 Best Mughlai Restaurants in Lucknow - Its a Travel Blog",
+        "url": "https://itsatravelblog.com/best-mughlai-restaurants-in-lucknow/",
+        "highlights": [
+         "Address – Taj Mahal Lucknow, Vipin Khand, Gomti Nagar, Lucknow, Uttar Pradesh 226010\n\n...\n\n## 8 – Tunday Kababi\n\n",
+         "dishes in any of them, but we will recommend going to their Aminabad or Chowk outlet.\n\n...\n\nAddress – 168/6, Old Nazirabad Rd, Mohan Market, Aminabad, Lucknow"
+        ]
+       },
+       {
+        "title": "Kabab Story — Awadhi Family Restaurant, Lucknow",
+        "url": "https://kababstory.com/",
+        "highlights": [
+         "Awadhi family restaurant · Gomti Nagar, Lucknow\n\n# Every kebab has a story. \n\nCharcoal-kissed keba",
+         "up a chair at our family table — walk-ins always welcome.\n\n Open daily · 1 PM – 12 AM ₹400 for two 4.3 ★ delivery Walk-ins only \n\n01 The doorway to Awadh\n\n 4.",
+         "ust the food we grew up loving, served under warm lights in Gomti Nagar.\n\nKabab Story is a family restaurant in every sense. Our kebabs are hand-",
+         "ty enquiry.\n\nFind us\n\n6/B-957, Sector 6, Near SSB Building, Gomti Nagar, Lucknow 226010\n\nHours\n\nEvery day 1 PM — 12 AM\n\n+91 91299 8"
+        ]
+       },
+       {
+        "title": "Top 10 Restaurants in Lucknow",
+        "url": "https://justbaazaar.com/top-10-restaurants-in-lucknow/",
+        "highlights": [
+         "3️⃣ Oudhyana – Taj Mahal Hotel 🍽️🏛️\n\n📍 Location: Taj Mahal, Gomti Nagar ⭐ Rating: 4.7/5 ⏰ Timings: 7:00 PM – 11:30 PM\n\n...\n\n## 6️⃣ Mughal’s Dastarkhwan 🍛🐔\n\n📍 Location: Gomti Nagar ⭐ Rating: 4.5/5 ⏰ Timings: 12:00 PM – 11:00 PM\n\n...\n\n🥘 Must"
+        ]
+       },
+       {
+        "title": "The 50 most popular restaurants in Lucknow",
+        "url": "https://wanderlog.com/list/geoCategory/72358/most-popular-restaurants-in-lucknow",
+        "highlights": [
+         "Taj Mahal, Gomti Nagar Ext Bypass Rd, near Beena cinema hall, Vipin Khand, Gomti Nagar, Lucknow, Uttar Pradesh 226010, India•\n\n...\n\n## 3 Dastarkhw",
+         " restaurant Fast food restaurant\n\nWahid Biryani, located in Aminabad, is renowned for its Lucknowi Biryani, which has captured t",
+         "atisfactory, others rave about the Tunday kabab.\n\n...\n\n## 8 Tunday Kababi, Aminabad\n\n4.2\n\n(53249)\n\n4.2\n\n(1095)\n\n...\n\n168/6, Old Nazirabad Rd, Mohan Market, Khayali Ganj, Aminabad, Lucknow, Uttar Pradesh 226018, India•\n\n...\n\nRiverSide Mall, 3rd floor, Gomti Nagar Ext Bypass Rd, Vipin Khand, Gomti Nagar, Lucknow, Uttar Pra"
+        ]
+       },
+       {
+        "title": "Restaurants in Gomti Nagar, Lucknow (92) | LocalSaathi",
+        "url": "https://www.localsaathi.in/lucknow/restaurants-in-gomti-nagar",
+        "highlights": [
+         "(A), Ground Floor, A Block, Summit Building, Vibhuti Khand, Gomti Nagar, Lucknow\n\n...\n\nChamparan Fish & Mutton Handi\n\n45/100\n\nB3/09, opposite Surya Lake view Apartment, Vijayant Khand, Gomti Nagar, Lucknow"
+        ]
+       },
+       {
+        "title": "best restaurants in lucknow (2026)",
+        "url": "https://www.rahul.biz/lucknow/best-restaurants-in-lucknow/",
+        "highlights": [
+         "| --- | --- | --- | --- | --- | --- |\n| 1 | tunday kababi | aminabad | kebabs / awadhi | rs 400 | 9.5/10 |\n| 2 | oudhyana (taj) ",
+         "howk | nihari / kebabs | rs 300 | 9/10 |\n| 6 | naushijaan | hazratganj | heritage awadhi | rs 1,200 | 8.5/10 |\n| 7 | wahid’s | aminabad | kebabs / biryani | rs 300 | 8.5/10 |\n| 8 | the mughals | ",
+         "ern mughlai | rs 2,500 | 8.5/10 |\n\n...\n\n| 10 | royal cafe | hazratganj | awadhi / chaats | rs 500 | 8/10 |\n| 11 | lababdar | multiple | awadhi | rs 500 | 8/10 |\n| 12 | chhappan bhog | hazratganj | vegetarian awadhi | rs 400 | 8/10 |\n| 13 | falaknuma | gomti nagar | awadhi / mughlai | rs 800 | 8/10 |\n| 14 | moti mahal | ha",
+         " north indian | rs 600 | 7.5/10 |\n| 15 | aryan restaurant | aminabad | awadhi | rs 350 | 7.5/10 |\n| 16 | toddy multisport | gomti nagar | modern casual | rs 1,200 | 7.5/10 |\n| 17 | the city baker",
+         "wadhi | rs 700 | 7/10 |\n| 20 | the sahara star restaurant | gomti nagar | multi-cuisine | rs 1,500 | 7/10 |\n\n...\n\n### 1. tunday kab"
+        ]
+       },
+       {
+        "title": "Oudhyana, Lucknow - Restaurant menu, prices and reviews",
+        "url": "https://restaurant-guru.in/Oudhyana-Lucknow",
+        "highlights": [
+         "lfi can make a profound impression on you.\n\n...\n\nTaj Mahal, Gomti Nagar Ext Bypass Rd, near Beena cinema hall\n\nLucknow, Uttar Pradesh, India\n\nAddress\n\n Taj Mahal, Gomti Nagar Ext Bypass Rd, near Beena cinema hall, Lucknow, Uttar Prade"
+        ]
+       },
+       {
+        "title": "best restaurants in lucknow (2026) | travell.cc",
+        "url": "https://travell.cc/lucknow/best-restaurants-in-lucknow/",
+        "highlights": [
+         "| --- | --- | --- | --- | --- | --- |\n| 1 | tunday kababi | aminabad | kebabs / awadhi | rs 400 | 9.5/10 |\n| 2 | oudhyana (taj) ",
+         "| multiple | awadhi | rs 600 | 9/10 |\n\n...\n\n| 7 | wahid’s | aminabad | kebabs / biryani | rs 300 | 8.5/10 |\n\n...\n\n| 12 | chhappan bhog | hazratganj | vegetarian awadhi | rs 400 | 8/10 |\n| 13 | falaknuma | gomti nagar | awadhi / mughlai | rs 800 | 8/10 |\n| 14 | moti mahal | hazratganj | north indian | rs 600 | 7.5/10 |\n| 15 | aryan restaurant | aminabad | awadhi | rs 350 | 7.5/10 |\n| 16 | toddy multisport | gomti nagar | modern casual | rs 1,200 | 7.5/10 |\n\n...\n\n| 20 | the sahara star restaurant | gomti nagar | multi-cuisine | rs 1,500 | 7/10 |\n\n...\n\n### 7. wahid’s\n\na"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "type": "dynamic-tool",
+     "toolName": "web_search",
+     "state": "output-available",
+     "input": {
+      "query": "market places in Lucknow accessible from Gomti Nagar and Aminabad"
+     },
+     "output": {
+      "results": [
+       {
+        "title": "market places in Lucknow accessible from Gomti Nagar and Aminabad",
+        "url": "https://exa.ai/library/places?ids=4tsf099tvql%2Cr6g2nszg00h%2C06vy98bby0r%2Ct62g1mp5cqb%2Cw4j55684cj0%2Ccjm7qh1sps3%2C363ww9jp273%2C1jxgmwdnb44%2Cqz8scfczly4%2Ctvrb2fsx1yy",
+        "highlights": [
+         "1. Aminabad Market — Mumtaz Market, 27-52, Siraj Dokadia Rd, Mohan Market, Kamla Market, Swadeshi Market, Aminabad · Market · rated 4.3 (15203)\n2. Kaiserbagh Sabzi Mandi/ Vegetable Market — 132/2/4, Nazirabad, Aminabad · Farmers Market · rated 4.0 (223)\n3. Book Market Aminabad "
+        ]
+       },
+       {
+        "title": "Best markets in Lucknow · Do Try Visit",
+        "url": "https://dotryvisit.com/lucknow/visit/markets",
+        "highlights": [
+         "# Best markets in Lucknow\n\nMost are in Aminabad, Indira Nagar and Hazratganj. Google Maps' reviews, ranked properly. Nobody pays to be h",
+         "30+ reviews.\n\n1. 1\n\n...\n\nMarkets · Indira Nagar\n\n...\n\n2. 2\n\nJanpath Market\n\nMarkets · Hazratganj\n\n4.4(2K)\n\nSave Janpath Market\n3. 3\n\nAminabad Market\n\nMarkets · Aminabad\n\n4.3(15.9K)\n\nSave Aminabad Market\n\n4. 4\n\nHazarataganj market Lucknow\n\nMarkets · Hazratganj\n\n4.5(714)\n\nSave Hazarataganj market Lucknow\n5. 5\n\nPatrakarpuram Market\n\nMarkets · Gomti Nagar\n\nBuzzing\n\n4.2(15.2K)\n\nSave Patrakarpuram Market\n6. 6\n\nkapoo"
+        ]
+       },
+       {
+        "title": "Best Places to Shop in Lucknow: Authentic Bazaars & Guide",
+        "url": "https://tripcosmos.co/best-places-to-shop-in-lucknow/",
+        "highlights": [
+         "## Gomti Nagar Markets – Modern Shopping with a Traditional Touch\n\nGomti Nagar has emerged as one of the most upscale shopping locations i"
+        ]
+       },
+       {
+        "title": "Aminabad Market Lucknow – Timings, Location, Shops & Cloth … - Plumint",
+        "url": "https://www.plumint.com/blog-details/aminabad-market-lucknow-timings-location-shops/",
+        "highlights": [
+         "### 🧭 Aminabad Market Location and Directions\n\nLocation: Aminabad, Near Nazirabad, Lucknow, Uttar Pradesh – 226018 Famous Landmarks Nearby: Latouche Road, GPO, and Hazratganj\n\nLooking for “Aminabad market Lucknow directions”? You can easily reach it by:\n\n- Metro: Nearest station is Hazratganj (followed by a short auto-rickshaw ride)\n- Bus/Auto: Availa",
+         " key areas:\n\n- From Charbagh Railway Station: 3.5 km\n- From Hazratganj: 2.5 km\n- From Gomti Nagar: 10 km"
+        ]
+       },
+       {
+        "title": "Shopping In Lucknow: Best Markets Across The City Of Nawabs",
+        "url": "https://www.travelandleisureasia.com/in/destinations/india/best-destinations-for-shopping-in-lucknow/",
+        "highlights": [
+         "00 PM IST 11 min read\n\n...\n\n## Best markets in Lucknow\n\n### Aminabad Market\n\nAminabad Market, Lucknow | Image Credit: Shruti Singh/Unsplash\n\nFrom traditional cotton sarees to the more modern georgette kurtis, Aminabad is the quintessential Lucknow market for shopping exquisite",
+         " shoppers can find heavy (chunky and metallic) jewellery at Aminabad Market, perfect to accessorise a light chikankari kurta.\n\n...\n\nOpe",
+         "ely 1 km from Aminabad Market.\n\n...\n\nHow to reach By metro: Hazratganj Metro Station is approximately 700 m away. By road: Shakti "
+        ]
+       },
+       {
+        "title": "Best Top Rated Market in Lucknow, Uttar Pradesh, India | Yappe.in",
+        "url": "https://yappe.in/uttar-pradesh/lucknow/market",
+        "highlights": [
+         "am Crossing Rd, Vikas Khand 1, Patrakar Puram, Vikas Khand, Gomti Nagar, Lucknow, Uttar Pradesh 226010, India.\n\n2\n\n### Aminabad Market \n\n 13186 reviews \n\nMumtaz Market, 27-52, Aminabad, Siraj Dokadia Rd, Aminabad, Lucknow, Uttar Pradesh 226018, India.\n\n3\n\n...\n\n4\n\n### Garb",
+         "ear Patrakar Puram, 4 Way Patrakarpuram Road Vikas Khand 1, Gomti Nagar LGf 24 , GOMTI PLAZA, Lucknow, Uttar Pradesh 226010, India."
+        ]
+       },
+       {
+        "title": "Shop Like a True Lucknawi: Top 10 Places to Shop in Lucknow | Yett",
+        "url": "https://yett.in/10-must-visit-places-to-shop-in-lucknow/",
+        "highlights": [
+         "Aminabad – The OG Bazaar\n\n...\n\n5. Alambagh Market\n\nVibe: Bustling with local shoppers\n\n...\n\n6. Patrakarpuram (Gomti Nagar)\n\nVibe: Young, stylish, and surprisingly chill\n\nWhat to Buy"
+        ]
+       },
+       {
+        "title": "Aminabad Market, Lucknow – Markets Guide",
+        "url": "https://www.thetripguide.in/places/categories/markets/lucknow/aminabad-market",
+        "highlights": [
+         "approx. 4 km\n- Lucknow Junction (Charbagh) – approx. 4 km\n- Gomti Nagar Railway Station – approx. 9 km\n\nAminabad Market is located in the central Aminabad area, making it easily accessible from various parts of the",
+         "shopping and commerce.\n\n## Communication & Transport Modes\n\nAminabad Market is well connected by road. Local buses, auto-rickshaws, tax"
+        ]
+       },
+       {
+        "title": "best shopping markets in lucknow (2026) - from aminabad to lulu mall | travell.cc",
+        "url": "https://travell.cc/lucknow/best-shopping-markets-in-lucknow/",
+        "highlights": [
+         "Mar 17, 2026· updated Mar 17, 2026\n\n...\n\n### 1. aminabad market\n\naminabad is lucknow’s most important traditional market and the sing",
+         "city market that’s been operating for over 150 years.\n\n...\n\naminabad is where most chikankari shopping happens in lucknow. the m",
+         "hops and direct-from-artisan options. prices are lower than hazratganj for the same quality.\n\nhow to navigate: enter from the main",
+         "gaining gets you the best prices.\n\n...\n\n### 2.\n\n...\n\n### 3. hazratganj\n\nhazratganj is lucknow’s main street and the most comfortable shopping ",
+         " shops, bookstores, cafes, and street vendors.\n\n...\n\n### 7. janpath market\n\njanpath market is lucknow’s answer to delhi’s janpath. it’s a long stretch",
+         " looking for trendy, budget-friendly clothing.\n\n...\n\n### 8. gomti nagar shopping\n\ngomti nagar is lucknow’s new commercial center. the area has multiple m",
+         "different from old lucknow.\n\nthe main shopping areas within gomti nagar:\n\n- vibhuti khand: restaurants, cafes, boutiques\n- patrakar"
+        ]
+       },
+       {
+        "title": "Aminabad Market · ★4.3 (15,824 reviews) · Market in Hazratganj",
+        "url": "https://pagenearby.com/lucknow/hazratganj/aminabad-market/",
+        "highlights": [
+         "# Aminabad Market\n\nOld-market lanes of sarees, jhumkas and everyday bargains\n\nAminabad's busy bazaar in Lucknow for clothes, accessories, footwear and books, open every day from 10 am to 10 pm.\n\n★★★★☆ 4.3 from 15,824 Google reviews\n\n...\n\n### Plan your ",
+         "by public transport. Weekend crowds can be heavy.\n\n## About Aminabad Market\n\nAminabad Market is a traditional bazaar in Lucknow, spread across Mumtaz Ma",
+         "rket is open daily from 10 am to 10 pm.\n\n...\n\n## Find us in Hazratganj\n\n Mumtaz Market, 27-52, Siraj Dokadia Rd, Mohan Market, Kam"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "structuredOutput": {
+  "places": [
+   {
+    "name": "The Residency, Lucknow",
+    "area": "Kaiser Bagh",
+    "kind": "heritage",
+    "source_url": "https://exa.ai/library/places?ids=1cpv5j700mj%2C2cxzppqt2l7%2Cckdl3sy035z%2C421m97mmmj7%2Cl3hkplj531f%2Cb0spk2nb6s9%2Cg3rqwwfzx79%2Cmr69hmv31n5%2Cktgyf15vqn4%2Cm1sdy60cl12",
+    "quiet_quote": null,
+    "outdoors_quote": null,
+    "hours_quote": "Museum (10am-5pm, closed Friday) Residency (7am-6pm, closed Monday)",
+    "price_quote": "Rs15 per person",
+    "veg_quote": null,
+    "step_free_quote": null
+   },
+   {
+    "name": "Bada Imambara",
+    "area": "Hussainabad",
+    "kind": "heritage",
+    "source_url": "https://www.cntraveller.in/story/places-to-visit-in-lucknow-that-are-not-tourist-traps/",
+    "quiet_quote": null,
+    "outdoors_quote": null,
+    "hours_quote": "9am-6pm, closed Friday",
+    "price_quote": "Rs50 for Indian adults and Rs25 for kids",
+    "veg_quote": null,
+    "step_free_quote": null
+   },
+   {
+    "name": "Ghanta Ghar Chowk",
+    "area": "Hussainabad",
+    "kind": "heritage",
+    "source_url": "https://www.inspireinsides.com/ghanta-ghar-chowk/",
+    "quiet_quote": null,
+    "outdoors_quote": null,
+    "hours_quote": null,
+    "price_quote": null,
+    "veg_quote": null,
+    "step_free_quote": null
+   },
+   {
+    "name": "Tunday Kababi, Aminabad",
+    "area": "Aminabad",
+    "kind": "meal",
+    "source_url": "https://exa.ai/library/places?ids=b2wfrk1gdlh%2C21c1wt4mlj0%2C8mf5mscp1y4%2Cb71777f07z7%2Cfm249ghhbhr%2Cv2z1jm6qsx1%2Cps7k02vs0r0%2Cb6zftcqf9ps%2Cvv9kd96g9k0%2Cmnj8cvlzs1b",
+    "quiet_quote": null,
+    "outdoors_quote": null,
+    "hours_quote": null,
+    "price_quote": null,
+    "veg_quote": null,
+    "step_free_quote": null
+   },
+   {
+    "name": "Kabab Story",
+    "area": "Gomti Nagar",
+    "kind": "meal",
+    "source_url": "https://kababstory.com/",
+    "quiet_quote": null,
+    "outdoors_quote": null,
+    "hours_quote": "Open daily · 1 PM – 12 AM",
+    "price_quote": "₹400 for two",
+    "veg_quote": null,
+    "step_free_quote": null
+   },
+   {
+    "name": "Alamgir Hotel",
+    "area": "Aminabad",
+    "kind": "meal",
+    "source_url": "https://exa.ai/library/places?ids=b2wfrk1gdlh%2C21c1wt4mlj0%2C8mf5mscp1y4%2Cb71777f07z7%2Cfm249ghhbhr%2Cv2z1jm6qsx1%2Cps7k02vs0r0%2Cb6zftcqf9ps%2Cvv9kd96g9k0%2Cmnj8cvlzs1b",
+    "quiet_quote": null,
+    "outdoors_quote": null,
+    "hours_quote": null,
+    "price_quote": null,
+    "veg_quote": null,
+    "step_free_quote": null
+   },
+   {
+    "name": "Aminabad Market",
+    "area": "Aminabad",
+    "kind": "market",
+    "source_url": "https://exa.ai/library/places?ids=4tsf099tvql%2Cr6g2nszg00h%2C06vy98bby0r%2Ct62g1mp5cqb%2Cw4j55684cj0%2Ccjm7qh1sps3%2C363ww9jp273%2C1jxgmwdnb44%2Cqz8scfczly4%2Ctvrb2fsx1yy",
+    "quiet_quote": null,
+    "outdoors_quote": null,
+    "hours_quote": "open every day from 10 am to 10 pm",
+    "price_quote": null,
+    "veg_quote": null,
+    "step_free_quote": null
+   },
+   {
+    "name": "Janpath Market",
+    "area": "Hazratganj",
+    "kind": "market",
+    "source_url": "https://dotryvisit.com/lucknow/visit/markets",
+    "quiet_quote": null,
+    "outdoors_quote": null,
+    "hours_quote": null,
+    "price_quote": null,
+    "veg_quote": null,
+    "step_free_quote": null
+   }
+  ]
+ }
+}

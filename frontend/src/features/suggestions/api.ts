@@ -23,10 +23,18 @@ export type Reason = "YOU_LIKE_KIND" | "OCCASION" | "QUIET" | "OUTDOORS" | "TIME
 export interface SuggestedPlace {
   place_id: string;
   name: string;
+  area: string;
   kind: Kind;
   /** Always about the person looking and the place, never about the other person. */
   reasons: Reason[];
   map_url: string | null;
+  /** The web page it was found on, and that page's host name. Both come from the web. */
+  source_url: string;
+  source: string;
+  /** Opening hours as some page lists them, never a promise. */
+  hours_listed: string | null;
+  /** Nobody could tell its hours. */
+  check_first: boolean;
 }
 
 export interface SuggestionsCard {
@@ -53,15 +61,14 @@ export interface Tastes {
   needs: Need[];
   /** 0 free, up to 3 for no limit. */
   price_ceiling: 0 | 1 | 2 | 3;
-  areas: string[];
+  home_area: string | null;
+  city: string | null;
 }
 
-export interface Area {
-  id: string;
-  name: string;
-}
+/** Where someone usually is, as they typed it. Only they ever see it. */
+export type HomeArea = Pick<Tastes, "home_area" | "city">;
 
-const send = <T>(path: string, method: "POST" | "PUT", body: unknown) =>
+const send = <T>(path: string, method: "POST" | "PUT" | "PATCH", body: unknown) =>
   request<T>(path, {
     method,
     headers: { "Content-Type": "application/json" },
@@ -86,4 +93,5 @@ export const getTastes = () => request<Tastes & { set: boolean }>("/v1/tastes");
 export const saveTastes = (tastes: Tastes) =>
   send<Tastes & { set: boolean }>("/v1/tastes", "PUT", tastes);
 
-export const listAreas = () => request<Area[]>("/v1/places/areas");
+/** Changes the area and city alone, and leaves the rest of what they like as it was. */
+export const saveArea = (area: HomeArea) => send<unknown>("/v1/tastes/area", "PATCH", area);

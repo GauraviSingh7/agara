@@ -21,6 +21,13 @@ export interface NearbyCard {
 /** A known area, or a map cell. There is nowhere to put a position. */
 export type PressPlace = { area: string } | { cell: string };
 
+export interface Area {
+  id: string;
+  name: string;
+}
+
+export const listAreas = () => request<Area[]>("/v1/places/areas");
+
 const path = (personId: string) => `/v1/nearby/${personId}`;
 
 const send = <T>(url: string, method: "POST" | "PUT", body: unknown) =>

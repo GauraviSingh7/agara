@@ -12,8 +12,8 @@ from uuid import UUID, uuid5
 
 from app.features.moments.models import LONGEST, Window, now
 from app.features.nearby.consent import has_linked_back
+from app.features.places.finder import Search
 from app.features.places.models import INDIA, Kind, Place
-from app.features.places.rules import usable
 from app.voice.context import Directory
 from app.voice.errors import NotFound, Refused
 
@@ -27,6 +27,8 @@ from .store import SetStore
 from .taste_store import NeedsUnreadable, TasteStore
 
 NOT_YET = "I can't suggest places yet. Tell me one, or leave it open."
+NEEDS_HOME = "Tell me your area and city first."
+TOO_MANY = "That's enough searching for today. Tell me a place, or leave it open."
 NOTHING_FITS = "Nothing good at that time. Try another day or area?"
 ENOUGH = "That's enough suggestions for today. Tell me a place, or leave it open."
 NOT_LINKED = "I can suggest places once you have both linked in the app."
@@ -63,6 +65,56 @@ class View:
     chosen_start: datetime | None
 
 
+async def may_ask(
+    directory: Directory,
+    tastes: TasteStore,
+    sets: SetStore,
+    asker_id: UUID,
+    person_id: UUID,
+    at: datetime,
+) -> None:
+    """Refuses, before anything is paid for, a search that could not end in a set. What it says
+    depends only on the asker, the link and what the two have been shown."""
+    other_id = await _linked(directory, asker_id, person_id)
+    if not (await _tastes(tastes, asker_id)).has_home:
+        raise Refused(NEEDS_HOME)
+    if len(await sets.of_pair(asker_id, other_id, _start_of_day(at))) >= MOST_A_DAY:
+        raise Refused(ENOUGH)
+
+
+async def what_to_search(
+    directory: Directory,
+    tastes: TasteStore,
+    sets: SetStore,
+    asker_id: UUID,
+    person_id: UUID,
+    at: datetime,
+) -> Search | None:
+    """What to ask the web search for these two. None when there is no kind worth looking for.
+
+    With both homes in one city, places easy to reach from both. Otherwise only the asker's own
+    area is used, and nothing says why.
+    """
+    other_id = await _linked(directory, asker_id, person_id)
+    mine, theirs = await _tastes(tastes, asker_id), await _tastes(tastes, other_id)
+    if not mine.has_home:
+        return None
+    today = at.astimezone(INDIA).date()
+    shown = await sets.of_pair(asker_id, other_id, at - timedelta(days=learn.REST_DAYS))
+    kinds = engine.kinds_to_search(mine, theirs, _history(shown), today)
+    if not kinds:
+        return None
+    areas = {mine.home_area.casefold(): mine.home_area}
+    if theirs.has_home and theirs.city.casefold() == mine.city.casefold():
+        areas.setdefault(theirs.home_area.casefold(), theirs.home_area)
+    return Search(
+        city=mine.city,
+        areas=tuple(areas[key] for key in sorted(areas)),
+        kinds=kinds,
+        needs=mine.needs | theirs.needs,
+    )
+
+
 async def make(
     directory: Directory,
     tastes: TasteStore,
@@ -85,9 +137,6 @@ async def make(
     other_id = await _linked(directory, asker_id, person_id)
     windows = [Window(max(w.start, at), w.end) for w in windows if w.end > at]
     today = at.astimezone(INDIA).date()
-    places = list(places)
-    if not any(usable(place, today) for place in places):
-        raise Refused(NOT_YET)
     mine, theirs = await _tastes(tastes, asker_id), await _tastes(tastes, other_id)
     since = at - timedelta(days=learn.REST_DAYS)
     # Not this set itself, which a tap arriving alongside may have saved by now.
@@ -125,6 +174,7 @@ async def make(
         engine=engine.VERSION,
         language=(await directory.profile(asker_id)).language,
         created_at=at,
+        places=tuple(c.place for c in found.cards),
     )
     saved = await sets.add(new, MOST_A_DAY, _start_of_day(at))
     if saved is None:
@@ -142,7 +192,6 @@ async def send(
     tastes: TasteStore,
     sets: SetStore,
     meetings: Meetings,
-    places: Iterable[Place],
     user_id: UUID,
     set_id: UUID,
     cross_out: str | None = None,
@@ -150,17 +199,17 @@ async def send(
     at: datetime | None = None,
 ) -> View:
     """The asker crosses out one card, or none, and says yes. Only now is anything sent."""
-    at, places = at or now(), list(places)
+    at = at or now()
     one = await _get(sets, user_id, set_id)
     if one.asker_id != user_id:
         raise NotFound(NOT_FOUND)
     if one.state_at(at) == "made":
-        one = await _sent(directory, tastes, sets, places, one, cross_out, at)
+        one = await _sent(directory, tastes, sets, one, cross_out, at)
     if one.state_at(at) == "expired":
         raise Refused(TOO_LATE)
     # Also on a second tap, so that a send that failed halfway is finished.
     if one.state == "sent":
-        await meetings.offer(_offer(one, places, at))
+        await meetings.offer(_offer(one))
     return _view(one, user_id, at)
 
 
@@ -168,7 +217,6 @@ async def pick(
     tastes: TasteStore,
     sets: SetStore,
     meetings: Meetings,
-    places: Iterable[Place],
     user_id: UUID,
     set_id: UUID,
     place_id: str,
@@ -180,7 +228,7 @@ async def pick(
     at = at or now()
     one = await _theirs(sets, user_id, set_id)
     card = one.card(place_id)
-    place = _usable(places, place_id, at)
+    place = one.place(place_id)
     if card is None or place is None:
         raise Refused(GONE)
     picked = Picked(
@@ -259,7 +307,7 @@ async def record_happened(sets: SetStore, user_id: UUID, set_id: UUID, happened:
         await sets.move(replace(one, happened=happened), "answered")
 
 
-async def _sent(directory, tastes, sets, places, one, cross_out, at) -> SuggestionSet:
+async def _sent(directory, tastes, sets, one, cross_out, at) -> SuggestionSet:
     await _linked(directory, one.asker_id, one.person_id)
     if cross_out is not None:
         # With two cards or fewer there is nothing to spare.
@@ -268,11 +316,8 @@ async def _sent(directory, tastes, sets, places, one, cross_out, at) -> Suggesti
         one_left = replace(one, crossed=cross_out)
     else:
         one_left = one
-    kept = [p for c in one_left.left if (p := _usable(places, c.place_id, at))]
+    kept = [p for c in one_left.left if (p := one.place(c.place_id))]
     windows = [Window(max(w.start, at), w.end) for w in one.windows if w.end > at]
-    if not kept:
-        # Every place left has gone stale or closed since the cards were made.
-        raise Refused(NOTHING_FITS)
     times = tuple(Time(start, ids) for start, ids in engine.offer_times(kept, windows))
     if not times:
         raise Refused(TOO_LATE)
@@ -297,8 +342,8 @@ async def _sent(directory, tastes, sets, places, one, cross_out, at) -> Suggesti
     return await sets.get(one.id)
 
 
-def _offer(one: SuggestionSet, places: Iterable[Place], at: datetime) -> Offer:
-    kept = [p for c in one.left if (p := _usable(places, c.place_id, at))]
+def _offer(one: SuggestionSet) -> Offer:
+    kept = [p for c in one.left if (p := one.place(c.place_id))]
     return Offer(
         one.moment_id,
         one.id,
@@ -390,12 +435,6 @@ async def _learn(tastes: TasteStore, user_id: UUID, answer: Answer, kind, at: da
     after = learn.after(before, answer, kind, at.astimezone(INDIA).date())
     if after != before:
         await tastes.save(user_id, after)
-
-
-def _usable(places: Iterable[Place], place_id: str, at: datetime) -> Place | None:
-    """Checked again, as a place can go stale or close after it was suggested."""
-    today = at.astimezone(INDIA).date()
-    return next((usable(p, today) for p in places if p.id == place_id), None)
 
 
 def _minutes(place: Place) -> int:

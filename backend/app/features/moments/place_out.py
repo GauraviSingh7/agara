@@ -28,7 +28,7 @@ def place_out(way: Way, place: Place | None, is_asker: bool) -> PlaceOut | None:
     words = place.words if kind in ("named", "near") else None
     is_one = words and not any(joined in f" {words.casefold()} " for joined in _TWO_PLACES)
     # A typed place may be anywhere, so no city is added to it.
-    return PlaceOut(kind=kind, words=words, map_url=maps_link(words, city="") if is_one else None)
+    return PlaceOut(kind=kind, words=words, map_url=maps_link(words) if is_one else None)
 
 
 async def location_of(ctx: VoiceContext, moment: Moment) -> str | None:

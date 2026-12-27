@@ -7,6 +7,12 @@ from app.features.moments.models import Way
 from app.features.moments.place_out import PlaceOut
 
 
+class FreeNowOut(BaseModel):
+    person_id: UUID
+    until: datetime
+    together_until: datetime | None
+
+
 class PersonOut(BaseModel):
     id: UUID
     nickname: str
@@ -35,6 +41,7 @@ class ReminderOut(BaseModel):
     id: UUID
     what: str
     at: datetime | None
+    next_free: bool
 
 
 class HomeOut(BaseModel):

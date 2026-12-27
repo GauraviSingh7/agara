@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import "./suggestions.css";
 import { HttpError } from "../../voice/http";
 import { useWords } from "../../voice/words";
-import { type Area, getTastes, KINDS, listAreas, NEEDS, saveTastes, type Tastes } from "./api";
+import { AreaFields } from "./AreaFields";
+import { getTastes, KINDS, NEEDS, saveArea, saveTastes, type Tastes } from "./api";
 import { useSuggestionWords } from "./words";
 
 const MOST_FAVOURITES = 2;
@@ -11,14 +12,14 @@ const MOST_FAVOURITES = 2;
  * can't offer it. */
 export function TastesSection() {
   const words = useSuggestionWords().tastes;
-  const [loaded, setLoaded] = useState<{ tastes: Tastes; areas: Area[] } | null>(null);
+  const [loaded, setLoaded] = useState<Tastes | null>(null);
   const section = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    void Promise.all([getTastes(), listAreas().catch(() => [])]).then(
-      ([{ set: _set, ...tastes }, areas]) => {
+    getTastes().then(
+      ({ set: _set, ...tastes }) => {
         // Anything else means there is no such address yet.
-        if (Array.isArray(tastes.favourites)) setLoaded({ tastes, areas });
+        if (Array.isArray(tastes.favourites)) setLoaded(tastes);
       },
       () => undefined,
     );
@@ -36,17 +37,19 @@ export function TastesSection() {
         {words.title}
       </h2>
       <p className="note">{words.private}</p>
-      <TastesForm initial={loaded.tastes} areas={loaded.areas} />
+      <TastesForm initial={loaded} />
     </section>
   );
 }
 
-function TastesForm({ initial, areas }: { initial: Tastes; areas: Area[] }) {
+const trimmed = (typed: string | null) => typed?.trim() || null;
+
+function TastesForm({ initial }: { initial: Tastes }) {
   const all = useSuggestionWords();
   const words = all.tastes;
   const failed = useWords().chat.failed;
   const [tastes, setTastes] = useState(initial);
-  const [state, setState] = useState<"idle" | "busy" | "saved">("idle");
+  const [state, setState] = useState<"idle" | "busy" | "saved" | "cleared">("idle");
   const [problem, setProblem] = useState<string | null>(null);
   const change = (changes: Partial<Tastes>) => {
     setState("idle");
@@ -55,20 +58,37 @@ function TastesForm({ initial, areas }: { initial: Tastes; areas: Area[] }) {
   const flip = <T,>(list: T[], item: T) =>
     list.includes(item) ? list.filter((other) => other !== item) : [...list, item];
 
-  async function save() {
+  async function attempt(work: () => Promise<unknown>, done: "saved" | "cleared") {
     setState("busy");
     setProblem(null);
     try {
-      await saveTastes(tastes);
-      setState("saved");
+      await work();
+      setState(done);
     } catch (error) {
       setProblem((error instanceof HttpError && error.message) || failed);
       setState("idle");
     }
   }
 
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    // Blank is the same as none.
+    const typed = { home_area: trimmed(tastes.home_area), city: trimmed(tastes.city) };
+    void attempt(() => saveTastes({ ...tastes, ...typed }), "saved");
+  };
+
+  // Gone from the server at once, and nothing else on the form is saved with it.
+  const clear = () =>
+    void attempt(async () => {
+      const none = { home_area: null, city: null };
+      await saveArea(none);
+      setTastes((before) => ({ ...before, ...none }));
+    }, "cleared");
+
+  const hasArea = Boolean(tastes.home_area || tastes.city);
+
   return (
-    <>
+    <form className="setup__tastes" onSubmit={save}>
       <div className="stack">
         <p>{words.pick}</p>
         <ul className="suggestions">
@@ -145,40 +165,36 @@ function TastesForm({ initial, areas }: { initial: Tastes; areas: Area[] }) {
         </select>
       </label>
 
-      {areas.length > 0 && (
-        <fieldset className="choices">
-          <legend>{words.areas}</legend>
-          <p className="note">{words.anyArea}</p>
-          {areas.map((area) => (
-            <label key={area.id} className="check">
-              <input
-                type="checkbox"
-                checked={tastes.areas.includes(area.id)}
-                onChange={() => change({ areas: flip(tastes.areas, area.id) })}
-              />
-              <span>{area.name}</span>
-            </label>
-          ))}
-        </fieldset>
-      )}
+      <fieldset className="choices">
+        <legend>{all.area.title}</legend>
+        <div className="stack">
+          {/* One without the other finds nothing, so either both are filled or neither. */}
+          <AreaFields value={tastes} isRequired={hasArea} onChange={change} />
+          {hasArea && (
+            <button
+              type="button"
+              className="button button--plain"
+              disabled={state === "busy"}
+              onClick={clear}
+            >
+              {all.area.clear}
+            </button>
+          )}
+        </div>
+      </fieldset>
 
       {problem && (
         <p className="note note--problem" role="alert">
           {problem}
         </p>
       )}
-      <button
-        type="button"
-        className="button button--quiet"
-        disabled={state === "busy"}
-        onClick={() => void save()}
-      >
+      <button type="submit" className="button button--quiet" disabled={state === "busy"}>
         {words.save}
       </button>
       {/* Always there, so that it is heard when it fills. */}
       <p className="note" role="status">
-        {state === "saved" ? words.saved : ""}
+        {state === "saved" ? words.saved : state === "cleared" ? all.area.cleared : ""}
       </p>
-    </>
+    </form>
   );
 }

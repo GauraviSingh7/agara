@@ -45,11 +45,25 @@
   padding: 8px 0;
 }
 
+/* A source's host name can be long, so the two links wrap under each other. */
+.suggestion__links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The button and the lines that follow it share one space, so the card below stays put. */
+.finder {
+  min-height: 56px;
+}
+
 .suggestion__why {
   padding-inline: 0;
 }
 
-.suggestion__credit {
+.suggestion__found {
   font-size: 13px;
 }
 
@@ -119,6 +133,14 @@
 .toggle:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* The same space between its parts as the settings group around it. */
+.setup__tastes {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
 }
 
 .taste__summary {

@@ -5,8 +5,7 @@ import { useWords } from "../../voice/words";
 import type { Run } from "./AgentCard";
 import { getMessage, type PlanCard, sayYes } from "./api";
 import { PlanPlace } from "./PlanPlace";
-import { suggestPlaces } from "../suggestions/api";
-import { useSuggestionWords } from "../suggestions/words";
+import { PlaceFinder } from "../suggestions/PlaceFinder";
 
 interface PlanViewProps {
   messageId: string;
@@ -25,7 +24,6 @@ export function PlanView({ messageId, card, isBusy, run }: PlanViewProps) {
   const [voice] = useState(card.voice_url);
   const [isLine, setIsLine] = useState(!voice);
   const meet = words.chat.meet;
-  const findPlace = useSuggestionWords().findPlace;
   const isMeeting = card.way === "in_person";
   // Only what they typed is kept, so the usual line follows the card if it turns into a call.
   const [typedLine, setLine] = useState<string | null>(null);
@@ -65,16 +63,14 @@ export function PlanView({ messageId, card, isBusy, run }: PlanViewProps) {
       {isMeeting && (
         <>
           <PlanPlace card={card} typed={place} onType={setPlace} />
-          {/* Gone once they type a place of their own. */}
-          {card.can_suggest && !place?.trim() && (
-            <button
-              type="button"
-              className="button button--quiet"
-              disabled={isBusy}
-              onClick={() => run(() => suggestPlaces(messageId))}
-            >
-              {findPlace}
-            </button>
+          {(card.can_suggest || card.places) && (
+            <PlaceFinder
+              messageId={messageId}
+              card={card}
+              hasTypedPlace={Boolean(place?.trim())}
+              isBusy={isBusy}
+              run={run}
+            />
           )}
           {(!isHome || place !== null) && <p className="note">{meet.cantCheck}</p>}
           {!card.has_app && <p className="note">{meet.linkShowsPlace(nickname)}</p>}

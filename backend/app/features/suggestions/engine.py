@@ -8,11 +8,10 @@ different kinds are the cards. The same input always gives the same answer.
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
+from typing import get_args
 
 from app.features.moments.models import Window
-from app.features.places.models import INDIA, Kind, Place, is_open
-from app.features.places.rules import usable
-from app.features.places.search import areas_of
+from app.features.places.models import INDIA, PRICE_BANDS, Kind, Place, is_open
 
 from .tastes import Tastes
 
@@ -24,6 +23,8 @@ USUAL_VISIT = 90
 FIT_FLOOR = 30
 FESTIVAL_BONUS = 5
 CARDS = 3
+# Where we could not read the hours, a visit may only begin between these. The card says to check.
+UNKNOWN_HOURS_STARTS = (time(10), time(20))
 _HALF_HOUR = timedelta(minutes=30)
 
 
@@ -44,7 +45,6 @@ class History:
 
 @dataclass(frozen=True)
 class Scored:
-    # As rules.usable gives it: only what a person checked recently.
     place: Place
     score: int
     # The two fits, without saying whose is whose.
@@ -84,7 +84,12 @@ def visit(place: Place) -> timedelta:
 
 
 def open_at(place: Place, start: datetime) -> bool:
-    return is_open(place.hours, start, int(visit(place).total_seconds() // 60)) is True
+    """Whether a visit may begin then. Unknown hours are taken only in the middle of the day."""
+    known = is_open(place.hours, start, int(visit(place).total_seconds() // 60))
+    if known is None:
+        first, last = UNKNOWN_HOURS_STARTS
+        return first <= start.astimezone(INDIA).time() <= last
+    return known
 
 
 def first_start(place: Place, windows: Iterable[Window]) -> datetime | None:
@@ -144,11 +149,8 @@ def suggest(
     history, festivals = history or History(), festivals or {}
     places = list(places)
     scored = []
-    for listed in places:
-        # The filters, in the design's order. 1: closed, or not checked by a person lately.
-        place = usable(listed, today)
-        if place is None:
-            continue
+    for place in places:
+        # The filters, in the design's order, whose numbers 1 and 5 are gone.
         # 2: every need either of them stated is a clear yes. Unknown counts as no.
         if any(getattr(place, need) != "yes" for need in one.needs | two.needs):
             continue
@@ -157,11 +159,10 @@ def suggest(
         if start is None:
             continue
         # 4: the lower of the two price ceilings.
-        if place.price > min(one.price_ceiling, two.price_ceiling):
-            continue
-        # 5: an area each of them is happy to go to.
-        parts = areas_of([place])
-        if any(tastes.areas and not tastes.areas & parts for tastes in (one, two)):
+        #    A price we don't know passes only if neither set a ceiling below the highest.
+        ceiling = min(one.price_ceiling, two.price_ceiling)
+        price = PRICE_BANDS[-1] if place.price is None else place.price
+        if price > ceiling:
             continue
         # 6: they have not seen it lately.
         shown = history.places.get(place.id)
@@ -181,6 +182,17 @@ def suggest(
     return Result(_three_kinds(scored, history), len(places) - len(scored))
 
 
+def kinds_to_search(one: Tastes, two: Tastes, history: History, today: date) -> tuple[Kind, ...]:
+    """The kinds worth looking for: those that score best for both, leaving out any that one of
+    them is resting or would dislike. Between equals, the one they have not seen for longest."""
+    scores = {}
+    for kind in get_args(Kind):
+        lower, higher = sorted((one.points(kind), two.points(kind)))
+        if lower >= FIT_FLOOR and all(today > t.paused.get(kind, date.min) for t in (one, two)):
+            scores[kind] = (-pair_fit(lower, higher), history.kinds.get(kind, date.min))
+    return tuple(sorted(scores, key=scores.get)[:CARDS])
+
+
 def _three_kinds(scored: list[Scored], history: History) -> list[Scored]:
     def order(card: Scored):
         last = history.kinds.get(card.place.kind, date.min)
@@ -198,8 +210,12 @@ def _openings(place: Place, lo: datetime, hi: datetime) -> list[datetime]:
     day, last = lo.astimezone(INDIA).date(), hi.astimezone(INDIA).date()
     while day <= last:
         midnight = datetime.combine(day, time(), INDIA)
-        for stretch in place.hours[day.weekday()] or ():
-            opens = midnight + timedelta(minutes=stretch.opens)
+        stretches = place.hours and place.hours[day.weekday()]
+        if stretches is None:
+            starts = [datetime.combine(day, UNKNOWN_HOURS_STARTS[0], INDIA)]
+        else:
+            starts = [midnight + timedelta(minutes=stretch.opens) for stretch in stretches]
+        for opens in starts:
             if lo <= opens <= hi:
                 found.append(opens.astimezone(lo.tzinfo))
         day += timedelta(days=1)

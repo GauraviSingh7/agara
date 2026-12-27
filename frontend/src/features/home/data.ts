@@ -37,6 +37,7 @@ export interface UpcomingCall {
 export interface Reminder {
   id: string;
   title: string;
+  nextFree: boolean;
   /** ISO time, or null for one that waits on the list. */
   at: string | null;
   /** How often it comes back. Null for once. */
@@ -60,12 +61,16 @@ export type Update = { /** It is about meeting in person, not a call. */ isMeeti
   | { id: string; kind: "weekly"; person: string }
 );
 
-/** When someone is free, to glance at before asking them. */
-export interface Availability {
-  id: string;
-  person: string;
-  windows: { start: string; end: string }[];
+export interface Offer {
+  person_id: string;
+  until: string;
+  together_until: string | null;
 }
+
+const freeNow = "/v1/home/free-now";
+export const myOffers = () => request<Offer[]>(freeNow);
+export const shareTime = (id: string, share: boolean) =>
+  request<void>(freeNow + "/" + id, { method: share ? "PUT" : "DELETE" });
 
 export interface Note {
   id: string;
@@ -100,7 +105,6 @@ export interface Home {
   call: UpcomingCall | null;
   reminders: Reminder[];
   updates: Update[];
-  availability: Availability[];
   notes: Note[];
   recommendations: Recommendation[];
   memories: MemoryFile[];
@@ -118,7 +122,7 @@ interface HomeRow {
     is_mine: boolean;
     join_url: string | null;
   } | null;
-  reminders: { id: string; what: string; at: string | null }[];
+  reminders: { id: string; what: string; at: string | null; next_free?: boolean }[];
 }
 
 interface NudgeRow {
@@ -133,7 +137,7 @@ interface NudgeRow {
  * what has come in from others in your chat, followed by a few sample ones.
  *
  * Some things have no endpoint yet, so they are PLACEHOLDERS, invented so the screens can be seen and
- * used, unless `showSamples()` says not to: other people's free times (the post-it wall), notes, recommendations (Explore), memories
+ * used, unless `showSamples()` says not to: notes, recommendations (Explore), memories
  * (Memories, after the real ones) and the samples at the end of the updates. Each is made by one
  * function below and set by one line here. When an endpoint exists, that line reads it instead,
  * the function goes, and nothing in the screens changes.
@@ -181,6 +185,7 @@ export async function loadHome(): Promise<Home> {
     reminders: reminders.map((row) => ({
       id: row.id,
       title: row.what,
+      nextFree: !!row.next_free,
       at: row.at,
       repeats: known.repeats.get(row.id) ?? null,
     })),
@@ -192,7 +197,6 @@ export async function loadHome(): Promise<Home> {
       // Samples, after the real ones, until there is enough to fill the panel.
       ...(samples ? placeholderUpdates() : []),
     ],
-    availability: samples ? placeholderAvailability(new Date()) : [],
     notes: samples ? placeholderNotes() : [],
     recommendations: samples ? placeholderRecommendations() : [],
     // What the agent really keeps comes first, and can be forgotten. The placeholders follow.
@@ -238,35 +242,6 @@ function knownFrom(messages: Message[]) {
 
 /** One person at one moment, however the time was written. */
 const meetingKey = (nickname: string, start: string) => `${nickname}|${Date.parse(start)}`;
-
-/** A time `days` from now, on the hour. */
-const at = (now: Date, days: number, hour: number): string => {
-  const date = new Date(now);
-  date.setDate(date.getDate() + days);
-  date.setHours(hour, 0, 0, 0);
-  return date.toISOString();
-};
-
-/** A stretch of free time on a day, `days` from now. */
-const free = (now: Date, days: number, from: number, until: number) => ({
-  start: at(now, days, from),
-  end: at(now, days, until),
-});
-
-/**
- * PLACEHOLDER. Invented people and times, so the wall of notes can be seen and used. There is no
- * endpoint for other people's free times yet ("Free now, shared by both sides"). When there is, this
- * function goes, and `loadHome` reads it from there instead.
- */
-function placeholderAvailability(now: Date): Availability[] {
-  return [
-    { id: "riya", person: "Riya", windows: [free(now, 1, 18, 21), free(now, 2, 19, 22)] },
-    { id: "dadi", person: "Dadi", windows: [free(now, 1, 17, 19), free(now, 2, 17, 19), free(now, 3, 17, 19)] },
-    { id: "nana", person: "Nana", windows: [free(now, 2, 10, 12), free(now, 4, 16, 18)] },
-    { id: "meera", person: "Meera", windows: [free(now, 1, 20, 22)] },
-    { id: "kabir", person: "Kabir", windows: [free(now, 3, 15, 17), free(now, 4, 19, 21)] },
-  ];
-}
 
 /** PLACEHOLDER. A few things that might have come in, so the updates panel is never bare. */
 function placeholderUpdates(): Update[] {

@@ -68,9 +68,15 @@ async def say_yes(
 
 
 @router.post("/{message_id}/suggest")
-async def find_places(ctx: Context, owner: Owner, message_id: UUID) -> MessageOut:
-    """ "Find us a place". Only you see them, until you say yes."""
-    return await show(ctx, await suggest.suggest(ctx, owner, message_id))
+async def find_places(
+    ctx: Context, owner: Owner, jobs: BackgroundTasks, message_id: UUID
+) -> MessageOut:
+    """ "Find us a place". The answer says it is looking, and the same message later holds the
+    places, or says that there are none. Only you see them, until you say yes."""
+    message, started = await suggest.suggest(ctx, owner, message_id)
+    if started:
+        jobs.add_task(suggest.look, ctx, owner, message_id)
+    return await show(ctx, message)
 
 
 @router.post("/{message_id}/talked")

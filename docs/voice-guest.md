@@ -20,7 +20,7 @@ chat   ─► POST /v1/chat/messages ─► Saaras (if spoken) ─► Sarvam-105
   - A meeting is 90 minutes unless they say, meals are offered at meal hours, and 30 minutes are kept free on both sides. We don't know the real travel time.
   - No agent ever agrees to a meeting by itself, there is no Meet link, and it is never planned every week. Someone who can only be rung gets "call to agree on it".
   - The plan card can change the place, or turn it into a call instead. The guest page says that it is a meeting, and where. The WhatsApp message and its preview never name the place.
-  - "Find us a place" suggests places for the two of you, only from the list a person has checked ([places](places.md)). The list has none checked yet, so it isn't offered. We can't book a table, or check a place you type yourself.
+  - "Find us a place" suggests places for the two of you, found by Sarvam's web search and checked by code against what that search returned ([places](places.md)). We can't book a table, or check a place you type yourself.
 - **A missed call's note says until when you are free** only when your calendar is connected and it is sure (`GET /v1/calls/free-until`, asked as the note opens).
 - **Nothing is sent before a yes.** The card shows the exact words, or the voice note and what is said in it.
 - **What was said for one person never goes to another**, even if the AI takes a new request for a change to the last one.
@@ -239,6 +239,7 @@ To see how Sarvam translates what families send, `uv run python -m app.voice.che
 | Understanding a sentence | ₹10 in, ₹25 out per million tokens | 1 to 2 paise |
 | Listening to a voice note | ₹0.49 a minute | up to 25 paise |
 | Translating and reading aloud | ₹2 each per 1,000 letters | about ₹1.60 for a 30-second note |
+| Finding places ([places](places.md)) | tokens as above, and web searches | counted as ₹2 |
 
 [Prices](https://docs.sarvam.ai/api/pricing) are before GST, from 25 December 2026. `SARVAM_DAILY_RUPEES` stops all calls for the day once it is reached, and `SARVAM_DAILY_RUPEES_EACH` those of one person. A guest's answer counts for whoever sent the link. The count is ours, made before each call, so Sarvam's own bill can differ slightly.
 

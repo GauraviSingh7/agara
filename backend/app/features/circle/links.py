@@ -189,4 +189,5 @@ async def _forget_permissions(
 ) -> None:
     for one, other in ((mine, theirs), (theirs, mine)):
         await ctx.allowed.remove(one.owner_id, other.owner_id)
+        await ctx.offers.stop(one.owner_id, other.owner_id)
         await nearby.store.switch_off(one.owner_id, other.owner_id)

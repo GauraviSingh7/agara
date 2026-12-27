@@ -9,7 +9,7 @@ from app.features.memories.models import Fact
 from app.features.memories.service import about_times, next_birthday
 from app.features.moments import service as moments
 from app.features.moments import weekly
-from app.features.moments.models import Moment
+from app.features.moments.models import Moment, now
 from app.features.moments.place_out import place_out
 from app.features.reminders.store import Reminder
 from app.features.suggestions.offered import moved_on, offered_for
@@ -63,7 +63,7 @@ from .models import (
 )
 from .recall import nickname_of, with_a_call
 from .service import is_still_agreed
-from .suggest import can_suggest
+from .suggest import offered
 from .suggestion_card import suggestion_card
 
 _LONG_AGO = datetime.min.replace(tzinfo=UTC)
@@ -227,6 +227,7 @@ def _line(reminder: Reminder) -> dict:
         "reminder_id": reminder.id,
         "what": reminder.what,
         "at": reminder.at,
+        "next_free": reminder.next_free,
         "state": reminder.state,
         "repeats": reminder.repeats,
     }
@@ -237,6 +238,7 @@ async def _plan(ctx: VoiceContext, me: UUID, card: PlanCard) -> PlanOut | None:
     person = await ctx.directory.person(me, request.person_id)
     if person is None:
         return None
+    can_suggest, needs_area = await offered(ctx, me, card, person)
     note = request.voice_id and await ctx.chat.get(me, request.voice_id)
     known = await about_times(ctx, me, person.id) if card.memory_ids else []
     return PlanOut(
@@ -260,7 +262,9 @@ async def _plan(ctx: VoiceContext, me: UUID, card: PlanCard) -> PlanOut | None:
         # Nothing for one that was forgotten since.
         because=[fact.words for fact in known if fact.id in card.memory_ids],
         place=place_out(card.way, request.meeting, is_asker=True),
-        can_suggest=await can_suggest(ctx, me, card, person),
+        can_suggest=can_suggest,
+        needs_area=needs_area,
+        places=card.places_at(now()),
     )
 
 

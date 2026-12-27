@@ -137,6 +137,7 @@ Real phones are being tried next.
 | A call every week, such as "Dadi every Sunday at 6". The other person says yes each time | Works |
 | Google Calendar: ask what you have planned, only offer times you are free, and make Meet links | Works between two real accounts. An agreed call goes into both calendars |
 | Who to call next: one suggestion a day, and "Did you two talk?" after a call | Works between the demo accounts. Keeps to how often you'd like to talk to each person, and to your Google Calendar if you connect it |
+| Free now | On Home, Om and Riya can each share up to 30 minutes with the other. Only the time they both have free shows up, and either can stop. Try it in two tabs outside quiet hours. |
 | Google login, and setting up your own agent: its name, your language and quiet hours | Works, live |
 | Both agents looking in both calendars until a time suits, and agreeing alone once you allow it | Works between the demo accounts, not tried with two real calendars |
 | A public address, with the data in Postgres on Supabase | Live in Singapore, see [docs/deploy.md](docs/deploy.md) |
@@ -147,7 +148,7 @@ Real phones are being tried next.
 
 - Linking two accounts.
 - Phone notifications.
-- Places to meet. You can plan to meet in person and name the place, but we have checked no places to suggest yet.
+- Places to meet on the public address. Finding them with Sarvam's web search is built and tested with a stand-in, and needs setting up first: see [docs/places.md](docs/places.md).
 - The board of what you're watching and reading.
 
 ## Run it

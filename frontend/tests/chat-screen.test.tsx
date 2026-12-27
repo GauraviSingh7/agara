@@ -556,6 +556,17 @@ test("the answer is shown at once, without waiting for the whole chat again", as
   await waitFor(() => expect(screen.queryByText("Thinking…")).toBeNull());
 });
 
+test("a free-time reminder does not ask for a clock time", async () => {
+  serve([agent({
+    kind: "reminder", reminder_id: "r1", what: "call Dadi", at: null, next_free: true,
+    state: "pending", repeats: null, is_due: false, is_only_once: false,
+  })]);
+  render(<ChatScreen />);
+  await screen.findByText("call Dadi");
+  expect(screen.getByText("When you're next free.")).toBeTruthy();
+  expect(screen.queryByText(/tell me when/)).toBeNull();
+});
+
 test("a reminder shows when it will come, and can be removed", async () => {
   const kept = {
     kind: "reminder" as const,

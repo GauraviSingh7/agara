@@ -1,22 +1,20 @@
 """The design's twelve worked cases, then the rules around them.
 
 Changed where the contract or the places rules differ from the design:
-- No travel times. Half an hour each way is allowed and there are no trip penalties, so case 7 is
-  now about an area one of them did not choose, and the park stays at 72 (the design had 68).
-- rules.usable needs steps to have been checked, so "step_free unknown" would hide the park from
-  everyone. In the made-up data it has steps ("no"). Unknown is tried with vegetarian instead.
+- No travel times. Half an hour each way is allowed and there are no trip penalties, so case 7,
+  about a long way to come, is gone, and the park stays at 72 (the design had 68).
+- Places come from a web search, so none is left out for not being checked by a person.
 """
 
 from dataclasses import replace
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 
-from app.features.places.data import load
-from app.features.places.hours import read_week
 from app.features.suggestions import engine, learn
+from app.features.suggestions.tastes import Tastes
 
-from ..places.made_up import TODAY, made_up
+from ..places.made_up import TODAY, every_day, made_up
 from .cases import PARK, PLACES, A, B, at, gap, place
 
 
@@ -32,8 +30,8 @@ WITHOUT_PARK = [("meal-2", 58), ("cafe-1", 54), ("show-1", 48)]
 def test_case_1_nothing_special():
     assert cards() == PLAIN
     found = engine.suggest(PLACES, A, B, gap(), today=TODAY)
-    # film-1 and market-1 are below the floor, old-1 is stale.
-    assert found.removed == 3
+    # film-1 and market-1 are below the floor.
+    assert found.removed == 2
     assert [(c.lower, c.higher) for c in found.cards] == [(71, 77), (53, 71), (47, 77)]
 
 
@@ -66,14 +64,6 @@ def test_case_6_shown_lately():
         {"park-1": engine.Shown(before, 56), "cafe-1": engine.Shown(before, 14)}
     )
     assert cards(history=history) == WITHOUT_PARK
-
-
-def test_case_7_an_area_one_of_them_did_not_choose():
-    moved = [replace(p, area="Jayanagar") if p.id == "meal-2" else p for p in PLACES]
-    picky = replace(A, areas=frozenset({"Indiranagar"}))
-    assert cards(one=picky, places=moved) == [("park-1", 72), ("meal-1", 56), ("cafe-1", 54)]
-    # It must be in both people's areas, and no choice means anywhere.
-    assert cards(one=picky, two=replace(B, areas=frozenset({"jayanagar"})), places=moved) == []
 
 
 def test_case_8_a_festival_cannot_push_out_better_fits():
@@ -116,10 +106,6 @@ def test_scores_are_whole_and_round_as_the_design_did():
     assert [engine.nearest(n, 4) for n in (290, 230, 226, 218, 278)] == [72, 58, 56, 54, 70]
 
 
-def test_no_real_place_is_usable_so_there_is_no_set():
-    assert cards(places=load()) == []
-
-
 def test_a_place_that_opens_after_they_could_arrive():
     late = place("late", "cafe", ("quiet",), hours="daily 17:45-22")
     assert engine.first_start(late, gap()) == at(17, 45)
@@ -134,7 +120,7 @@ def test_opening_after_midnight_and_a_free_time_across_two_days():
 
 
 def test_an_unrecorded_visit_counts_as_ninety_minutes():
-    unsure = made_up("unsure", hours=read_week("daily 10-20"))
+    unsure = made_up("unsure", hours=every_day("daily 10-20"))
     assert engine.first_start(unsure, gap(16, (18, 30))) == at(16, 30)
     assert engine.first_start(unsure, gap(16, (18, 29))) is None
 
@@ -153,3 +139,38 @@ def test_every_place_gets_a_time_it_is_open():
 def test_the_same_input_gives_the_same_answer_in_any_order():
     assert cards(places=PLACES[::-1]) == cards()
     assert cards(one=B, two=A) == cards()
+
+
+def test_unknown_hours_only_let_a_visit_begin_between_ten_and_eight():
+    unsure = place("unsure", "cafe", (), visit=60)
+    unsure = replace(unsure, hours=None)
+    assert engine.first_start(unsure, gap(8, (13, 0))) == at(10)
+    assert engine.first_start(unsure, gap(19, (23, 0))) == at(19, 30)
+    assert engine.first_start(unsure, gap(20, (23, 0))) is None
+    assert engine.open_at(unsure, at(20)) and not engine.open_at(unsure, at(20, 1))
+    times = [start for start, _ in engine.offer_times([unsure], [engine.Window(at(6), at(23))])]
+    assert times and all(at(10) <= start <= at(20) for start in times)
+
+
+@pytest.mark.parametrize("ceiling, shown", [(3, True), (2, False), (0, False)])
+def test_an_unknown_price_passes_only_without_a_ceiling(ceiling, shown):
+    unsure = replace(PARK, price=None)
+    assert bool(cards(one=replace(A, price_ceiling=ceiling), places=[unsure])) is shown
+
+
+def test_the_kinds_to_search_for_are_the_best_three_for_both():
+    nothing = engine.History()
+    assert engine.kinds_to_search(A, B, nothing, TODAY) == ("park_walk", "cafe", "meal")
+    resting = replace(B, paused={"park_walk": TODAY})
+    assert "park_walk" not in engine.kinds_to_search(A, resting, nothing, TODAY)
+    # Film and market are crossed out, so neither is looked for.
+    everything = engine.History(kinds={k: date.max for k in ("heritage", "museum_or_show")})
+    assert not {"film", "market"} & set(engine.kinds_to_search(A, B, everything, TODAY))
+    # Between equals, the one not seen for longest.
+    seen = engine.History(kinds={"cafe": TODAY, "meal": TODAY - timedelta(9)})
+    nobody = Tastes()
+    assert engine.kinds_to_search(nobody, nobody, seen, TODAY) == (
+        "street_food",
+        "park_walk",
+        "heritage",
+    )

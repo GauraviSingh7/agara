@@ -59,6 +59,10 @@ export interface PlanCard extends Meeting {
   because: string[];
   /** In person, with the place still open, and someone with the app to suggest places to. */
   can_suggest?: boolean;
+  /** They have not yet said which area they are usually in, which a search needs. */
+  needs_area?: boolean;
+  /** A search for places goes on in the background, or ended with nothing. */
+  places?: "looking" | "none" | null;
 }
 
 export interface CallCard {
@@ -156,6 +160,7 @@ export type Repeats = "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
 
 export interface ReminderLine {
   reminder_id: string;
+  next_free?: boolean;
   what: string;
   /** Null when they said no time. */
   at: string | null;

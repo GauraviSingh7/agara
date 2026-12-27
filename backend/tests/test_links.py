@@ -269,6 +269,7 @@ def test_unlinking_ends_everything_between_them(client, asha, bina, linked, who)
         for one, other in ((ASHA, BINA), (BINA, ASHA)):
             await ctx.allowed.add(one, other)
             await nearby.switch_on(one, other)
+            await ctx.offers.share(one, other, now(), now() + timedelta(minutes=30))
 
     client.portal.call(add)
     user, person_id = (asha, hers) if who == "the one who invited" else (bina, theirs)
@@ -280,12 +281,14 @@ def test_unlinking_ends_everything_between_them(client, asha, bina, linked, who)
             await ctx.weekly.everyone(),
             [await ctx.allowed.has(*pair) for pair in ((ASHA, BINA), (BINA, ASHA))],
             [(await nearby.own(*p, now().date()))[0] for p in ((ASHA, BINA), (BINA, ASHA))],
+            [await ctx.offers.mine(user, now()) for user in (ASHA, BINA)],
         )
 
-    states, repeats, allowed, on = client.portal.call(left)
+    states, repeats, allowed, on, offers = client.portal.call(left)
     # What is over stays as it was, and so does what is with somebody else.
     assert states == ["withdrawn", "withdrawn", "withdrawn", "agreed", "asking"]
     assert repeats == [] and allowed == on == [False, False]
+    assert offers == [{}, {}]
     assert asha.states() == bina.states() == {}
     assert person(client, ASHA, hers).user_id is None
     assert person(client, BINA, theirs).user_id is None

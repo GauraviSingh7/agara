@@ -139,7 +139,9 @@ export function Updates({ updates, reminders, onCall, onChanged }: UpdatesProps)
                       ? repeatsOf(reminder.at, reminder.repeats, allWords)
                       : reminder.at
                         ? when(reminder.at)
-                        : words.noTime}
+                        : reminder.nextFree
+                          ? allWords.chat.reminderNextFree
+                          : words.noTime}
                   </span>
                 </span>
                 <span className="sr-only">{words.markDone(reminder.title)}</span>

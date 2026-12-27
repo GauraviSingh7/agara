@@ -39,6 +39,7 @@ let nudges: object[];
 let messages: object[];
 let calendar: object;
 let events: object[] | null;
+let offers: object[];
 
 const agent = (id: string, card: unknown) => ({
   id,
@@ -79,6 +80,7 @@ beforeEach(() => {
   messages = [];
   calendar = { is_available: true, is_connected: false, email: null };
   events = [];
+  offers = [];
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? "GET"} ${path}`);
     if (init?.method === "DELETE" && /^\/v1\/(moments\/[^/]+\/weekly|memories\/[^/]+)$/.test(path)) {
@@ -92,6 +94,12 @@ beforeEach(() => {
       return events ? json(events) : json({ detail: "down" }, 503);
     }
     if (path === "/v1/home") return isDown ? json({ detail: "down" }, 500) : json(home);
+    if (path === "/v1/home/free-now") return json(offers);
+    if (path === "/v1/home/free-now/p1") {
+      const until = new Date(Date.now() + 600000).toISOString();
+      offers = init?.method === "PUT" ? [{ person_id: "p1", until, together_until: null }] : [];
+      return new Response(null, { status: 204 });
+    }
     if (path === "/v1/reminders/r1/done") {
       home = { ...home, reminders: REMINDERS.slice(1) };
       return new Response(null, { status: isDown ? 500 : 204 });
@@ -288,7 +296,7 @@ test("the main page keeps to calls, your calendar and when people are free", asy
   expect(screen.queryByRole("heading", { name: "Something to talk about" })).toBeNull();
   expect(screen.queryByRole("heading", { name: "Worth remembering" })).toBeNull();
   expect(await screen.findByRole("heading", { name: "Your calendar" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "When people are free" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Free now" })).toBeTruthy();
 });
 
 test("without a linked calendar it says to link one, and the button is there", async () => {
@@ -375,14 +383,41 @@ test("if the calendar cannot be asked about, the panel says so instead of vanish
   expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
 });
 
-test("tapping a time someone is free asks for exactly that time", async () => {
+test("free now is private to a linked person and can be stopped", async () => {
+  home = { people: [{ ...PEOPLE[0], has_app: true }, PEOPLE[1]], reminders: [], next_call: null };
   open();
-  const wall = (await screen.findByRole("heading", { name: "When people are free" })).closest("section") as HTMLElement;
-  expect(within(wall).getByText("Riya")).toBeTruthy();
-  await userEvent.click(within(wall).getAllByRole("button")[0] as HTMLElement);
-  expect((screen.getByLabelText("Your message") as HTMLInputElement).value).toMatch(
-    /^I want to talk to Riya on \w+, \d+ \w+, \d+:\d\d (am|pm)$/,
-  );
+  const wall = within(await screen.findByRole("region", { name: "Free now" }));
+  expect(wall.queryByText("Dadi")).toBeNull();
+  await userEvent.click(await wall.findByRole("button", { name: "Share with Riya" }));
+  expect(calls).toContain("PUT /v1/home/free-now/p1");
+  const stop = await wall.findByRole("button", { name: "Stop sharing with Riya" });
+  expect(wall.queryByText(/Both free/)).toBeNull();
+  await userEvent.click(stop);
+  expect(calls).toContain("DELETE /v1/home/free-now/p1");
+  expect(await wall.findByRole("button", { name: "Share with Riya" })).toBeTruthy();
+});
+
+test("a mutual opening lets me ask for a call without sending anything", async () => {
+  home = { people: [{ ...PEOPLE[0], has_app: true }], reminders: [], next_call: null };
+  const until = new Date(Date.now() + 600000).toISOString();
+  offers = [{ person_id: "p1", until, together_until: until }];
+  open();
+  await userEvent.click(await screen.findByRole("button", { name: "Ask to call Riya" }));
+  await waitFor(() => expect((screen.getByLabelText("Your message") as HTMLInputElement).value).toBe("Call Riya now"));
+  expect(calls).not.toContain("POST /v1/chat/messages");
+});
+
+test("if the other person stopped sharing, a stale match cannot start a call", async () => {
+  home = { people: [{ ...PEOPLE[0], has_app: true }], reminders: [], next_call: null };
+  const until = new Date(Date.now() + 600000).toISOString();
+  offers = [{ person_id: "p1", until, together_until: until }];
+  open();
+  const ask = await screen.findByRole("button", { name: "Ask to call Riya" });
+  offers = [{ person_id: "p1", until, together_until: null }];
+  await userEvent.click(ask);
+  await waitFor(() => expect(screen.queryByText(/Both free/)).toBeNull());
+  expect((screen.getByLabelText("Your message") as HTMLInputElement).value).toBe("");
+  expect(screen.getByRole("button", { name: "Stop sharing with Riya" })).toBeTruthy();
 });
 
 test("updates show what came in from others, newest first, and a nudge can start a call", async () => {
@@ -566,6 +601,13 @@ test("updates say when a weekly call is up again this week", async () => {
   expect(await screen.findByText("Your weekly call with Dadi is up again this week")).toBeTruthy();
 });
 
+test("home shows when a reminder is waiting for free time", async () => {
+  home = { people: PEOPLE, next_call: CALL, reminders: [{ ...REMINDERS[1], next_free: true }] };
+  open();
+  expect(await screen.findByText("When you're next free.")).toBeTruthy();
+  expect(screen.queryByText("No time set")).toBeNull();
+});
+
 test("a reminder that repeats says how often", async () => {
   messages = [agent("a1", { kind: "reminders", reminders: [{ reminder_id: "r1", what: "buy milk", at: SUNDAY, state: "pending", repeats: "weekly" }] })];
   open();
@@ -601,7 +643,7 @@ test("with samples off, nothing invented is shown anywhere", async () => {
     open();
     const updates = (await screen.findByRole("heading", { name: /^Updates/ })).closest("section") as HTMLElement;
     expect(within(updates).getByText("Nothing new right now.")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "When people are free" })).toBeNull();
+    expect(screen.getByText("Link with someone to share when you’re free.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Explore" })).toBeNull();
     expect(screen.getByRole("link", { name: "Memories" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Notes" })).toBeNull();

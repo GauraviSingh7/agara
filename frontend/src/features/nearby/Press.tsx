@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { type Area, listAreas } from "../suggestions/api";
 import { clockOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
-import { press, type PressPlace } from "./api";
+import { type Area, listAreas, press, type PressPlace } from "./api";
 import type { Act } from "./Nearby";
 import { roughCell } from "./position";
 import { useNearbyWords } from "./words";
