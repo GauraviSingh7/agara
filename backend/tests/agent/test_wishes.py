@@ -43,6 +43,23 @@ def test_an_answer_that_loses_or_adds_something_is_not_used(parts):
 
 
 @pytest.mark.parametrize(
+    ("said", "parts"),
+    [
+        (
+            "रिया वाली कॉल रद्द करो और दादी से कल बात करनी है",
+            ["रिया वाली कॉल रद्द करो", "दादी से कल बात करनी है"],
+        ),
+        (BOTH, ["Remind me to buy milk tomorrow", "ask Riya when she is free"]),
+        # The same kind on both sides, or more than one "and", is not for code to guess.
+        ("Remind me to pay rent and remind me to ask Riya", None),
+        ("Remind me to buy milk and eggs and ask Riya when she is free", None),
+    ],
+)
+def test_code_splits_what_the_ai_only_marks_with_dots(said, parts):
+    assert split(said, "...", "...", "...")[0] == (parts or [said])
+
+
+@pytest.mark.parametrize(
     ("said", "several"),
     [
         (BOTH, True),
