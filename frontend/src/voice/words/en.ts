@@ -187,6 +187,7 @@ export const en = {
     placeholder: "Type or speak…",
     message: "Your message",
     send: "Send",
+    speakShort: "Speak",
     speak: "Speak instead",
     type: "Type instead",
     yourNote: "Your voice note",

@@ -29,7 +29,7 @@ export function ChatScreen({ title, corner, draft, onNews }: ChatScreenProps) {
   const chat = useChat();
   const [line, setLine] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const count = chat.messages?.length;
 
   // Keep the newest message in view by moving the chat's own scroller. scrollIntoView would also move
@@ -52,7 +52,10 @@ export function ChatScreen({ title, corner, draft, onNews }: ChatScreenProps) {
   return (
     <section className="chat" aria-label={title ?? words.title}>
       <header className="chat__head">
-        <div>
+        <span className="chat__avatar chat__avatar--big" aria-hidden="true">
+          {initialOf(title ?? words.title)}
+        </span>
+        <div className="chat__who">
           {title && <p className="eyebrow">{words.title}</p>}
           <h2 className="chat__title">{title ?? words.title}</h2>
         </div>
@@ -75,11 +78,16 @@ export function ChatScreen({ title, corner, draft, onNews }: ChatScreenProps) {
               {message.author === "me" ? (
                 <Mine message={message} />
               ) : (
-                <AgentCard
-                  message={message}
-                  isSettledLater={isSettledLater(message, all.slice(place + 1))}
-                  onChanged={chat.reload}
-                />
+                <>
+                  <span className="chat__avatar" aria-hidden="true">
+                    {initialOf(title ?? words.title)}
+                  </span>
+                  <AgentCard
+                    message={message}
+                    isSettledLater={isSettledLater(message, all.slice(place + 1))}
+                    onChanged={chat.reload}
+                  />
+                </>
               )}
             </li>
           ))}
@@ -90,7 +98,12 @@ export function ChatScreen({ title, corner, draft, onNews }: ChatScreenProps) {
           )}
         </ol>
         {chat.sending && (
-          <p className="note chat__status" role="status">
+          <p className="chat__typing" role="status">
+            <span className="chat__dots" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
             {words.thinking}
           </p>
         )}
@@ -157,3 +170,6 @@ function isSettledLater(message: Message, later: Message[]): boolean {
     (other) => other.card?.kind === "moment" && other.card.moment_id === card.moment_id,
   );
 }
+
+/** The first letter of the agent's name, for its little picture. */
+const initialOf = (name: string): string => [...name.trim()][0]?.toUpperCase() ?? "";

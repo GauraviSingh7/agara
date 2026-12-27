@@ -180,6 +180,7 @@ export const hi: Words = {
     placeholder: "लिखिए या बोलिए…",
     message: "आपका संदेश",
     send: "भेजें",
+    speakShort: "बोलिए",
     speak: "बोलकर बताएँ",
     type: "लिखकर बताएँ",
     yourNote: "आपकी आवाज़",

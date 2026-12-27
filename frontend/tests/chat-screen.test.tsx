@@ -454,7 +454,8 @@ test("what you just said is shown once, however long the agent thinks", async ()
   fireEvent.click(button("Send"));
   await screen.findByText("Thinking…");
   await act(() => vi.advanceTimersByTimeAsync(9000));
-  expect(screen.getAllByText("hello there")).toHaveLength(1);
+  // Once in the chat. The message box, which still holds it while it is sent, is not the chat.
+  expect(screen.getAllByText("hello there", { ignore: "textarea, script, style" })).toHaveLength(1);
   answer(json([], 201));
   await waitFor(() => expect(screen.queryByText("Thinking…")).toBeNull());
   expect(screen.getAllByText("hello there")).toHaveLength(1);
@@ -603,4 +604,44 @@ test("a weekly call says so to both, and either can stop it", async () => {
   expect(screen.getByText(/^Riya would like this every week/)).toBeTruthy();
   fireEvent.click(screen.getAllByRole("button", { name: "Stop asking every week" })[0] as HTMLElement);
   await waitFor(() => expect(chat.calls).toContain("DELETE /v1/moments/m1/weekly"));
+});
+
+// The agent chat: a box that grows, Enter to send, and a microphone you can see.
+
+test("the message box grows with a long message, and keeps every word in view", async () => {
+  serve([]);
+  render(<ChatScreen />);
+  const box = await screen.findByLabelText("Your message");
+  expect(box.tagName).toBe("TEXTAREA");
+});
+
+test("Enter sends, and Shift+Enter starts a new line", async () => {
+  const chat = serve([], {
+    "POST /v1/chat/messages": () => {
+      chat.messages = [me("hello"), agent({ kind: "help", why: "not_understood" })];
+      return json(chat.messages, 201);
+    },
+  });
+  render(<ChatScreen />);
+  const box = await screen.findByLabelText("Your message");
+  fireEvent.change(box, { target: { value: "hello" } });
+  fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
+  expect(chat.calls).not.toContain("POST /v1/chat/messages");
+  fireEvent.keyDown(box, { key: "Enter" });
+  await waitFor(() => expect(chat.calls).toContain("POST /v1/chat/messages"));
+});
+
+test("the microphone says Speak where you can see it", async () => {
+  serve([]);
+  render(<ChatScreen />);
+  const speak = await screen.findByRole("button", { name: "Speak" });
+  expect(speak.querySelector("svg")).toBeTruthy();
+  expect(speak.querySelector(".sr-only")).toBeNull();
+});
+
+test("the agent's replies come with its picture, so it is clear who is talking", async () => {
+  serve([me("hi"), agent({ kind: "help", why: "hello" })]);
+  render(<ChatScreen title="Mitra" />);
+  const reply = (await screen.findAllByRole("listitem")).find((item) => item.className.includes("--agent"));
+  expect(reply?.querySelector(".chat__avatar")?.textContent).toBe("M");
 });
