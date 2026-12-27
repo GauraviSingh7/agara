@@ -34,6 +34,7 @@ from .plain_words import (
     month_said,
     others_asked,
     part_said,
+    says_no_today,
     split_words,
     week_of_month,
     without_words,
@@ -151,8 +152,9 @@ async def understand(
                 }
             )
     request = _checked(filled, said, people, now).model_copy(update={"voice_id": voice_id})
-    if request.when == When("today") and said.isascii() and not split_words(said) & TODAY_OR_SOON:
-        # The AI likes to add today to "I miss Dadi". "In the evening" can well be today.
+    if request.when == When("today") and says_no_today(said):
+        # The AI likes to add today to "I miss Dadi" and "मुझे दादी से बात करनी है". "In the evening"
+        # can well be today.
         request = request.model_copy(update={"when": When()})
     word = only_their_words(text_of(filled.get("points_back")), said)
     points_back = bool(word) and word.casefold() not in _NOBODY_KNOWN
