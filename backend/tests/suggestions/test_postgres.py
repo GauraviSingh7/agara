@@ -133,7 +133,7 @@ async def test_searches_are_counted_and_only_up_to_the_most(pool):
 
 async def test_rows_from_before_places_were_searched_for_still_load(empty_database_url, tmp_path):
     for path in sorted(MIGRATIONS.glob("*.sql")):
-        if path.name < "0049":
+        if path.name < "0050":
             shutil.copy(path, tmp_path)
     migrate(empty_database_url, tmp_path)
     with psycopg.connect(empty_database_url) as db:
