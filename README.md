@@ -1,4 +1,4 @@
-# Agara (AI Atlas)
+# Agara
 
 An app that helps you actually talk to the people you care about.
 

@@ -12,7 +12,7 @@ module stays dependency-free for unit tests.
 from __future__ import annotations
 
 from datetime import datetime, time
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from app.calendar.slots import FreeSlot
 from app.core.config import get_settings
@@ -50,9 +50,21 @@ def pick_one(
     return candidates[0]
 
 
+def daily_id(owner_id: UUID, now: datetime, sent_today: int) -> UUID:
+    """The same for every copy of the app: the owner's day (on `now`'s clock), and how many
+    unasked nudges it already had. Two copies ticking together write one row, not two."""
+    return uuid5(owner_id, f"nudge {now.date().isoformat()} {sent_today}")
+
+
 async def create_nudge(
-    owner_id: UUID, person: PersonRhythm, reason: str, now: datetime, asked: bool = False
+    owner_id: UUID,
+    person: PersonRhythm,
+    reason: str,
+    now: datetime,
+    asked: bool = False,
+    nudge_id: UUID | None = None,
 ) -> Nudge:
+    """Returns the nudge as saved: with a `nudge_id` another copy already used, that copy's."""
     nudge = Nudge(
         owner_id=owner_id,
         person_id=person.person_id,
@@ -60,9 +72,10 @@ async def create_nudge(
         reason=reason,
         created_at=now,
         asked=asked,
+        **({"id": nudge_id} if nudge_id else {}),
     )
     await queries.store().add(nudge)
-    return nudge
+    return await queries.store().get(nudge.id) or nudge
 
 
 async def mark_opened(owner_id: UUID, nudge_id: UUID) -> Nudge | None:

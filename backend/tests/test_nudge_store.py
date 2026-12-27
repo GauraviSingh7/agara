@@ -51,6 +51,16 @@ async def test_what_is_added_comes_back(store):
     assert await store.get(uuid4()) is None
 
 
+async def test_a_second_copy_saving_the_same_nudge_keeps_the_first(store):
+    """Two copies of the app ticking together save under one id; the first one stays."""
+    first = nudge(person=DADI)
+    await store.add(first)
+    await store.add(first.model_copy(update={"person_id": NANA, "person_name": "Nana"}))
+
+    assert await store.get(first.id) == first
+    assert len(await store.for_owner(OM)) == 1
+
+
 async def test_its_state_can_change(store):
     added = nudge()
     await store.add(added)
