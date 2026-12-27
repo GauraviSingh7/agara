@@ -560,3 +560,29 @@ def test_a_time_is_never_a_person(name):
 )
 def test_asking_to_see_each_other_is_noticed(said, in_person):
     assert (read(said)[0].meeting is not None) is in_person
+
+
+@pytest.mark.parametrize(
+    "said, day",
+    [
+        ("मुझे रिया से बात करनी है", "any"),
+        ("रिया से बात करनी है।", "any"),
+        ("Riya से call करनी है", "any"),
+        ("मुझे आज रिया से बात करनी है", "today"),
+        ("रिया से थोड़ी देर में बात करनी है", "today"),
+        ("Riya se thodi der mein baat karni hai", "today"),
+        # We don't know the words for today in Tamil letters, so the AI is believed.
+        ("ரியாவிடம் பேசணும்", "today"),
+    ],
+)
+def test_today_that_nobody_said_in_hindi(said, day):
+    assert read(said, day="today")[0].when.day == day
+
+
+def test_a_part_of_the_day_in_hindi_can_be_today():
+    assert read("रिया से शाम को बात करनी है", day="today", part="evening")[0].when.day == "today"
+
+
+def test_a_weekday_in_hindi_with_an_hour_is_not_today():
+    said = "रिया से शुक्रवार को 6 बजे के बाद बात करनी है"
+    assert read(said, day="today", after="18:00")[0].when.day == "friday"

@@ -159,6 +159,15 @@ LAST_TIME = re.compile(
     re.IGNORECASE,
 )
 TODAY_OR_SOON = NEAR_DAYS["today"] | {"now", "abhi", "this", "later", "day", "soon"}
+# Now, in a little while and quickly.
+TODAY_OR_SOON |= {"der", "jaldi", "अभी", "देर", "जल्दी"}
+# The letters we know these words in. In any other language nobody can tell that "today" is missing.
+_KNOWN_LETTERS = re.compile(r"[\x00-\x7f\u0900-\u097f\u2010-\u2026]*")
+
+
+def says_no_today(said: str) -> bool:
+    """True when nothing they said means today or soon, in English or Hindi."""
+    return bool(_KNOWN_LETTERS.fullmatch(said)) and not split_words(said) & TODAY_OR_SOON
 
 
 def hours_between(said: str, part: Part) -> tuple[time, time] | None:
