@@ -32,3 +32,8 @@ def test_one_copy_that_never_sleeps_and_migrates_first():
     assert FLY["deploy"]["release_command"] == "python -m app.db.migrate"
     assert FLY["env"]["APP_ENV"] == "production"
     assert FLY["env"]["PUBLIC_URL"].startswith("https://")
+
+
+def test_the_address_is_the_apps_own():
+    # Google's sign-in and calendar redirects were made for this address.
+    assert FLY["env"]["PUBLIC_URL"] == f"https://{FLY['app']}.fly.dev"
