@@ -2,7 +2,9 @@
 keeps a reminder for it, which comes back as their call card when it is time."""
 
 import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 import psycopg
 
@@ -13,6 +15,7 @@ from app.features.reminders.store import PostgresReminders, Reminder
 
 from ..conftest import OM
 from .conftest import NANA, cards
+from .test_remembers import tell_agent  # noqa: F401
 
 
 def reminders_for_nana(context) -> list[Reminder]:
@@ -97,3 +100,22 @@ def test_postgres_keeps_who_the_reminder_is_for(database_url):
             return await store.get(OM, reminder.id)
 
     assert asyncio.run(round_trip()).person_id == NANA.id
+
+
+def test_a_reminder_that_rang_and_is_moved_still_rings_nana(om, context, tell_agent):  # noqa: F811
+    """Row 2 of the 27 Dec list: moved after it rang, it came back without its Call button."""
+    rang = Reminder(
+        owner_id=OM, what="Call Nana", at=datetime.now(UTC) - timedelta(hours=1),
+        state="fired", person_id=NANA.id,
+    )
+    context.reminders.rows[rang.id] = rang
+
+    card = tell_agent(om, "Move the Nana reminder to Monday", intent="other", day="monday")["card"]
+
+    moved = context.reminders.rows[UUID(card["reminder_id"])]
+    assert moved.id != rang.id and moved.state == "pending"
+    assert moved.person_id == NANA.id
+    # And when Monday comes, it is Nana's call card again, with her number.
+    context.reminders.rows[moved.id] = replace(moved, at=datetime.now(UTC) - timedelta(seconds=1))
+    asyncio.run(remind_due(context))
+    assert (cards(om)[-1]["kind"], cards(om)[-1]["nickname"]) == ("call", "Nana")
