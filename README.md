@@ -1,71 +1,170 @@
-# Agara (AI Atlas)
+# Agara
 
-An app that helps you actually talk to the people you care about.
+**A little help to keep talking to the people you love.**
 
-You tell your agent who you want to talk to, typed or spoken. It finds a time with them, and you both just turn up for the call.
+Life gets busy. The call with Dadi slips to next week, and Riya's birthday sneaks up on you. Agara is a small, kind helper: tell it who you miss, and it finds a time that suits you both. Then you just pick up the phone.
 
-> **You:** "Riya se is hafte baat karni hai."
+**Try it at [agara-demo.fly.dev](https://agara-demo.fly.dev)**: sign in with Google, give your agent a name, and say hello.
+
+![Agara's first page: "Talk to the people you love"](docs/screenshots/landing.jpg)
+
+> **You:** "Dadi se kal shaam baat karni hai."
 >
-> **Agara:** shows what it understood, and asks before sending anything.
+> **Agara:** finds three evenings when you're both free, and shows you what it will send. Nothing leaves before you say yes.
 >
-> **Riya:** gets your voice note and up to three times to choose from, and taps one.
+> **Dadi:** gets a WhatsApp link, hears your words in Hindi, and taps the time that suits her. No app, no account.
+>
+> **You both:** turn up for the call.
 
-Not everyone needs the app:
+## What it can do
+
+### Just say who you miss
+
+Type or speak to your agent, in English, Hindi or a bit of both. It shows what it understood, and asks before sending anything to anyone.
+
+![Om's chat: a time asked of Dadi, and a call agreed with Riya](docs/screenshots/chat.png)
+
+### It finds a time that suits you both
+
+Your agent looks at your free time, keeps to your quiet hours, and offers up to three times. When the other person has the app, the two agents look together until a time suits both of you. Connect Google Calendar, and the agreed call goes into both calendars with a Meet link.
+
+### Family with the app get it in their own chat, in their own language
+
+![Riya's chat on a phone, in Hindi: the call with Om is agreed](docs/screenshots/riya-phone.png)
+
+### Dadi doesn't need the app
+
+She gets a link on WhatsApp. It opens in her language, reads your words aloud, and lets her tap a time or reply by voice. It asks before recording, and she can delete her answer.
+
+![Dadi's page on a phone, in Hindi: three times to choose from, and a voice or written reply](docs/screenshots/dadi-phone.png)
+
+### It remembers the little things
+
+Say "Riya prefers evenings", and it picks evening times for her from then on. Say "Riya's birthday is on 4 March", and it reminds you every year. Only you see what it remembers, it's kept encrypted, and "Forget this" removes it.
+
+### Gentle nudges, never guilt
+
+At most one suggestion a day, at a free moment and outside your quiet hours: "a good moment to call". It never counts the days. After a call, it asks "Did you two talk?", and that's all.
+
+### Reminders and weekly calls
+
+"Remind me to call Nana every Sunday at 6 pm." "Dadi every Sunday at 6." Move or cancel them just by saying so, like "I'm busy then".
+
+### Everyone in one place
+
+Your people, your next call and your reminders, around the chat.
+
+![Om's home: "Who would you like to talk to?", the next call with Riya, and his people](docs/screenshots/home.png)
+
+### Private by design
+
+Nobody else sees your calendar: the other person only gets the times on offer. Memories and calendar sign-ins are encrypted. Sarvam AI, in India, helps understand and translate. The data is kept in Singapore. Read the [privacy page](https://agara-demo.fly.dev/privacy.html).
+
+## Not everyone needs the app
 
 | They have | What happens |
 |---|---|
 | Agara | The question arrives in their own chat |
 | Only WhatsApp | You send them a link. They hear your voice, read and hear it in their own language, and tap a time. No account needed |
-| Neither | You get a good time to call them, and a Call button |
+| Neither | You get a good time to call them, and a reminder with a Call button |
 
 ## What works today
 
-It runs on a computer with two demo accounts. It has not been tried on a real phone. Google login works with a real Supabase project.
+The app is live at [agara-demo.fly.dev](https://agara-demo.fly.dev), with Google login. The whole path, from asking to an agreed call, runs between the two demo accounts on a computer (see [Run it](#run-it)). Real phones are being tried next.
 
 | Part | State |
 |---|---|
 | Chat that understands a typed or spoken request, in English and Hindi | Works |
 | Voice notes, written down, translated and read aloud in 11 languages | Works |
 | Web page for someone with no app: listen, answer, pick a time, call back. It asks before recording, and they can delete their answer | Works, in English and Hindi |
-| Data kept in Postgres | Works locally, not tried on Supabase |
 | Moving or cancelling a call by saying so, such as "I'm busy then" | Works |
-| Remembering what you say about people, such as "Riya prefers evenings", and picking times that fit it. Private to you, and one tap forgets it | Works, in English and Hindi |
-| Reminders: ask your agent in the chat, and it reminds you there, once or every day, week, month or year. Birthdays too | Works. No phone notifications yet |
+| Remembering what you say about people, and picking times that fit it. Private to you, and one tap forgets it | Works, in English and Hindi |
+| Reminders in the chat, once or every day, week, month or year. Birthdays too | Works. No phone notifications yet |
 | A call every week, such as "Dadi every Sunday at 6". The other person says yes each time | Works |
 | Google Calendar: ask what you have planned, only offer times you are free, and make Meet links | Works between two real accounts. An agreed call goes into both calendars |
-| Who to call next | In progress |
-| Google login, and setting up your own agent: its name, your language and quiet hours | Works |
-| Home screen: your people, your next call and your reminders around the chat | Works. Books, films and memories have a design, and stay hidden until there is something to show |
-| A public address | Ready to deploy, see [docs/deploy.md](docs/deploy.md). Not deployed yet |
-| Adding your own people, and linking two accounts | Not started |
+| Who to call next: one suggestion a day, and "Did you two talk?" after a call | Works between the demo accounts. Picks from your whole circle until people have their own rhythm |
+| Google login, and setting up your own agent: its name, your language and quiet hours | Works, live |
 | Both agents looking in both calendars until a time suits, and agreeing alone once you allow it | Works between the demo accounts, not tried with two real calendars |
-| The board: what you're watching, reading and making | Later |
+| A public address, with the data in Postgres on Supabase | Live in Singapore, see [docs/deploy.md](docs/deploy.md) |
+| Adding your own people | Being built. A new account starts with nobody in it yet |
+| Linking two accounts, and the board of what you're watching and reading | Later |
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/) and Node 22.12 or newer. To understand and translate what people say, it also needs a [Sarvam](https://www.sarvam.ai/) API key.
+You need:
+
+- [uv](https://docs.astral.sh/uv/), which installs the right Python for you
+- [Node](https://nodejs.org/) 22.12 or newer
+- A [Sarvam](https://www.sarvam.ai/) API key, to understand and translate what people say. It runs without one too, see below
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/), only if you want the data kept after a restart
+
+### 1. Get the code and the settings
 
 ```bash
-cp .env.example .env                 # then add your SARVAM_API_KEY
-cd frontend && npm install && npm run build
-cd ../backend && uv sync
+git clone https://github.com/vaishnaviandom/agara.git
+cd agara
+cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
+```
+
+Open `.env` and put your key after `SARVAM_API_KEY=`. Leave `APP_ENV=development` and `SUPABASE_URL` empty: that gives the two demo accounts, Om and Riya.
+
+### 2. Build the screens
+
+```bash
+cd frontend
+npm install
+npm run build
+```
+
+### 3. Start the server
+
+```bash
+cd ../backend
+uv sync
 uv run uvicorn app.main:app
 ```
 
-Open <http://localhost:8000> in two tabs. Choose Om in one and Riya in the other, set up both agents, and ask Riya for a time.
+Wait for `Uvicorn running on http://127.0.0.1:8000`.
 
-- **Without a key** it still runs. Voices play, but nothing is understood or translated, so you tap a name instead.
-- **Without a database** everything is forgotten when the server stops. [Keep it in Postgres](docs/voice-guest.md#keep-thoughts-after-a-restart) with Docker.
-- **On Windows with a database**, add `--loop asyncio:SelectorEventLoop` to the `uvicorn` command. Postgres needs that event loop, and Windows doesn't use it by default.
+### 4. Try it
+
+1. Open <http://localhost:8000> in two browser tabs.
+2. Press **Try it as Om** in one and **Try it as Riya** in the other.
+3. In each, give the agent a name, tick the Sarvam box and press **Start talking**.
+4. In Om's chat, type or say "Riya se kal shaam baat karni hai". Om's agent shows what it understood and asks before sending.
+5. Say yes. Riya's tab gets the question with a few times, and she taps one. Both chats show the agreed call.
+
+To see the page for someone with no app, ask Om's agent for a call with Dadi instead. Dadi only has WhatsApp, so her card gives a link: copy it and open it in a private window.
+
+### Keep the data after a restart
+
+Without a database everything is forgotten when the server stops. With Docker Desktop running:
+
+```bash
+docker compose up -d --wait db                  # from the repo's top folder
+```
+
+In `.env`, set `DATABASE_URL=postgresql://postgres:local@localhost:54329/agara`. Then, in `backend`:
+
+```bash
+uv run python -m app.db.migrate                 # again whenever a migration is added
+uv run uvicorn app.main:app                     # Windows: add --loop asyncio:SelectorEventLoop
+```
+
+On Windows the server stops with that hint if the flag is missing: Postgres needs that event loop, and Windows doesn't use it by default. `docker compose down` stops the database and keeps the data. Adding `-v` deletes it.
+
+### Good to know
+
+- **Without a Sarvam key** it still runs. Voices play, but nothing is understood or translated, so you tap a name instead.
 - **Sarvam costs money.** All calls stop at ₹50 a day, and at ₹15 for one person. Change `SARVAM_DAILY_RUPEES` and `SARVAM_DAILY_RUPEES_EACH` in `.env`.
-- **For a chat that is already under way**, set `DEMO_DATA=true`.
-
-**This demo can't run on a public address.** Anyone could open it as Om or Riya, so the app refuses to start when `PUBLIC_URL` is one. It only runs with `APP_ENV=development` and an empty `SUPABASE_URL`.
+- **For a chat that is already under way**, set `DEMO_DATA=true`. It is free, and added once a day.
+- **While changing the screens**, also run `npm run dev` in `frontend` and open the address it prints. Run `npm run build` again before using port 8000.
+- **This demo can't run on a public address.** Anyone could open it as Om or Riya, so the app refuses to start when `PUBLIC_URL` is one. To put it online, use Google login below and [docs/deploy.md](docs/deploy.md).
 
 ### Use Google login instead
 
 1. Make a [Supabase](https://supabase.com/) project.
-2. In Google Cloud, make an OAuth client of type "Web application". Its redirect address is `https://<your project>.supabase.co/auth/v1/callback`. While the consent screen is in testing, add each person as a test user.
+2. In Google Cloud, make an OAuth client of type "Web application". Its redirect address is `https://<your project>.supabase.co/auth/v1/callback`. While the consent screen is in testing, add each person as a test user. For a public address, publish it instead, as in [docs/deploy.md](docs/deploy.md#publish-the-app-so-anyone-can-sign-in).
 3. In Supabase, under Authentication, turn on the Google provider with that client's ID and secret. Under URL Configuration, allow `http://localhost:8000/`, and later the public address.
 4. Under JWT Keys, check that the project signs with an asymmetric key (ES256 or RS256). The older shared secret is refused.
 5. Fill in `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_KEY` and `DATABASE_URL` in `.env`, then run `uv run python -m app.db.migrate` in `backend`.
@@ -79,7 +178,7 @@ A new account has nobody in it yet, because adding people is not built.
 3. Put the client's ID and secret in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and restart.
 4. Open Settings in the app and press **Connect Google Calendar**. Tick both calendar boxes on Google's page.
 
-Use the built app on port 8000 for this, not the Vite page. While the consent screen is in testing, Google ends the connection after 7 days, and you connect again.
+Use the built app on port 8000 for this, not the Vite page. While the consent screen is in testing, Google ends the connection after 7 days, and you connect again. Once it is published, it lasts.
 
 ## Test it
 

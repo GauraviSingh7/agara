@@ -29,16 +29,8 @@ from app.voice.context import VoiceContext
 log = logging.getLogger("agara.nudges")
 
 
-def _reason_for(person: PersonRhythm, now: datetime) -> str:
-    """One line the chat card will show. Never counts the days (per the plan)."""
-    if person.last_talked is None:
-        return "you haven't spoken yet"
-    gap = now - person.last_talked
-    if gap > timedelta(weeks=4):
-        return "it's been a while"
-    if gap > timedelta(days=10):
-        return "about time to catch up"
-    return "a good moment to call"
+# The one line a nudge gives. No guilt, and never how long it has been (per the plan).
+REASON = "a good moment to call"
 
 
 async def run_for_user(
@@ -65,22 +57,23 @@ async def run_for_user(
         stored = await nudge_queries.store().last_for(user_id, p.person_id)
         last_nudged = stored if stored is not None else p.last_nudged
         enriched.append(p.model_copy(update={"last_nudged": last_nudged}))
-    pick = None
-    if await nudge_queries.store().unasked_on_day(user_id, now) < settings.daily_nudge_limit:
+    nudge = None
+    sent_today = await nudge_queries.store().unasked_on_day(user_id, now)
+    if sent_today < settings.daily_nudge_limit:
         pick = nudges.pick_one(enriched, fb.slots, now, quiet)
-
-    nudge_id: UUID | None = None
-    if pick is not None:
-        nudge = await nudges.create_nudge(user_id, pick, reason=_reason_for(pick, now), now=now)
-        nudge_id = nudge.id
+        if pick is not None:
+            nudge = await nudges.create_nudge(
+                user_id, pick, reason=REASON, now=now,
+                nudge_id=nudges.daily_id(user_id, now, sent_today),
+            )
 
     return {
         "user_id": str(user_id),
         "now": now.isoformat(),
         "reminders_fired": [str(x) for x in fired],
-        "nudge_id": str(nudge_id) if nudge_id else None,
-        "picked_person": pick.name if pick else None,
-        "picked_person_id": str(pick.person_id) if pick else None,
+        "nudge_id": str(nudge.id) if nudge else None,
+        "picked_person": nudge.person_name if nudge else None,
+        "picked_person_id": str(nudge.person_id) if nudge else None,
     }
 
 

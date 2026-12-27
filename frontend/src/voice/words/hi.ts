@@ -106,6 +106,7 @@ export const hi: Words = {
   home: {
     greeting: (part, name) =>
       `${{ morning: "सुप्रभात", afternoon: "नमस्कार", evening: "शुभ संध्या" }[part]}, ${name}`,
+    bookNote: "आज किससे बात करनी है?",
     noCall: "अभी कोई कॉल तय नहीं है",
     callOn: (when) => `${when} को कॉल`,
     scheduleCall: "कॉल तय करें",
@@ -127,8 +128,7 @@ export const hi: Words = {
     reminders: "याद दिलाना",
     remindersWaiting: (count) =>
       count === 0 ? "अभी कुछ याद दिलाना बाकी नहीं है।" : `${count} याद दिलाने वाली बातें बाकी हैं।`,
-    suggests: (agent) => `${agent} की ओर से सुझाव`,
-    accept: "जोड़ें",
+    accept: "कॉल तय करें",
     dismiss: "अभी नहीं",
     notes: "नोट्स",
     markDone: (title) => `हो गया: ${title}`,
@@ -140,11 +140,29 @@ export const hi: Words = {
     next: "अगला",
     scheduleWith: (name) => `${name} के साथ कॉल तय करें`,
     kinds: { book: "किताब", film: "फ़िल्म" },
+    exploreEmpty: "जब कोई किताब या फ़िल्म सुझाएगा, वह यहाँ दिखेगी, उस पर बात करने के लिए तैयार।",
+    memoriesEmpty: "आपके अपनों की कही बातें और जो आप उनके बारे में याद रखना चाहें, यहाँ रखी जाएँगी।",
     memories: "याद रखने लायक",
     memoriesBody: "आपके अपनों की कही बातें, एक जगह।",
     files: (count) => `${count} फ़ाइलें`,
     record: (place, of) => `नोट ${place} / ${of}`,
     open: (label) => `${label} खोलें`,
+    updates: "अपडेट",
+    noUpdates: "अभी कुछ नया नहीं है।",
+    updateRequest: (name, minutes) => `${name} आपसे ${minutes} मिनट बात करना चाहते हैं`,
+    updateVoice: (name) => `${name} ने आपको आवाज़ का संदेश भेजा`,
+    updateMoved: (name, when) =>
+      when ? `${name} ने ${when} की कॉल बदलने को कहा` : `${name} ने कॉल बदलने को कहा`,
+    updateCancelled: (name, when) =>
+      when ? `${name} के साथ ${when} की कॉल रद्द हो गई` : `${name} के साथ कॉल रद्द हो गई`,
+    updateDropped: (name, when) => `${name} के साथ ${when} की कॉल Google Calendar से हटा दी गई`,
+    updateTalked: (name) => `क्या आपकी ${name} से बात हुई? चैट में अपने एजेंट को बताइए।`,
+    updateWeekly: (name) => `${name} के साथ हर हफ़्ते की कॉल इस हफ़्ते फिर तय करनी है`,
+    freeTimes: "लोग कब ख़ाली हैं",
+    freeTimesBody: "पूछने से पहले एक नज़र। समय पर टैप करके वही माँगिए।",
+    noFreeTimes: "अभी किसी ने अपना ख़ाली समय नहीं बताया है।",
+    talkAt: (name, when) => `${name} से ${when} को बात करनी है`,
+    nav: { home: "होम", explore: "खोजें", memories: "यादें", main: "मुख्य" },
     settings: "सेटिंग",
   },
 

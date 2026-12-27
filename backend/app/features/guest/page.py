@@ -12,7 +12,7 @@ def render(template: Path, preview: Preview, public_url: str) -> str:
     image = f"{public_url.rstrip('/')}/preview.png"
     tags = {
         "og:type": "website",
-        "og:site_name": "AI Atlas",
+        "og:site_name": "Agara",
         "og:title": preview.title,
         "og:description": preview.description,
         "og:image": image,

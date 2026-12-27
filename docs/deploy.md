@@ -1,12 +1,14 @@
 # Putting Agara on a public address
 
-One copy of the app on [Fly.io](https://fly.io) in Mumbai, next to a Supabase database in Mumbai. It never sleeps, because reminders and nudges run inside the app. Any host works that runs a Docker image, gives it `https`, and keeps one copy awake.
+One copy of the app on [Fly.io](https://fly.io) in Singapore (`sin`), next to a Supabase database in Singapore. Fly has no region in India any more: from 15 January 2027 it keeps six, and Singapore is one of them. `fly platform regions` shows what is open today.
+
+The app never sleeps, because reminders and nudges run inside the app. Any host works that runs a Docker image, gives it `https`, and keeps one copy awake.
 
 You need the accounts yourself. Nothing here creates them.
 
 ## 1. Supabase
 
-1. Make a project in **Mumbai (ap-south-1)**.
+1. Make a project in **Southeast Asia (Singapore), `ap-southeast-1`**. The region can't be changed later.
 2. Turn on Google login as in the [README](../README.md#use-google-login-instead). Under URL Configuration, set the Site URL to your public address, and allow it as a redirect too.
 3. Under **Connect**, copy the **Session pooler** address (port 5432). The Transaction pooler (6543) can't be used, as bringing the database up to date needs a connection of its own.
 
@@ -19,7 +21,19 @@ Add the public address to the OAuth client from the README:
 - `https://<your project>.supabase.co/auth/v1/callback` for login
 - `https://<your address>/v1/calendar/callback` for Google Calendar
 
-While the consent screen is in testing, add everyone as a test user. Google then ends calendar access after 7 days, so do it close to the demo.
+### Publish the app, so anyone can sign in
+
+While the app is in **Testing**, only the test users you list can sign in, and Google ends their calendar access after 7 days. A judge's account isn't on that list. So, in Google Cloud:
+
+1. Open **Google Auth Platform**, then **Audience**.
+2. Press **Publish app** and confirm. The status becomes **In production**.
+
+What that means until Google verifies the app, which can take months:
+
+- **Signing in** works for any Google account. It only asks for the name and email address.
+- **Connecting Google Calendar** shows "Google hasn't verified this app", because calendar access is a sensitive permission. Press **Advanced**, then **Go to** the app. Tell judges this before they try it.
+- **At most 100 people**, over the project's whole life, can connect their calendar. The count never resets, so don't use this project to try things out with made-up accounts.
+- The 7-day limit only applies to test users while the app is in Testing.
 
 ## 3. Fly
 
@@ -52,7 +66,8 @@ fly deploy --ha=false
 2. The first screen offers **Continue with Google**, and no made-up people.
 3. Sign in on two phones, and record a voice note on each. The microphone only works on `https`.
 4. Open a WhatsApp link on a phone that is not signed in.
-5. `fly status` shows one machine, and it is still running after a night.
+5. `fly status` shows one machine in `sin`, and it is still running after a night.
+6. Sign in on a phone with a Google account that was never a test user.
 
 Two accounts can't ask each other for a time yet: adding people and linking accounts is not built.
 
@@ -65,3 +80,16 @@ Two accounts can't ask each other for a time yet: adding people and linking acco
 - **Spending** stops at `SARVAM_DAILY_RUPEES`, set in `fly.toml`.
 
 `./scripts/check-image.sh agara` tries the first two on a built image, and so does every pull request.
+
+## Sample content
+
+On a computer the web pages show a few invented things, so the screens can be seen before the real data
+exists: sample updates, other people's free times, notes, books, films and memories. The Docker image
+turns them off (`VITE_SHOW_SAMPLES=false` in the `Dockerfile`), so a public address never shows anyone
+something made up about their own family. To see the same on your own computer, build with it:
+
+```bash
+cd frontend && VITE_SHOW_SAMPLES=false npm run build
+```
+
+Real things (your people, calls, reminders, nudges, the memories your agent keeps) are always shown.

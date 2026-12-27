@@ -40,7 +40,9 @@ const show = (token = "abc") => render(<GuestPage token={token} firstLanguage="e
 test("the real voice comes first, then the words in her language", async () => {
   serve(() => json(thought()));
   show();
-  const buttons = (await screen.findAllByRole("button")).map((button) => button.textContent);
+  // Wait for the page to be fully there. The first button can appear before the second does.
+  await screen.findByText("मैं घर पहुँच गया");
+  const buttons = screen.getAllByRole("button").map((button) => button.textContent);
   expect(buttons[0]).toContain("Om की आवाज़ सुनिए");
   expect(buttons[1]).toContain("पढ़कर सुनाइए");
   expect(screen.getByText("मैं घर पहुँच गया").lang).toBe("hi-IN");

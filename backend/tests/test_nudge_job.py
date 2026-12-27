@@ -1,11 +1,12 @@
 from datetime import datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
 
 from app.core.auth import DEMO_USER_ID
 from app.core.rhythm import PersonRhythm, Rhythm
+from app.features.nudges import queries as nudge_queries
 from app.features.reminders import queries as reminder_queries
 from app.scheduler.nudge_job import run_for_user
 from app.scheduler.people_provider import MockPeopleProvider, set_people_provider
@@ -58,3 +59,18 @@ async def test_two_ticks_same_day_only_one_nudge_per_person():
     set_people_provider(SinglePerson())
     result = await run_for_user(DEMO_USER_ID, now + timedelta(minutes=30))
     assert result["nudge_id"] is None
+
+
+# -- Kinder words: no guilt, and never how long it has been -------------------
+@pytest.mark.parametrize("last_talked", [None, timedelta(days=15), timedelta(weeks=8)])
+async def test_the_reason_is_kind_however_long_it_has_been(last_talked):
+    now = datetime(2026, 12, 25, 10, 0, tzinfo=TZ)
+    person = PersonRhythm(
+        person_id=uuid4(), name="Dadi", rhythm=Rhythm.weekly,
+        last_talked=None if last_talked is None else now - last_talked,
+    )
+
+    result = await run_for_user(DEMO_USER_ID, now, people=[person])
+
+    nudge = await nudge_queries.store().get(UUID(result["nudge_id"]))
+    assert nudge.reason == "a good moment to call"

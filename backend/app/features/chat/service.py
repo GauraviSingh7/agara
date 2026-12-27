@@ -678,6 +678,30 @@ def _why(error: SpeechError) -> WhyWho:
     return {DAILY_LIMIT: "daily_limit", "nothing_heard": "not_heard"}.get(error.reason, "no_answer")
 
 
+# What the reminder says, in the owner's language.
+_CALL_WORDS = {"hi-IN": "{name} को फ़ोन करें"}
+
+
+async def _remind_to_call(ctx: VoiceContext, owner_id: UUID, person: Person, at: datetime) -> UUID:
+    """For someone who can only be rung. One at a time for each person: a new good time takes
+    the place of the one before."""
+    language = (await ctx.directory.profile(owner_id)).language
+    what = _CALL_WORDS.get(language, "Call {name}").format(name=person.nickname)
+    reminder = Reminder(
+        id=uuid5(owner_id, f"call {person.id} at {at.isoformat()}"),
+        owner_id=owner_id,
+        what=what,
+        at=at,
+        person_id=person.id,
+    )
+    for earlier in await ctx.reminders.open(owner_id):
+        is_older = earlier.state == "pending" and earlier.id != reminder.id
+        if earlier.person_id == person.id and is_older:
+            await ctx.reminders.set_state(owner_id, earlier.id, "cancelled")
+    await ctx.reminders.save(reminder)
+    return reminder.id
+
+
 async def _card_for(ctx: VoiceContext, owner_id: UUID, request: Request) -> Card:
     person = request.person_id and await ctx.directory.person(owner_id, request.person_id)
     if not person:
@@ -695,7 +719,9 @@ async def _card_for(ctx: VoiceContext, owner_id: UUID, request: Request) -> Card
 
     options, memory_ids = await _times(ctx, owner_id, person, request)
     if not can_be_sent_to:
-        return call.model_copy(update={"best_time": options[0] if options else None})
+        best = options[0] if options else None
+        reminder_id = best and await _remind_to_call(ctx, owner_id, person, best)
+        return call.model_copy(update={"best_time": best, "reminder_id": reminder_id})
     if not options:
         return NoTimesCard(request=request)
     # Someone with no app picks up a phone more easily than a video call.

@@ -55,3 +55,7 @@ def test_the_demo_app_says_when_the_database_is_behind(context, empty_database_u
     settings = context.settings.model_copy(update={"database_url": SecretStr(empty_database_url)})
     with pytest.raises(RuntimeError, match="app.db.migrate"):
         create_app(settings)
+
+
+def test_the_demo_app_is_called_agara(context):
+    assert create_app(context.settings).title == "Agara voice"

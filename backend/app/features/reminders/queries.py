@@ -3,7 +3,7 @@ Reminder store. In-memory for now; swap for Postgres (0023_reminders.sql).
 """
 from __future__ import annotations
 
-from typing import Iterable
+from collections.abc import Iterable
 from uuid import UUID
 
 from app.features.reminders.models import Reminder, ReminderState

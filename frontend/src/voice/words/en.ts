@@ -107,6 +107,7 @@ export const en = {
   home: {
     greeting: (part: "morning" | "afternoon" | "evening", name: string) =>
       `Good ${part}, ${name}`,
+    bookNote: "Who would you like to talk to today?",
     noCall: "No call planned yet",
     callOn: (when: string) => `Call on ${when}`,
     scheduleCall: "Schedule a call",
@@ -133,8 +134,7 @@ export const en = {
         : count === 1
           ? "1 reminder is waiting."
           : `${count} reminders are waiting.`,
-    suggests: (agent: string) => `${agent} suggests`,
-    accept: "Add this",
+    accept: "Set up a call",
     dismiss: "Not now",
     notes: "Notes",
     markDone: (title: string) => `Done: ${title}`,
@@ -146,11 +146,30 @@ export const en = {
     next: "Next",
     scheduleWith: (name: string) => `Schedule a call with ${name}`,
     kinds: { book: "Book", film: "Film" },
+    exploreEmpty: "When someone suggests a book or a film, it will show up here, ready for a call about it.",
+    memoriesEmpty: "What your people tell you, and what you want to remember about them, will be kept here.",
     memories: "Worth remembering",
     memoriesBody: "What your people have told you, kept in one place.",
     files: (count: number) => `${count} files`,
     record: (place: number, of: number) => `Note ${place} / ${of}`,
     open: (label: string) => `Open ${label}`,
+    updates: "Updates",
+    noUpdates: "Nothing new right now.",
+    updateRequest: (name: string, minutes: number) => `${name} would like to talk for ${minutes} minutes`,
+    updateVoice: (name: string) => `${name} sent you a voice note`,
+    updateMoved: (name: string, when: string) =>
+      when ? `${name} asked to move your call on ${when}` : `${name} asked to move your call`,
+    updateCancelled: (name: string, when: string) =>
+      when ? `Your call with ${name} on ${when} was cancelled` : `Your call with ${name} was cancelled`,
+    updateDropped: (name: string, when: string) =>
+      `Your call with ${name} on ${when} was deleted from Google Calendar`,
+    updateTalked: (name: string) => `Did you and ${name} talk? Tell your agent in the chat.`,
+    updateWeekly: (name: string) => `Your weekly call with ${name} is up again this week`,
+    freeTimes: "When people are free",
+    freeTimesBody: "A glance before you ask. Tap a time to ask for it.",
+    noFreeTimes: "Nobody has shared their free times yet.",
+    talkAt: (name: string, when: string) => `I want to talk to ${name} on ${when}`,
+    nav: { home: "Home", explore: "Explore", memories: "Memories", main: "Main" },
     settings: "Settings",
   },
 

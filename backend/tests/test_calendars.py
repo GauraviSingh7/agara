@@ -6,7 +6,9 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.calendar.calendars import (
-    MockCalendars, NoCalendars, _subtract_busy,
+    MockCalendars,
+    NoCalendars,
+    _subtract_busy,
 )
 from app.features.moments.models import Moment, Window
 

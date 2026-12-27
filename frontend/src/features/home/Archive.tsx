@@ -3,16 +3,23 @@ import { useWords } from "../../voice/words";
 import type { MemoryFile } from "./data";
 
 /** A bundle of envelopes, one per person. Pick one and its note slides out, ready to read. */
-export function Archive({ files }: { files: MemoryFile[] }) {
+export function Archive({
+  files,
+  onForget,
+}: {
+  files: MemoryFile[];
+  /** Tell the agent to forget a memory it really keeps. Only those files get the button. */
+  onForget?: (id: string) => Promise<void>;
+}) {
   const words = useWords().home;
   const [openId, setOpenId] = useState<string | undefined>(files[0]?.id);
 
   return (
     <section className="archive" aria-labelledby="archive-title">
       <header className="archive__head">
-        <h2 id="archive-title" className="title">
+        <h1 id="archive-title" className="title">
           {words.memories}
-        </h2>
+        </h1>
         <p className="note">{words.memoriesBody}</p>
       </header>
 
@@ -39,6 +46,7 @@ export function Archive({ files }: { files: MemoryFile[] }) {
                   file={file}
                   heading={words.record(index + 1, files.length)}
                   isOpen={isOpen}
+                  onForget={file.canForget ? onForget : undefined}
                 />
                 <div className="envelope__front" aria-hidden="true" />
               </li>
@@ -54,16 +62,49 @@ export function Archive({ files }: { files: MemoryFile[] }) {
 }
 
 /** The card inside an envelope. Only an open one is read out, and only it types itself. */
-function Note({ file, heading, isOpen }: { file: MemoryFile; heading: string; isOpen: boolean }) {
+function Note({
+  file,
+  heading,
+  isOpen,
+  onForget,
+}: {
+  file: MemoryFile;
+  heading: string;
+  isOpen: boolean;
+  onForget?: (id: string) => Promise<void>;
+}) {
+  const chatWords = useWords().chat;
+  const forget = chatWords.memory;
+  const [hasFailed, setHasFailed] = useState(false);
   const typed = useTyped(file.text, isOpen);
   return (
     <article className="note-card" aria-hidden={!isOpen} inert={!isOpen}>
-      <p className="note-card__head">{heading}</p>
+      <div className="note-card__top">
+        <p className="note-card__head">{heading}</p>
+        {onForget && (
+          <button
+            type="button"
+            className="note-card__forget"
+            aria-label={forget.forgetThis(file.text)}
+            onClick={() => {
+              setHasFailed(false);
+              onForget(file.id).catch(() => setHasFailed(true));
+            }}
+          >
+            {forget.forget}
+          </button>
+        )}
+      </div>
       <p className="note-card__text" aria-hidden="true">
         {typed}
         {isOpen && <span className="note-card__caret" />}
       </p>
       {isOpen && <p className="sr-only">{file.text}</p>}
+      {hasFailed && (
+        <p className="note-card__problem" role="alert">
+          {chatWords.failed}
+        </p>
+      )}
     </article>
   );
 }

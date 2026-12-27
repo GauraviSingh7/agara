@@ -2,8 +2,8 @@
 Google OAuth 2.0 helpers for Calendar access.
 
 Scopes:
-- https://www.googleapis.com/auth/calendar.events  (create events, Meet links)
-- https://www.googleapis.com/auth/calendar.readonly (freeBusy)
+- https://www.googleapis.com/auth/calendar.events   (book, read and remove calls, Meet links)
+- https://www.googleapis.com/auth/calendar.freebusy (busy times only, never what they are)
 - openid email profile  (only for the account's email, to invite the other)
 
 Configure in .env:
@@ -12,9 +12,9 @@ Configure in .env:
 
 The redirect address is PUBLIC_URL followed by /v1/calendar/callback.
 
-Testing-mode OAuth: add every teammate's Gmail as a test user in the Google
-Cloud console or the callback will reject them. The plan allows up to 100 test
-users for 7 days (26 Dec deadline).
+While the Google app is in Testing, only listed test users can connect, for 7
+days at a time. For the public address it is published (docs/deploy.md): anyone
+can connect, past an "unverified app" warning, up to 100 people in all.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 CALENDAR_SCOPES = {
     "https://www.googleapis.com/auth/calendar.events",
-    "https://www.googleapis.com/auth/calendar.readonly",
+    "https://www.googleapis.com/auth/calendar.freebusy",
 }
 SCOPES = [
     *sorted(CALENDAR_SCOPES),

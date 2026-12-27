@@ -1,11 +1,11 @@
-# One copy of the app that never sleeps, in Mumbai next to the database. See docs/deploy.md.
-app = "agara"
-primary_region = "bom"
+# One copy of the app that never sleeps, in Singapore next to the database. See docs/deploy.md.
+app = "agara-demo"
+primary_region = "sin"
 
 [env]
   APP_ENV = "production"
   # Change this to your own address.
-  PUBLIC_URL = "https://agara.fly.dev"
+  PUBLIC_URL = "https://agara-demo.fly.dev"
   SARVAM_DAILY_RUPEES = "50"
   SARVAM_DAILY_RUPEES_EACH = "15"
 

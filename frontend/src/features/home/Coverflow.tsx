@@ -38,9 +38,9 @@ export function Coverflow({ items, onSchedule }: CoverflowProps) {
   return (
     <section className="flow haze haze--night" aria-labelledby="flow-title">
       <header className="flow__head">
-        <h2 id="flow-title" className="title">
+        <h1 id="flow-title" className="title">
           {words.talkAbout}
-        </h2>
+        </h1>
         <div className="flow__filters" role="tablist">
           {FILTERS.map((value) => (
             <button

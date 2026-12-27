@@ -60,8 +60,15 @@ async def _ask_again(ctx: VoiceContext, weekly: WeeklyCall) -> None:
         await ctx.weekly.delete(weekly.owner_id, weekly.person_id)
         return
     last = weekly.asked_for or first.chosen_start or first.moved_from or first.options[0]
-    # The first one may have been moved, or still wait for an answer.
-    ends = [last] if weekly.asked_for else [last, first.chosen_start or last, *first.options_left]
+    if weekly.asked_for:
+        ends = [last]
+    elif first.chosen_start:
+        # Agreed: the other times it offered no longer count. Said on a Sunday, "every Sunday" also
+        # offers next Sunday, and waiting for that would skip a week.
+        ends = [first.chosen_start]
+    else:
+        # It was moved, or still waits for an answer. Once declined, its times are not on offer.
+        ends = [last, *(first.options_left if first.is_open else [])]
     if max(ends) + timedelta(minutes=weekly.minutes) > now():
         return
     zone = (await ctx.directory.profile(weekly.owner_id)).time_zone

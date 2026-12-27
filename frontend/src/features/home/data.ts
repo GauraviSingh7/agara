@@ -1,4 +1,6 @@
 import { request } from "../../voice/http";
+import { listMessages, type Message, type Repeats } from "../chat/api";
+import { showSamples } from "./samples";
 
 /** What the home screen shows, and the one place that decides where it comes from. */
 
@@ -17,6 +19,9 @@ export interface UpcomingCall {
   /** On the phone, the one who asked is the one who rings. */
   isMine: boolean;
   joinUrl: string | null;
+  momentId: string;
+  /** The asker's agent asks again each week, until someone stops it. */
+  isWeekly: boolean;
 }
 
 export interface Reminder {
@@ -24,12 +29,31 @@ export interface Reminder {
   title: string;
   /** ISO time, or null for one that waits on the list. */
   at: string | null;
+  /** How often it comes back. Null for once. */
+  repeats: Repeats | null;
 }
 
-export interface Suggestion {
+/**
+ * Something that happened, or that needs you, shown in the updates list. These come from your chat and
+ * from your agent's nudges, so they are real.
+ */
+export type Update =
+  | { id: string; kind: "nudge"; person: string; reason: string }
+  | { id: string; kind: "request"; person: string; minutes: number }
+  | { id: string; kind: "voice"; person: string }
+  | { id: string; kind: "moved"; person: string; start: string | null }
+  | { id: string; kind: "cancelled"; person: string; start: string | null }
+  | { id: string; kind: "dropped"; person: string; start: string }
+  /** After a call, the agent is waiting to hear whether they talked. */
+  | { id: string; kind: "talked"; person: string }
+  /** A call that repeats each week is up again, and needs planning. */
+  | { id: string; kind: "weekly"; person: string };
+
+/** When someone is free, to glance at before asking them. */
+export interface Availability {
   id: string;
-  title: string;
-  hint: string;
+  person: string;
+  windows: { start: string; end: string }[];
 }
 
 export interface Note {
@@ -56,13 +80,16 @@ export interface MemoryFile {
   id: string;
   label: string;
   text: string;
+  /** The agent really keeps it, so it can be told to forget it. */
+  canForget?: boolean;
 }
 
 export interface Home {
   friends: Friend[];
   call: UpcomingCall | null;
   reminders: Reminder[];
-  suggestions: Suggestion[];
+  updates: Update[];
+  availability: Availability[];
   notes: Note[];
   recommendations: Recommendation[];
   memories: MemoryFile[];
@@ -71,6 +98,7 @@ export interface Home {
 interface HomeRow {
   people: { id: string; nickname: string; next_call: string | null }[];
   next_call: {
+    moment_id: string;
     nickname: string;
     start: string;
     minutes: number;
@@ -81,13 +109,34 @@ interface HomeRow {
   reminders: { id: string; what: string; at: string | null }[];
 }
 
+interface NudgeRow {
+  id: string;
+  person_name: string;
+  reason: string;
+  state: "pending" | "opened" | "acted" | "dismissed";
+}
+
 /**
- * Suggestions, notes, recommendations and memories have no data behind them yet. They stay empty,
- * and the screen leaves them out, so nobody ever reads something made up about their own family.
- * When one arrives, it replaces one field here and nothing in the screen changes.
+ * Your people, your next call and your reminders come from /v1/home. Updates are your agent's nudges and
+ * what has come in from others in your chat, followed by a few sample ones.
+ *
+ * Some things have no endpoint yet, so they are PLACEHOLDERS, invented so the screens can be seen and
+ * used, unless `showSamples()` says not to: other people's free times (the post-it wall), notes, recommendations (Explore), memories
+ * (Memories, after the real ones) and the samples at the end of the updates. Each is made by one
+ * function below and set by one line here. When an endpoint exists, that line reads it instead,
+ * the function goes, and nothing in the screens changes.
+ *
+ * Only /v1/home is needed. If the nudges or the chat cannot be read, there are just the samples.
  */
 export async function loadHome(): Promise<Home> {
-  const { people, next_call, reminders } = await request<HomeRow>("/v1/home");
+  const [{ people, next_call, reminders }, nudges, messages] = await Promise.all([
+    request<HomeRow>("/v1/home"),
+    request<NudgeRow[]>("/v1/nudges").catch(() => []),
+    listMessages().catch(() => [] as Message[]),
+  ]);
+  const known = knownFrom(messages);
+  const kept = known.memories;
+  const samples = showSamples();
   return {
     friends: people.map((row) => ({ id: row.id, name: row.nickname, nextCall: row.next_call })),
     call: next_call && {
@@ -97,14 +146,164 @@ export async function loadHome(): Promise<Home> {
       way: next_call.way,
       isMine: next_call.is_mine,
       joinUrl: next_call.join_url,
+      momentId: next_call.moment_id,
+      isWeekly: known.weekly.has(next_call.moment_id),
     },
-    reminders: reminders.map((row) => ({ id: row.id, title: row.what, at: row.at })),
-    suggestions: [],
-    notes: [],
-    recommendations: [],
-    memories: [],
+    reminders: reminders.map((row) => ({
+      id: row.id,
+      title: row.what,
+      at: row.at,
+      repeats: known.repeats.get(row.id) ?? null,
+    })),
+    updates: [
+      ...nudges
+        .filter((nudge) => nudge.state === "pending" || nudge.state === "opened")
+        .map((nudge): Update => ({ id: nudge.id, kind: "nudge", person: nudge.person_name, reason: nudge.reason })),
+      ...updatesFrom(messages),
+      // Samples, after the real ones, until there is enough to fill the panel.
+      ...(samples ? placeholderUpdates() : []),
+    ],
+    availability: samples ? placeholderAvailability(new Date()) : [],
+    notes: samples ? placeholderNotes() : [],
+    recommendations: samples ? placeholderRecommendations() : [],
+    // What the agent really keeps comes first, and can be forgotten. The placeholders follow.
+    memories: [...kept, ...(samples ? placeholderMemories() : [])],
   };
 }
 
 export const finishReminder = (id: string) =>
   request<void>(`/v1/reminders/${id}/done`, { method: "POST" });
+
+/**
+ * What the chat knows that /v1/home does not say: how often each reminder comes back, which calls
+ * repeat each week, and what the agent has been told to remember. The last card shown for each is
+ * its latest state, so a memory that was forgotten, or a weekly call that was stopped, drops out.
+ */
+function knownFrom(messages: Message[]) {
+  const repeats = new Map<string, Repeats | null>();
+  const weeklyByCall = new Map<string, boolean>();
+  const memories = new Map<string, MemoryFile>();
+  for (const { card } of messages) {
+    if (!card) continue;
+    if (card.kind === "reminder") repeats.set(card.reminder_id, card.repeats);
+    else if (card.kind === "reminders") card.reminders.forEach((line) => repeats.set(line.reminder_id, line.repeats));
+    else if (card.kind === "moment") weeklyByCall.set(card.moment_id, card.is_weekly);
+    else if (card.kind === "memory" && card.memory) {
+      const { memory_id: id, nickname: label, words: text } = card.memory;
+      memories.set(id, { id, label, text, canForget: true });
+    } else if (card.kind === "memories") {
+      for (const { memory_id: id, nickname: label, words: text } of card.memories) {
+        memories.set(id, { id, label, text, canForget: true });
+      }
+    }
+  }
+  const weekly = new Set([...weeklyByCall].filter(([, isWeekly]) => isWeekly).map(([id]) => id));
+  return { repeats, weekly, memories: [...memories.values()] };
+}
+
+/** A time `days` from now, on the hour. */
+const at = (now: Date, days: number, hour: number): string => {
+  const date = new Date(now);
+  date.setDate(date.getDate() + days);
+  date.setHours(hour, 0, 0, 0);
+  return date.toISOString();
+};
+
+/** A stretch of free time on a day, `days` from now. */
+const free = (now: Date, days: number, from: number, until: number) => ({
+  start: at(now, days, from),
+  end: at(now, days, until),
+});
+
+/**
+ * PLACEHOLDER. Invented people and times, so the wall of notes can be seen and used. There is no
+ * endpoint for other people's free times yet ("Free now, shared by both sides"). When there is, this
+ * function goes, and `loadHome` reads it from there instead.
+ */
+function placeholderAvailability(now: Date): Availability[] {
+  return [
+    { id: "riya", person: "Riya", windows: [free(now, 1, 18, 21), free(now, 2, 19, 22)] },
+    { id: "dadi", person: "Dadi", windows: [free(now, 1, 17, 19), free(now, 2, 17, 19), free(now, 3, 17, 19)] },
+    { id: "nana", person: "Nana", windows: [free(now, 2, 10, 12), free(now, 4, 16, 18)] },
+    { id: "meera", person: "Meera", windows: [free(now, 1, 20, 22)] },
+    { id: "kabir", person: "Kabir", windows: [free(now, 3, 15, 17), free(now, 4, 19, 21)] },
+  ];
+}
+
+/** PLACEHOLDER. A few things that might have come in, so the updates panel is never bare. */
+function placeholderUpdates(): Update[] {
+  return [
+    { id: "sample-nudge", kind: "nudge", person: "Dadi", reason: "You haven't spoken to Dadi in a while" },
+    { id: "sample-request", kind: "request", person: "Kabir", minutes: 30 },
+    { id: "sample-voice", kind: "voice", person: "Nana" },
+  ];
+}
+
+function placeholderNotes(): Note[] {
+  return [
+    { id: "n1", title: "Dadi likes calls after 5:00 pm", about: "About Dadi" },
+    { id: "n2", title: "Kabir is learning the tabla", about: "About Kabir" },
+  ];
+}
+
+function placeholderRecommendations(): Recommendation[] {
+  return [
+    { id: "c1", kind: "film", title: "Pather Panchali", byline: "Satyajit Ray", year: 1955, from: "Nana", line: "Nana says to watch it together", tone: "ink" },
+    { id: "c2", kind: "book", title: "The Guide", byline: "R. K. Narayan", year: 1958, from: "Dadi", line: "Dadi read it as a girl", tone: "rust" },
+    { id: "c3", kind: "film", title: "The Lunchbox", byline: "Ritesh Batra", year: 2013, from: "Meera", line: "Meera cried at the ending", tone: "blue" },
+    { id: "c4", kind: "film", title: "3 Idiots", byline: "Rajkumar Hirani", year: 2009, from: "Kabir", line: "Kabir wants a rewatch with you", tone: "red" },
+    { id: "c5", kind: "book", title: "The Panchatantra", byline: "Vishnu Sharma", year: 1900, from: "Ajji", line: "Ajji told these at bedtime", tone: "rust" },
+    { id: "c6", kind: "book", title: "The God of Small Things", byline: "Arundhati Roy", year: 1997, from: "Riya", line: "Riya is halfway through it", tone: "ink" },
+    { id: "c7", kind: "film", title: "Taare Zameen Par", byline: "Aamir Khan", year: 2007, from: "Meera", line: "Meera thinks of you when it plays", tone: "blue" },
+    { id: "c8", kind: "book", title: "Wings of Fire", byline: "A. P. J. Abdul Kalam", year: 1999, from: "Nana", line: "Nana gave you his copy", tone: "red" },
+  ];
+}
+
+function placeholderMemories(): MemoryFile[] {
+  return [
+    { id: "m1", label: "Dadi", text: "She said the monsoon makes her miss the old house in Pune, and that she wants to hear about your new job before anyone else." },
+    { id: "m2", label: "Kabir", text: "Kabir played his first full taal at the school function and would not stop smiling about it. Ask him to play it for you." },
+    { id: "m3", label: "Meera", text: "Meera's birthday is tomorrow. Last year she liked the voice note more than the gift." },
+    { id: "m4", label: "Nana", text: "Nana wants to watch Pather Panchali with you, and he remembers the exact cinema where he first saw it." },
+    { id: "m5", label: "Ajji", text: "Ajji will give you the pickle recipe if you call before the mangoes are gone. She measures in handfuls." },
+    { id: "m6", label: "Riya", text: "Riya starts her new job on Monday. She is nervous, and would like to hear that it will be fine." },
+    { id: "m7", label: "Ritu", text: "Ritu moved to Pune in March. She does not like calling, but she answers voice notes within the hour." },
+    { id: "m8", label: "Anand", text: "Anand reads before he sleeps, so mornings are better. He is on the third book of the series you lent him." },
+  ];
+}
+
+const MOST_UPDATES = 8;
+
+/** What has come in from other people, newest first. Each call is shown once, as its latest card. */
+function updatesFrom(messages: Message[]): Update[] {
+  const updates: Update[] = [];
+  const seen = new Set<string>();
+  for (const message of [...messages].reverse()) {
+    const { card } = message;
+    if (!card) continue;
+    if (card.kind === "moment") {
+      if (seen.has(card.moment_id)) continue;
+      seen.add(card.moment_id);
+      if (card.state === "asking" && !card.is_mine) {
+        updates.push({ id: message.id, kind: "request", person: card.nickname, minutes: card.minutes });
+      }
+    } else if (card.kind === "thought" && !card.is_mine) {
+      updates.push({ id: message.id, kind: "voice", person: card.nickname });
+    } else if (card.kind === "move") {
+      updates.push({ id: message.id, kind: "moved", person: card.nickname, start: card.start });
+    } else if (card.kind === "cancel") {
+      updates.push({ id: message.id, kind: "cancelled", person: card.nickname, start: card.start });
+    } else if (card.kind === "dropped") {
+      updates.push({ id: message.id, kind: "dropped", person: card.nickname, start: card.start });
+    } else if (card.kind === "talked") {
+      // Only the newest question about each person, and only while it is unanswered.
+      if (!seen.has(`talked-${card.person_id}`) && card.answer === null) {
+        updates.push({ id: message.id, kind: "talked", person: card.nickname });
+      }
+      seen.add(`talked-${card.person_id}`);
+    } else if (card.kind === "plan" && card.is_again_this_week) {
+      updates.push({ id: message.id, kind: "weekly", person: card.nickname });
+    }
+  }
+  return updates.slice(0, MOST_UPDATES);
+}

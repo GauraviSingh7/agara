@@ -128,9 +128,13 @@ async def _change_reminder(
     if found.state == "pending":
         changed = replace(found, at=at)
     else:
-        # It has rung already, so this is a new one in its place.
+        # It has rung already, so this is a new one in its place, for the same person.
         changed = Reminder(
-            id=uuid5(mine.id, "reminder"), owner_id=mine.owner_id, what=found.what, at=at
+            id=uuid5(mine.id, "reminder"),
+            owner_id=mine.owner_id,
+            what=found.what,
+            at=at,
+            person_id=found.person_id,
         )
         await ctx.reminders.set_state(mine.owner_id, found.id, "done")
     await ctx.reminders.save(changed)

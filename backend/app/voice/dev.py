@@ -79,7 +79,7 @@ def create_app(settings: VoiceSettings) -> FastAPI:
                 await add_demo_data(context, DEMO_USER)
             yield
 
-    app = FastAPI(title="AI Atlas voice", lifespan=lifespan)
+    app = FastAPI(title="Agara voice", lifespan=lifespan)
     install_voice(app, context, demo_user)
 
     @app.get("/v1/people", tags=["demo"])

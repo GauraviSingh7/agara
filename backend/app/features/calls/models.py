@@ -1,11 +1,11 @@
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field
 
 
-class CallChannel(str, Enum):
+class CallChannel(StrEnum):
     phone = "phone"
     whatsapp = "whatsapp"
 
