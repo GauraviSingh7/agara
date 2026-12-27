@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlparse
 import httpx
 import pytest
 
+from app.calendar.google_oauth import CALENDAR_SCOPES
 from app.features.contacts import CONTACTS_SCOPE
 
 from .test_calendar_connect import HEADERS, OTHER, Google, client  # noqa: F401
@@ -73,7 +74,7 @@ def test_only_read_access_to_contacts_is_asked_for(client, google):  # noqa: F81
     assert "access_type" not in asked or asked["access_type"] == ["online"]
 
 
-def test_the_list_is_only_yours_and_googles_key_is_given_back(client, google):  # noqa: F811
+def test_the_list_is_only_yours(client, google):  # noqa: F811
     assert finish(client, start(client)) == "http://localhost:8000/people/import?contacts=ready"
     shown = client.get("/v1/contacts", headers=HEADERS).json()
     assert [(c["name"], c["phone"]) for c in shown["contacts"]] == [
@@ -82,7 +83,6 @@ def test_the_list_is_only_yours_and_googles_key_is_given_back(client, google):  
         ("Riya Sharma", "+91 91234 56789"),
     ]
     assert client.get("/v1/contacts", headers=OTHER).json()["contacts"] == []
-    assert google.paths()[-1] == "/revoke"
     # Reading contacts links no calendar.
     assert not client.get("/v1/calendar", headers=HEADERS).json()["is_connected"]
 
@@ -140,3 +140,16 @@ def test_the_list_can_be_thrown_away(client, google):  # noqa: F811
     finish(client, start(client))
     assert client.delete("/v1/contacts", headers=HEADERS).status_code == 204
     assert client.get("/v1/contacts", headers=HEADERS).json()["contacts"] == []
+
+
+def test_importing_contacts_leaves_a_linked_calendar_linked(client, google):  # noqa: F811
+    """Giving Google's key back would take back everything Agara may do, the calendar too."""
+    from .test_calendar_connect import finish as finish_calendar
+    from .test_calendar_connect import start as start_calendar
+
+    google.scope = " ".join(sorted(CALENDAR_SCOPES))
+    finish_calendar(client, start_calendar(client))
+    google.scope = CONTACTS_SCOPE
+    assert finish(client, start(client)).endswith("contacts=ready")
+    assert "/revoke" not in google.paths()
+    assert client.get("/v1/calendar", headers=HEADERS).json()["is_connected"]

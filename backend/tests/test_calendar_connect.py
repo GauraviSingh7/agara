@@ -219,3 +219,21 @@ def test_your_week_is_read_from_your_own_calendar(client, google):
         assert client.get(look, params=week | {"end": end}, headers=HEADERS).status_code == 422
     google.status, google.problem = 500, "down"
     assert client.get(look, params=week, headers=HEADERS).status_code == 503
+
+
+def test_a_link_cancelled_at_google_shows_as_not_linked_instead_of_failing(client, google):
+    """Google can cancel a link while Agara still holds a key it thinks is good for an hour."""
+    finish(client, start(client))
+    span = {"start": "2026-12-28T00:00:00+05:30", "end": "2027-01-04T00:00:00+05:30"}
+    assert client.get("/v1/calendar/events", params=span, headers=HEADERS).status_code == 200
+
+    def cancelled(request: httpx.Request) -> httpx.Response:
+        google.asked.append(request)
+        if request.url.path == "/token":
+            return httpx.Response(400, json={"error": "invalid_grant"})
+        return httpx.Response(401, json={"error": {"code": 401}})
+
+    google.__class__ = type("Cancelled", (Google,), {"__call__": lambda self, r: cancelled(r)})
+    answer = client.get("/v1/calendar/events", params=span, headers=HEADERS)
+    assert (answer.status_code, answer.json()) == (200, [])
+    assert not client.get("/v1/calendar", headers=HEADERS).json()["is_connected"]
