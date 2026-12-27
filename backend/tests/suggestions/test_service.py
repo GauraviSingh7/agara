@@ -4,14 +4,13 @@ from uuid import uuid4
 
 import pytest
 
-from app.features.places.data import load
 from app.features.suggestions import service
 from app.features.suggestions.taste_store import MemoryTastes, NeedsUnreadable
 from app.features.suggestions.tastes import Tastes
 from app.voice.errors import NotFound, Refused
 
 from .cases import at, gap
-from .world import NINE, OM, RIYA, STRANGER, UNLINKED, World
+from .world import NINE, OM, RIYA, RIYA_FOR_OM, STRANGER, UNLINKED, World
 
 
 @pytest.fixture
@@ -25,9 +24,9 @@ async def refused(call, message):
     assert str(error.value) == message
 
 
-async def test_the_real_list_gives_no_set():
-    world = World(places=load())
-    await refused(world.make(), service.NOT_YET)
+async def test_no_places_found_gives_no_set():
+    world = World(places=[])
+    await refused(world.make(), service.NOTHING_FITS)
     assert world.sets.rows == {}
 
 
@@ -174,7 +173,7 @@ async def test_each_way_of_saying_no(world, answer):
     if answer == "not_this_kind":
         assert tastes.points(card.kind) == 42 and card.kind in tastes.paused
     else:
-        assert tastes == Tastes()
+        assert tastes == Tastes(home_area="Indiranagar", city="Bengaluru")
     with pytest.raises(Refused):
         await world.pick(sent)
 
@@ -193,7 +192,7 @@ async def test_silence_expires_and_teaches_nothing(world):
     with pytest.raises(Refused):
         await world.pick(sent)
     await refused(world.refuse(sent.id, "not_now"), service.TOO_LATE)
-    assert world.tastes.rows == {}
+    assert all(not one.learned and not one.paused for one in world.tastes.rows.values())
 
 
 async def test_a_moment_that_refuses_the_time_leaves_the_choice_open(world):
@@ -202,7 +201,7 @@ async def test_a_moment_that_refuses_the_time_leaves_the_choice_open(world):
     with pytest.raises(Refused):
         await world.pick(sent)
     assert (await world.see(sent.id, RIYA)).state == "sent"
-    assert world.tastes.rows == {}
+    assert all(not one.learned for one in world.tastes.rows.values())
     world.moments.refuses = False
     assert await world.pick(sent)
 
@@ -228,9 +227,6 @@ async def test_a_place_and_time_that_were_not_offered(world):
         await world.pick(sent, "cafe-9")
     with pytest.raises(Refused):
         await world.pick(sent, start=at(3))
-    world.places = []
-    with pytest.raises(Refused):
-        await world.pick(sent)
 
 
 async def test_needs_we_cannot_read_stop_everything():
@@ -247,3 +243,46 @@ async def test_did_it_happen(world):
     await service.record_happened(world.sets, RIYA, sent.id, True)
     await service.record_happened(world.sets, OM, sent.id, False)
     assert world.sets.rows[sent.id].happened is True
+
+
+async def _search(world, mine: Tastes, theirs: Tastes):
+    world.tastes.rows = {OM: mine, RIYA: theirs}
+    return await service.what_to_search(
+        world.directory, world.tastes, world.sets, OM, RIYA_FOR_OM.id, world.now
+    )
+
+
+def home(area="Indiranagar", city="Bengaluru", **more):
+    return Tastes(home_area=area, city=city, **more)
+
+
+async def test_both_areas_are_searched_only_for_two_in_one_city(world):
+    both = await _search(world, home(), home("Basavanagudi", "bengaluru"))
+    assert (both.city, both.areas) == ("Bengaluru", ("Basavanagudi", "Indiranagar"))
+    # The other way round it reads the same, so the order says nothing about whose each is.
+    other = await _search(world, home("Basavanagudi"), home("Indiranagar"))
+    assert other.areas == both.areas
+    for theirs in (Tastes(), home("Gomti Nagar", "Lucknow"), home("indiranagar")):
+        assert (await _search(world, home(), theirs)).areas == ("Indiranagar",)
+    assert await _search(world, Tastes(), home()) is None
+
+
+async def test_either_persons_need_is_asked_for(world):
+    search = await _search(
+        world, home(needs=frozenset({"veg"})), home(needs=frozenset({"step_free"}))
+    )
+    assert search.needs == {"veg", "step_free"}
+
+
+async def test_asking_is_refused_before_anything_is_paid_for(world):
+    async def may():
+        await service.may_ask(
+            world.directory, world.tastes, world.sets, OM, RIYA_FOR_OM.id, world.now
+        )
+
+    await may()
+    for _ in range(3):
+        await world.make()
+    await refused(may(), service.ENOUGH)
+    world.tastes.rows[OM] = Tastes()
+    await refused(may(), service.NEEDS_HOME)

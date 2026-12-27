@@ -117,6 +117,7 @@ FOR_THEMSELVES = [
     "POST /v1/people",
     "PUT /v1/me",
     "PUT /v1/tastes",
+    "PATCH /v1/tastes/area",
     "POST /v1/calendar/connect",
     "DELETE /v1/calendar",
 ]

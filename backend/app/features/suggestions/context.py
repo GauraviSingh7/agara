@@ -1,10 +1,10 @@
-"""What suggestions keep, and the list they pick from. One of these lives in the app."""
+"""What suggestions keep, and where their places come from. One of these lives in the app."""
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 
-from app.features.places.models import Place
+from app.features.places.finder import Finder
 
+from .searches import SearchCounts
 from .store import SetStore
 from .taste_store import TasteStore
 
@@ -13,5 +13,6 @@ from .taste_store import TasteStore
 class Suggestions:
     tastes: TasteStore
     sets: SetStore
-    # Read once, as the list only changes with a new version of the app.
-    places: Sequence[Place]
+    searches: SearchCounts
+    # None where places aren't set up, and then none are offered. Tastes can still be saved.
+    finder: Finder | None = None

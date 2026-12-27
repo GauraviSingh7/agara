@@ -1,78 +1,77 @@
 # Places
 
-A short list of public places in Bengaluru, checked by hand, and a search over it. The code is in
-`backend/app/features/places`.
+"Find us a place" appears on a plan to meet with no place, between two people who have linked in
+the app. Sarvam's web search finds places, and our code checks and picks them. No Google service
+is called, no key of Google's is needed, and we keep no list of places of our own.
 
-The chat suggests places from this list for two people to meet, with the code in
-`backend/app/features/suggestions`. "Find us a place" appears on a plan to meet with no place,
-between two people who have linked in the app, and only when some place in the list passes the
-rule below. Each sees their own reasons, and can set their own tastes. Without `ENCRYPTION_KEY`,
-a real server suggests nothing and keeps no tastes.
+The finding is in `backend/app/features/places`, and the picking in
+`backend/app/features/suggestions`.
 
-## The rule
+## Set it up
 
-A place is suggested only when a person has checked, within the last 60 days:
+It needs `SARVAM_API_KEY`, and our agent made once in that Sarvam account. In `backend`:
 
-- that it is still open,
-- its hours, for all seven days,
-- its price,
-- whether you can get in without steps.
+    uv run python -m app.features.places.setup_agent
 
-Nobody has checked any of the 38 places in the list, so today the search returns nothing and the
-app should say "I can't suggest places yet". This is meant. There is no switch to show unchecked
-places, and none should be added.
+This creates or updates the agent named `agara-places`, deploys it, and prints a line to put in
+`.env`, `SARVAM_PLACES_AGENT=...`. Run it again after a change to `setup_agent.py`. Without the ID,
+no places are offered. Without `ENCRYPTION_KEY`, a real server suggests nothing and keeps no tastes.
 
-A place that passes still counts only what was checked. A "vegetarian" copied from a map reads as
-unknown until someone confirms it, and unknown never meets a need.
+The agent is `sarvam-105b` as a [Sarvam Managed Agent](https://docs.sarvam.ai/managed-agents/overview.md)
+with only the web search on, so nothing written on a web page can make it do anything else.
+Delivery, booking, review and map sites whose terms forbid copying are blocked in that search.
 
-## Record a check
+## What is sent
 
-Run these in `backend`:
+The city, one or two areas, up to three kinds of place, and "vegetarian", "wheelchair", "halal" or
+"jain" when either person needs it. Never a name, a sentence, a time or a memory, and nothing says
+which of the two an area or a need belongs to.
 
-    uv run python -m app.features.places.check --list
-    uv run python -m app.features.places.check lalbagh
+The session at Sarvam is deleted once its answer is read, and also after a failure, a timeout or a
+cancelled search. A search that takes more than 90 seconds is stopped.
 
-`--list` shows what each place still needs, with the eight to check first on top. Official pages
-already say something about those eight, so they are quicker.
+## Where people start from
 
-The command asks your name, how you checked (`visit`, `phone` or the link of the place's own
-page), then one question for each fact. For each:
+Each person can say their area and city: up to 60 letters of any script, digits, spaces, commas,
+dots and hyphens. It is private to them and encrypted like their needs. No GPS and no distances are
+used.
 
-- **Enter:** you did not check it. Nothing changes.
-- **ok:** what is listed is right.
-- **?:** you tried and could not tell. The listing is removed.
-- Anything else is the new value.
+- With both set and the same city, places between the two are searched for. One that stands in
+  either area is dropped, as it would all but say where the other person is. Otherwise only
+  the asker's area is used, and nobody is told why. The asker never learns whether the other has
+  said theirs.
+- An asker who has not said is asked first.
+- The places found may still hint at the part of the city the other person is in. The screen says so
+  before they save it.
+- A city is matched as written, spaces and capitals aside. "Bangalore" and "Bengaluru" count as two
+  cities.
 
-Press Ctrl-C to stop without saving. Then commit the change to
-`app/features/places/data/bengaluru.json`. Each fact is one line, with its value, source,
-licence, date and checker.
+## What is believed
 
-Price bands for one person: 0 free, 1 up to Rs 300, 2 up to Rs 800, 3 more.
+The AI can make things up, and web pages can say anything. So code trusts only the search results
+that come back with the answer:
 
-## What may be stored
+- A place is kept only if its name stands in a result, word for word, spaces and capitals aside.
+- A fact is kept only if its quote stands in a result that names that place.
+- Its link must be `https` and one of those results.
+- A need counts only when the quote says it, such as "vegetarian" or "wheelchair", with no "not",
+  "no" or "limited" beside it. Unknown counts as no.
+- Hours are read only when written simply, such as "9am-6pm, closed Friday", and shown as "listed
+  as". Otherwise they are unknown: a visit may then only begin between 10 am and 8 pm, and the card
+  says to check that it is open.
+- A price is read for one person, halving "for two". An unknown price passes only when neither
+  person set a ceiling.
 
-- **Never store anything from District, Google, Zomato or Swiggy.** Link to them only. The same
-  goes for Luma and Meetup. The check command refuses their links as a source.
-- From a venue's own page, keep the fact and the link. Never copy its text or photos.
-- OpenStreetMap facts may be stored with its licence and credit. Its opening hours are often
-  wrong, so they never count as a check.
-- Ask the place, or go there.
+This says what a page wrote, not that it is true or still so. A page that lists many places in one
+result can lend one place's words to another. Nobody has visited or phoned any of them, so the
+screen says "Found on the web by Sarvam AI. Check before you go."
 
-Wherever places from this list are shown, show this credit:
+## Cost and limits
 
-> Contains information from OpenStreetMap, available under the Open Database Licence.
-> https://www.openstreetmap.org/copyright
-
-## Search by meaning
-
-This is optional and off, and the app's suggestions don't use it: they are ordered by each
-person's tastes, and no search words go into them. To use it in the search, set
-`PLACES_EMBEDDER=sarvam` (it uses `SARVAM_API_KEY`) and run on a database with pgvector, such
-as Supabase. It only changes the order of what the plain search found.
-
-Only two things are ever sent to be embedded: a public place's own facts, and words from a fixed
-list that code picked out of the request. Never a sentence, a name, a memory or a position. The
-types in `embed.py` refuse anything else.
-
-Migration `0045_place_vectors.sql` does nothing where pgvector is missing, such as the local and
-test databases. A database that gains pgvector later needs a new migration.
+- A search takes 30 to 50 seconds and runs behind the answer to the tap. The card reads "looking",
+  then holds the places, or says there are none. A restart loses the search, and after 3 minutes the
+  card reads "none". It can be tried again.
+- Each person can start 6 searches a day, and a pair can be shown 3 sets a day.
+- Each search counts Rs 2 against `SARVAM_DAILY_RUPEES` and `SARVAM_DAILY_RUPEES_EACH`. This is an
+  estimate: about 60 paise of tokens in our trial, and the rest for web searches, whose price Sarvam
+  does not publish. Look at the real bill and change `FIND_PLACES` in `voice/budget.py`.

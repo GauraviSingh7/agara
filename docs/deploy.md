@@ -51,10 +51,12 @@ fly secrets set --stage \
   SARVAM_API_KEY=... \
   SUPABASE_URL=... SUPABASE_PUBLISHABLE_KEY=... SUPABASE_SERVICE_KEY=... \
   DATABASE_URL=... ENCRYPTION_KEY=... \
-  GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=...
+  GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... \
+  SARVAM_PLACES_AGENT=...
 fly deploy --ha=false
 ```
 
+- **`SARVAM_PLACES_AGENT`** turns on places to meet. [places.md](places.md) shows how to make it. Leave it out to offer none.
 - **`ENCRYPTION_KEY`** encrypts what people ask their agent to remember. `.env.example` shows how to make one. Without it the agent remembers nothing. Keep a copy somewhere safe, as what was kept with a lost key can't be read again.
 - `--ha=false` matters: Fly makes two copies otherwise, and each would run its own reminders.
 - Before the new version takes over, Fly brings the database up to date. If that fails, the old one stays up.

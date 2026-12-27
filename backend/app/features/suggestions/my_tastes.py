@@ -6,14 +6,27 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.features.places.models import Kind, Need
-from app.features.places.search import area_names
+from app.features.places.typed import MOST_LETTERS, typed_place
 from app.voice.errors import Refused
 
-from .context import Suggestions
 from .taste_store import NeedsUnreadable, TasteStore
-from .tastes import MOST_FAVOURITES, Tastes, plain_area
+from .tastes import MOST_FAVOURITES, Tastes
 
 UNREADABLE = "I can't open your saved tastes. Please save them again."
+NOT_A_PLACE = (
+    f"Write your area and city with letters, numbers, spaces, commas, dots and hyphens, "
+    f"up to {MOST_LETTERS} each."
+)
+BOTH_OR_NEITHER = "Give both your area and your city, or neither."
+
+
+class AreaIn(BaseModel):
+    """Where they start from. Both, or both empty to forget it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    home_area: str | None
+    city: str | None
 
 
 class TastesIn(BaseModel):
@@ -23,7 +36,8 @@ class TastesIn(BaseModel):
     crossed: Kind | None
     needs: list[Need]
     price_ceiling: int = Field(ge=0, le=3)
-    areas: list[str] = Field(max_length=50)
+    home_area: str | None
+    city: str | None
 
 
 class TastesOut(BaseModel):
@@ -32,7 +46,8 @@ class TastesOut(BaseModel):
     crossed: Kind | None
     needs: list[Need]
     price_ceiling: int
-    areas: list[str]
+    home_area: str | None
+    city: str | None
 
 
 async def read(store: TasteStore, user_id: UUID) -> TastesOut:
@@ -42,14 +57,25 @@ async def read(store: TasteStore, user_id: UUID) -> TastesOut:
         raise Refused(UNREADABLE) from None
 
 
-async def save(kept: Suggestions, user_id: UUID, new: TastesIn) -> TastesOut:
-    areas = frozenset(map(plain_area, new.areas))
-    if not areas <= set(area_names(kept.places)):
-        raise Refused("I don't know that area.")
+async def save_area(store: TasteStore, user_id: UUID, new: AreaIn) -> TastesOut:
+    """Only the two of them, so that nothing else they said changes, and nothing counts as said."""
+    home_area, city = _home(new.home_area, new.city)
+    try:
+        before = await store.get(user_id)
+    except NeedsUnreadable:
+        # Saving over tastes we can't read would lose their needs.
+        raise Refused(UNREADABLE) from None
+    after = replace(before, home_area=home_area, city=city)
+    await store.save(user_id, after)
+    return _out(after)
+
+
+async def save(store: TasteStore, user_id: UUID, new: TastesIn) -> TastesOut:
+    home_area, city = _home(new.home_area, new.city)
     if new.crossed in new.favourites or len(set(new.favourites)) != len(new.favourites):
         raise Refused("Pick two different favourites at most, and cross out another kind.")
     try:
-        before = await kept.tastes.get(user_id)
+        before = await store.get(user_id)
     except NeedsUnreadable:
         # They are saying it all again, so nothing is lost by starting over.
         before = Tastes()
@@ -61,10 +87,11 @@ async def save(kept: Suggestions, user_id: UUID, new: TastesIn) -> TastesOut:
         before,
         needs=frozenset(new.needs),
         price_ceiling=new.price_ceiling,
-        areas=areas,
+        home_area=home_area,
+        city=city,
         said=True,
     )
-    await kept.tastes.save(user_id, after)
+    await store.save(user_id, after)
     return _out(after)
 
 
@@ -75,5 +102,19 @@ def _out(tastes: Tastes) -> TastesOut:
         crossed=tastes.crossed,
         needs=sorted(tastes.needs),
         price_ceiling=tastes.price_ceiling,
-        areas=sorted(tastes.areas),
+        home_area=tastes.home_area,
+        city=tastes.city,
     )
+
+
+def _home(area: str | None, city: str | None) -> tuple[str | None, str | None]:
+    """Both as they are kept, or both None. An empty box is the same as null."""
+    given = [text if text and text.strip() else None for text in (area, city)]
+    if given == [None, None]:
+        return None, None
+    if None in given:
+        raise Refused(BOTH_OR_NEITHER)
+    typed = [typed_place(text) for text in given]
+    if None in typed:
+        raise Refused(NOT_A_PLACE)
+    return typed[0], typed[1]

@@ -3,7 +3,8 @@ import { whenOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
 import type { Run } from "../chat/AgentCard";
 import { pickPlace, refusePlaces, type SuggestionsCard } from "./api";
-import { MapLink, SuggestedDetails } from "./Place";
+import { FoundBy } from "./FoundBy";
+import { PlaceLinks, SuggestedDetails } from "./Place";
 import { useSuggestionWords } from "./words";
 
 interface ChooserViewProps {
@@ -43,11 +44,12 @@ export function ChooserView({ card, isBusy, run }: ChooserViewProps) {
               </span>
             </label>
             <div className="suggestion__actions">
-              <MapLink place={place} />
+              <PlaceLinks place={place} />
             </div>
           </div>
         ))}
       </fieldset>
+      <FoundBy />
       {placeId &&
         (times.length > 0 ? (
           <fieldset className="choices">
