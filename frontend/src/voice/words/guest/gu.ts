@@ -46,6 +46,9 @@ export const guest: GuestLanguage = {
     times: {
       question: (name, minutes) => `${name} સાથે ${minutes} મિનિટ ક્યારે વાત કરી શકશો?`,
       none: "આમાંથી એકેય નહીં",
+      tapOne: "તમને અનુકૂળ સમય પર ટૅપ કરો.",
+      listen: "સાંભળો",
+      stopListening: "બંધ કરો",
       agreed: (name) => `${name} સાથે વાત કરવાનો સમય નક્કી થયો`,
       join: "કૉલમાં જોડાઓ",
       keepPhoneNear: "તે સમયે ફોન પાસે રાખજો.",

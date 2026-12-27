@@ -1,4 +1,13 @@
-import { useState, type Dispatch, type Ref, type SetStateAction } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type KeyboardEvent,
+  type MutableRefObject,
+  type Ref,
+  type SetStateAction,
+} from "react";
 import { HttpError } from "../../voice/http";
 import { Recorder } from "../../voice/Recorder";
 import { useWords } from "../../voice/words";
@@ -9,7 +18,7 @@ interface ComposerProps {
   onLine: Dispatch<SetStateAction<string>>;
   isBusy: boolean;
   onSay: Chat["say"];
-  inputRef?: Ref<HTMLInputElement>;
+  inputRef?: Ref<HTMLTextAreaElement>;
 }
 
 /** Type it, or say it. */
@@ -17,6 +26,29 @@ export function Composer({ line, onLine, isBusy, onSay, inputRef }: ComposerProp
   const words = useWords();
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const box = useRef<HTMLTextAreaElement | null>(null);
+
+  // The box grows with what is written, up to a limit in the style sheet, so none of it is hidden.
+  useLayoutEffect(() => {
+    const field = box.current;
+    if (!field) return;
+    field.style.height = "auto";
+    field.style.height = `${field.scrollHeight}px`;
+  }, [line, isSpeaking]);
+
+  function hold(field: HTMLTextAreaElement | null) {
+    box.current = field;
+    if (typeof inputRef === "function") inputRef(field);
+    else if (inputRef) (inputRef as MutableRefObject<HTMLTextAreaElement | null>).current = field;
+  }
+
+  // Enter sends, as in a chat. Shift and Enter start a new line, and a key that only picks a letter
+  // in an input method (isComposing) is left alone.
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    event.currentTarget.form?.requestSubmit();
+  }
 
   async function say(fields: Record<string, string>, shown: string, file?: Blob) {
     setProblem(null);
@@ -65,14 +97,16 @@ export function Composer({ line, onLine, isBusy, onSay, inputRef }: ComposerProp
             if (line.trim() && !isBusy) void say({ words: line }, line);
           }}
         >
-          <input
-            ref={inputRef}
+          <textarea
+            ref={hold}
+            rows={1}
             className="composer__input"
             aria-label={words.chat.message}
             placeholder={words.chat.placeholder}
             value={line}
             maxLength={800}
             onChange={(event) => onLine(event.target.value)}
+            onKeyDown={onKeyDown}
           />
           {/* One button in one place, as in WhatsApp: speak, or send what is written. */}
           {line.trim() ? (

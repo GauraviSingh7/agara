@@ -49,6 +49,9 @@ Not checked yet, so people read English.
 | `recorder.yours` | Your recording | আপনার রেকর্ডিং | |
 | `times.question` | When can you talk to {name} for {minutes} minutes? | {name}-এর সঙ্গে {minutes} মিনিট কখন কথা বলতে পারবেন? | |
 | `times.none` | None of these | এর কোনোটাই নয় | |
+| `times.tapOne` | Tap a time that suits you. | আপনার সুবিধার সময়টিতে চাপুন। | |
+| `times.listen` | Listen | শুনুন | |
+| `times.stopListening` | Stop | থামান | |
 | `times.agreed` | You will talk to {name} | {name}-এর সঙ্গে কথা বলার সময় ঠিক হল | |
 | `times.join` | Join the call | কলে যোগ দিন | |
 | `times.keepPhoneNear` | Keep your phone near you then. | তখন ফোনটা কাছে রাখবেন। | |
@@ -106,7 +109,7 @@ Dates and times come from the phone, and may differ a little between phones. In 
 |---|---|---|
 | Sunday, 27 December, 8:30 am | রবিবার ২৭ ডিসেম্বর, ৮:৩০ AM | |
 | Monday, 28 December, 12:30 pm | সোমবার ২৮ ডিসেম্বর, ১২:৩০ PM | |
-| Friday, 1 January, 7:00 pm | শুক্রবার ১ জানুয়ারী, ৭:০০ PM | |
+| Friday, 1 January, 7:00 pm | শুক্রবার ১ জানুয়ারি, ৭:০০ PM | |
 
 ## Gujarati (`gu.ts`)
 
@@ -147,6 +150,9 @@ Not checked yet, so people read English.
 | `recorder.yours` | Your recording | તમારું રેકોર્ડિંગ | |
 | `times.question` | When can you talk to {name} for {minutes} minutes? | {name} સાથે {minutes} મિનિટ ક્યારે વાત કરી શકશો? | |
 | `times.none` | None of these | આમાંથી એકેય નહીં | |
+| `times.tapOne` | Tap a time that suits you. | તમને અનુકૂળ સમય પર ટૅપ કરો. | |
+| `times.listen` | Listen | સાંભળો | |
+| `times.stopListening` | Stop | બંધ કરો | |
 | `times.agreed` | You will talk to {name} | {name} સાથે વાત કરવાનો સમય નક્કી થયો | |
 | `times.join` | Join the call | કૉલમાં જોડાઓ | |
 | `times.keepPhoneNear` | Keep your phone near you then. | તે સમયે ફોન પાસે રાખજો. | |
@@ -245,6 +251,9 @@ Not checked yet, so people read English.
 | `recorder.yours` | Your recording | ನಿಮ್ಮ ರೆಕಾರ್ಡಿಂಗ್ | |
 | `times.question` | When can you talk to {name} for {minutes} minutes? | {name} ಅವರ ಜೊತೆ {minutes} ನಿಮಿಷ ಯಾವಾಗ ಮಾತನಾಡಬಹುದು? | |
 | `times.none` | None of these | ಇವುಗಳಲ್ಲಿ ಯಾವುದೂ ಬೇಡ | |
+| `times.tapOne` | Tap a time that suits you. | ನಿಮಗೆ ಅನುಕೂಲವಾದ ಸಮಯವನ್ನು ಒತ್ತಿ. | |
+| `times.listen` | Listen | ಕೇಳಿ | |
+| `times.stopListening` | Stop | ನಿಲ್ಲಿಸಿ | |
 | `times.agreed` | You will talk to {name} | {name} ಅವರ ಜೊತೆ ಮಾತನಾಡುವ ಸಮಯ ನಿಗದಿಯಾಯಿತು | |
 | `times.join` | Join the call | ಕರೆಗೆ ಸೇರಿ | |
 | `times.keepPhoneNear` | Keep your phone near you then. | ಆ ಸಮಯದಲ್ಲಿ ಫೋನ್ ಹತ್ತಿರ ಇಟ್ಟುಕೊಳ್ಳಿ. | |
@@ -343,6 +352,9 @@ Not checked yet, so people read English.
 | `recorder.yours` | Your recording | നിങ്ങളുടെ റെക്കോർഡിങ് | |
 | `times.question` | When can you talk to {name} for {minutes} minutes? | {name}-നോട് {minutes} മിനിറ്റ് എപ്പോൾ സംസാരിക്കാം? | |
 | `times.none` | None of these | ഇവയൊന്നും വേണ്ട | |
+| `times.tapOne` | Tap a time that suits you. | നിങ്ങൾക്ക് സൗകര്യമുള്ള സമയത്തിൽ അമർത്തുക. | |
+| `times.listen` | Listen | കേൾക്കുക | |
+| `times.stopListening` | Stop | നിർത്തുക | |
 | `times.agreed` | You will talk to {name} | {name}-നോട് സംസാരിക്കാനുള്ള സമയം ഉറപ്പിച്ചു | |
 | `times.join` | Join the call | കോളിൽ ചേരൂ | |
 | `times.keepPhoneNear` | Keep your phone near you then. | ആ സമയത്ത് ഫോൺ അടുത്തു വെക്കൂ. | |
@@ -441,6 +453,9 @@ Not checked yet, so people read English.
 | `recorder.yours` | Your recording | तुमचे रेकॉर्डिंग | |
 | `times.question` | When can you talk to {name} for {minutes} minutes? | {name} यांच्याशी {minutes} मिनिटे कधी बोलू शकाल? | |
 | `times.none` | None of these | यापैकी एकही नाही | |
+| `times.tapOne` | Tap a time that suits you. | तुम्हाला सोयीचा वेळ दाबा. | |
+| `times.listen` | Listen | ऐका | |
+| `times.stopListening` | Stop | थांबवा | |
 | `times.agreed` | You will talk to {name} | {name} यांच्याशी बोलण्याची वेळ ठरली | |
 | `times.join` | Join the call | कॉलमध्ये सामील व्हा | |
 | `times.keepPhoneNear` | Keep your phone near you then. | त्या वेळी फोन जवळ ठेवा. | |
@@ -539,6 +554,9 @@ Not checked yet, so people read English.
 | `recorder.yours` | Your recording | ଆପଣଙ୍କ ରେକର୍ଡିଂ | |
 | `times.question` | When can you talk to {name} for {minutes} minutes? | {name}ଙ୍କ ସହ {minutes} ମିନିଟ୍ କେବେ କଥା ହୋଇପାରିବେ? | |
 | `times.none` | None of these | ଏଥିରୁ କୌଣସିଟି ନୁହେଁ | |
+| `times.tapOne` | Tap a time that suits you. | ଆପଣଙ୍କ ପାଇଁ ସୁବିଧାଜନକ ସମୟ ଉପରେ ଦବାନ୍ତୁ। | |
+| `times.listen` | Listen | ଶୁଣନ୍ତୁ | |
+| `times.stopListening` | Stop | ବନ୍ଦ କରନ୍ତୁ | |
 | `times.agreed` | You will talk to {name} | {name}ଙ୍କ ସହ କଥା ହେବାର ସମୟ ସ୍ଥିର ହେଲା | |
 | `times.join` | Join the call | କଲ୍‌ରେ ଯୋଗ ଦିଅନ୍ତୁ | |
 | `times.keepPhoneNear` | Keep your phone near you then. | ସେତେବେଳେ ଫୋନ୍ ପାଖରେ ରଖିବେ। | |
@@ -637,6 +655,9 @@ Not checked yet, so people read English.
 | `recorder.yours` | Your recording | ਤੁਹਾਡੀ ਰਿਕਾਰਡਿੰਗ | |
 | `times.question` | When can you talk to {name} for {minutes} minutes? | {name} ਨਾਲ {minutes} ਮਿੰਟ ਗੱਲ ਕਦੋਂ ਕਰ ਸਕਦੇ ਹੋ? | |
 | `times.none` | None of these | ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਨਹੀਂ | |
+| `times.tapOne` | Tap a time that suits you. | ਜੋ ਸਮਾਂ ਤੁਹਾਨੂੰ ਠੀਕ ਲੱਗੇ, ਉਸ ਉੱਤੇ ਦਬਾਓ। | |
+| `times.listen` | Listen | ਸੁਣੋ | |
+| `times.stopListening` | Stop | ਰੋਕੋ | |
 | `times.agreed` | You will talk to {name} | {name} ਨਾਲ ਗੱਲ ਕਰਨ ਦਾ ਸਮਾਂ ਪੱਕਾ ਹੋ ਗਿਆ | |
 | `times.join` | Join the call | ਕਾਲ ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਵੋ | |
 | `times.keepPhoneNear` | Keep your phone near you then. | ਉਸ ਵੇਲੇ ਫ਼ੋਨ ਆਪਣੇ ਕੋਲ ਰੱਖਣਾ। | |
@@ -692,9 +713,9 @@ Dates and times come from the phone, and may differ a little between phones. In 
 
 | English | On the page | OK? |
 |---|---|---|
-| Sunday, 27 December, 8:30 am | ਐਤਵਾਰ, 27 ਦਸੰਬਰ, 8:30 ਪੂ.ਦੁ. | |
-| Monday, 28 December, 12:30 pm | ਸੋਮਵਾਰ, 28 ਦਸੰਬਰ, 12:30 ਬਾ.ਦੁ. | |
-| Friday, 1 January, 7:00 pm | ਸ਼ੁੱਕਰਵਾਰ, 1 ਜਨਵਰੀ, 7:00 ਬਾ.ਦੁ. | |
+| Sunday, 27 December, 8:30 am | ਐਤਵਾਰ, 27 ਦਸੰਬਰ, 8:30 AM | |
+| Monday, 28 December, 12:30 pm | ਸੋਮਵਾਰ, 28 ਦਸੰਬਰ, 12:30 PM | |
+| Friday, 1 January, 7:00 pm | ਸ਼ੁੱਕਰਵਾਰ, 1 ਜਨਵਰੀ, 7:00 PM | |
 
 ## Tamil (`ta.ts`)
 
@@ -735,6 +756,9 @@ Not checked yet, so people read English.
 | `recorder.yours` | Your recording | உங்கள் குரல் பதிவு | |
 | `times.question` | When can you talk to {name} for {minutes} minutes? | {name} உடன் {minutes} நிமிடம் எப்போது பேசலாம்? | |
 | `times.none` | None of these | இவற்றில் எதுவும் இல்லை | |
+| `times.tapOne` | Tap a time that suits you. | உங்களுக்கு ஏற்ற நேரத்தைத் தொடுங்கள். | |
+| `times.listen` | Listen | கேளுங்கள் | |
+| `times.stopListening` | Stop | நிறுத்து | |
 | `times.agreed` | You will talk to {name} | {name} உடன் பேச நேரம் முடிவானது | |
 | `times.join` | Join the call | அழைப்பில் சேருங்கள் | |
 | `times.keepPhoneNear` | Keep your phone near you then. | அந்த நேரத்தில் தொலைபேசியை அருகில் வைத்திருங்கள். | |
@@ -833,6 +857,9 @@ Not checked yet, so people read English.
 | `recorder.yours` | Your recording | మీ రికార్డింగ్ | |
 | `times.question` | When can you talk to {name} for {minutes} minutes? | {name}తో {minutes} నిమిషాలు ఎప్పుడు మాట్లాడగలరు? | |
 | `times.none` | None of these | వీటిలో ఏదీ కాదు | |
+| `times.tapOne` | Tap a time that suits you. | మీకు వీలైన సమయాన్ని నొక్కండి. | |
+| `times.listen` | Listen | వినండి | |
+| `times.stopListening` | Stop | ఆపండి | |
 | `times.agreed` | You will talk to {name} | {name}తో మాట్లాడే సమయం ఖరారైంది | |
 | `times.join` | Join the call | కాల్‌లో చేరండి | |
 | `times.keepPhoneNear` | Keep your phone near you then. | ఆ సమయంలో ఫోన్ దగ్గర పెట్టుకోండి. | |

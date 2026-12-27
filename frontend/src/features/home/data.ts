@@ -1,7 +1,7 @@
 import { request } from "../../voice/http";
-import type { Kind as ThoughtKind } from "../../voice/thought";
 import { listMessages, type Message, type PlaceOut, type Repeats, type Way } from "../chat/api";
 import { listPeople } from "../circle/api";
+import type { Kind as ThoughtKind } from "../../voice/thought";
 import { showSamples } from "./samples";
 
 /** What the home screen shows, and the one place that decides where it comes from. */

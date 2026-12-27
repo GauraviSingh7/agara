@@ -184,6 +184,11 @@
   border-radius: 0;
   background: transparent;
   font-size: 20px;
+  line-height: 1.35;
+  resize: none;
+  /* Grows with the message (see Composer), and scrolls only past this. */
+  max-height: 40dvh;
+  overflow-y: auto;
 }
 
 .composer__input:focus {

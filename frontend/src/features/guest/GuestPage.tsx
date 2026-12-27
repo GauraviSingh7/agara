@@ -88,8 +88,16 @@ function OpenLetter({ token, initial, load }: OpenLetterProps) {
         <PickTime token={token} from={thought.from_name} initial={thought.moment} />
       )}
       {thought.from_phone && <CallBack name={thought.from_name} phone={thought.from_phone} />}
-      <ReplyForm token={token} to={thought.from_name} hasReplied={initial.replied} />
-      <p className="note">{words.neverAsks}</p>
+      <ReplyForm
+        token={token}
+        to={thought.from_name}
+        hasReplied={initial.replied}
+        isAfterQuestion={Boolean(thought.moment)}
+      />
+      <p className="promise">
+        <span aria-hidden="true">* </span>
+        {words.neverAsks}
+      </p>
     </main>
   );
 }

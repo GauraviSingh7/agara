@@ -113,7 +113,6 @@ export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookPr
                 <Link to={`/people/${friend.id}`}>{words.home.editPerson(friend.name)}</Link>
               </div>
             )}
-            <AddPeople />
           </div>
 
           <div className="book">
@@ -186,6 +185,7 @@ export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookPr
                 ))}
               </ol>
             </div>
+            <AddPeople inBook />
           </div>
         </>
       ) : (
@@ -207,17 +207,24 @@ function Handset() {
   );
 }
 
-/** Adding people, set apart from calling them: by hand, or ticked from your Google Contacts. */
-function AddPeople({ isFirst = false }: { isFirst?: boolean }) {
+/**
+ * Adding people, set apart from calling them: by hand, or ticked from your Google Contacts. At the foot
+ * of the book (`inBook`) it is the book's main act, two buttons the width of the list.
+ */
+function AddPeople({ isFirst = false, inBook = false }: { isFirst?: boolean; inBook?: boolean }) {
   const words = useWords().home;
   const circle = useCircleWords();
   const [hasFailed, setHasFailed] = useState(false);
   return (
-    <div className={`people__add${isFirst ? " people__add--first" : ""}`} role="group" aria-label={words.addToPeople}>
-      {!isFirst && <p className="eyebrow people__add-title">{words.addToPeople}</p>}
+    <div
+      className={`people__add${isFirst ? " people__add--first" : ""}${inBook ? " people__add--book" : ""}`}
+      role="group"
+      aria-label={words.addToPeople}
+    >
+      {!isFirst && !inBook && <p className="eyebrow people__add-title">{words.addToPeople}</p>}
       <div className="people__add-buttons">
-        <Link to="/people/new" className={`button ${isFirst ? "button--main" : "button--quiet"} button--inline`}>
-          {words.addSomeone}
+        <Link to="/people/new" className={`button ${isFirst || inBook ? "button--main" : "button--quiet"} button--inline`}>
+          {inBook && <span aria-hidden="true">+</span>} {words.addSomeone}
         </Link>
         <button
           type="button"

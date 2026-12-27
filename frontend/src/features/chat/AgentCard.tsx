@@ -155,19 +155,23 @@ function WhoView({ card, isBusy, onChoose }: WhoViewProps) {
   return (
     <>
       <h2 className="card__title">{question}</h2>
-      <div className="people">
+      <ul className="choices">
         {card.people.map((person) => (
-          <button
-            key={person.person_id}
-            type="button"
-            className="button button--quiet"
-            disabled={isBusy}
-            onClick={() => onChoose(person.person_id)}
-          >
-            {person.nickname}
-          </button>
+          <li key={person.person_id}>
+            <button
+              type="button"
+              className="choice"
+              disabled={isBusy}
+              onClick={() => onChoose(person.person_id)}
+            >
+              {person.nickname}
+              <span className="choice__end" aria-hidden="true">
+                →
+              </span>
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
       {card.why === "not_in_circle" && <AddPersonLink name={card.name_said} />}
     </>
   );

@@ -96,6 +96,9 @@ export const en = {
   times: {
     question: (name: string, minutes: number) => `When can you talk to ${name} for ${minutes} minutes?`,
     none: "None of these",
+    tapOne: "Tap a time that suits you.",
+    listen: "Listen",
+    stopListening: "Stop",
     agreed: (name: string) => `You will talk to ${name}`,
     join: "Join the call",
     keepPhoneNear: "Keep your phone near you then.",

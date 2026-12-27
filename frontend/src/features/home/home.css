@@ -280,6 +280,45 @@
 }
 
 /* The index: a letter for each initial in the book, small, down the edge. */
+/* Adding someone is the book's main act: at the foot of the list, two buttons as wide as the list. */
+.people__add--book {
+  flex: none;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+}
+
+.people__add--book .people__add-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  width: 100%;
+}
+
+/* Slim, so that they close the book like a footer and do not compete with the names above them. */
+.people__add--book .button {
+  /* Two halves of the same width (the grid above), so that the footer is even. */
+  min-width: 0;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 10px;
+  border-radius: 0;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.people__add--book .people__google {
+  gap: 6px;
+}
+
+.people__add--book .people__google-mark {
+  width: 16px;
+  height: 16px;
+}
+
 .book__index {
   display: flex;
   flex-direction: column;

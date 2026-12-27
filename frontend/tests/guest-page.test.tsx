@@ -396,3 +396,40 @@ test("a call says nothing of a place", async () => {
   expect(await screen.findByText("उस समय फ़ोन पास रखिए।")).toBeTruthy();
   expect(document.querySelector(".meeting-place")).toBeNull();
 });
+
+// Reading the question aloud, with the voice already on the phone.
+
+function stubSpeech(voices: { lang: string }[]) {
+  const spoken: { text: string; lang: string }[] = [];
+  const synth = {
+    getVoices: () => voices,
+    speak: (line: { text: string; lang: string }) => spoken.push({ text: line.text, lang: line.lang }),
+    cancel: () => {},
+  };
+  vi.stubGlobal("speechSynthesis", synth);
+  vi.stubGlobal("SpeechSynthesisUtterance", function (this: { text: string }, text: string) {
+    this.text = text;
+  });
+  Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+  return spoken;
+}
+
+test("a phone that has a Hindi voice can read the question and the times aloud", async () => {
+  const spoken = stubSpeech([{ lang: "hi-IN" }]);
+  serveQuestion(() => json(question));
+  show();
+  fireEvent.click(await screen.findByRole("button", { name: "सुनें" }));
+  expect(spoken).toHaveLength(1);
+  expect(spoken[0]?.lang).toBe("hi-IN");
+  expect(spoken[0]?.text).toContain("Om से 20 मिनट कब बात हो सकती है?");
+  expect(spoken[0]?.text).toMatch(/रविवार, 27 दिसंबर/);
+  expect(screen.getByRole("button", { name: "रोकें" })).toBeTruthy();
+});
+
+test("a phone with no Hindi voice is not offered the button, rather than an English accent on Hindi", async () => {
+  stubSpeech([{ lang: "en-US" }]);
+  serveQuestion(() => json(question));
+  show();
+  await screen.findByText("Om से 20 मिनट कब बात हो सकती है?");
+  expect(screen.queryByRole("button", { name: "सुनें" })).toBeNull();
+});

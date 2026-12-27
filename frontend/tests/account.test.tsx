@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/App";
 import type { Me } from "../src/features/auth/api";
+import { SignInScreen } from "../src/features/auth/SignInScreen";
 import type { CalendarLink } from "../src/features/calendar/api";
 import { sendOrKeep, setOutboxOwner, waiting } from "../src/voice/outbox";
 import { json } from "./media";
@@ -167,4 +168,12 @@ test("a connected calendar can be taken away", async () => {
   expect(await screen.findByText("Connected as om@example.com")).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
   expect(await screen.findByRole("button", { name: "Connect Google Calendar" })).toBeTruthy();
+});
+
+test("on the real app, signing in with Google is on the landing's first screen", async () => {
+  const onSignIn = vi.fn(async () => {});
+  render(<SignInScreen isDemo={false} hasFailed={false} onSignIn={onSignIn} />);
+  const first = document.querySelector(".landing") as HTMLElement;
+  await userEvent.click(within(first).getByRole("button", { name: "Continue with Google" }));
+  expect(onSignIn).toHaveBeenCalledOnce();
 });

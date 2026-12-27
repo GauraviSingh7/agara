@@ -160,7 +160,7 @@ test("choosing someone puts them in focus, and scheduling asks the agent in the 
   expect(screen.getAllByText(/^Call on Sunday/)).toHaveLength(2);
 
   await userEvent.click(screen.getByRole("button", { name: "Schedule a call" }));
-  const box = screen.getByLabelText("Your message") as HTMLInputElement;
+  const box = screen.getByLabelText("Your message") as HTMLTextAreaElement;
   expect(box.value).toBe("I want to talk to Riya this week");
   expect(document.activeElement).toBe(box);
 });
@@ -420,6 +420,16 @@ test("if the other person stopped sharing, a stale match cannot start a call", a
   expect(screen.getByRole("button", { name: "Stop sharing with Riya" })).toBeTruthy();
 });
 
+test("a typed answer is not called a voice note, and a picture is a photo", async () => {
+  messages = [
+    agent("a1", { kind: "thought", nickname: "Dadi", is_mine: false, has_app: true, thought: { kind: "text" }, thought_id: null }),
+    agent("a2", { kind: "thought", nickname: "Riya", is_mine: false, has_app: true, thought: { kind: "photo" }, thought_id: null }),
+  ];
+  open();
+  expect(await screen.findByText("Dadi wrote to you")).toBeTruthy();
+  expect(screen.getByText("Riya sent you a photo")).toBeTruthy();
+});
+
 test("updates show what came in from others, newest first, and a nudge can start a call", async () => {
   nudges = [
     { id: "n1", person_name: "Dadi", reason: "You have not spoken to Dadi in a while", state: "pending" },
@@ -440,7 +450,7 @@ test("updates show what came in from others, newest first, and a nudge can start
 
   // The real nudge comes first. The sample one after it has the same button.
   await userEvent.click(within(updates).getAllByRole("button", { name: "Set up a call" })[0] as HTMLElement);
-  expect((screen.getByLabelText("Your message") as HTMLInputElement).value).toBe(
+  expect((screen.getByLabelText("Your message") as HTMLTextAreaElement).value).toBe(
     "I want to talk to Dadi this week",
   );
 });
@@ -493,7 +503,7 @@ test("real updates come before the samples", async () => {
 
 test("something another page sent you here to ask is put in the chat once", async () => {
   open({ pathname: "/", state: { draft: "I want to talk to Meera this week" } });
-  const box = (await screen.findByLabelText("Your message")) as HTMLInputElement;
+  const box = (await screen.findByLabelText("Your message")) as HTMLTextAreaElement;
   await waitFor(() => expect(box.value).toBe("I want to talk to Meera this week"));
 });
 
@@ -510,7 +520,7 @@ test("explore: asking for a call goes back to the chat with it written out", asy
   open("/explore");
   await userEvent.click(await screen.findByRole("button", { name: /^Schedule a call with/ }));
   expect(await screen.findByRole("heading", { name: "Who would you like to talk to?" })).toBeTruthy();
-  const box = (await screen.findByLabelText("Your message")) as HTMLInputElement;
+  const box = (await screen.findByLabelText("Your message")) as HTMLTextAreaElement;
   await waitFor(() => expect(box.value).toMatch(/^I want to talk to \w+ this week$/));
 });
 

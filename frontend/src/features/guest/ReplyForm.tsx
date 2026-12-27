@@ -14,9 +14,11 @@ interface ReplyFormProps {
   token: string;
   to: string;
   hasReplied: boolean;
+  /** There is a question with times above, so answering in words comes second, and is quieter. */
+  isAfterQuestion?: boolean;
 }
 
-export function ReplyForm({ token, to, hasReplied }: ReplyFormProps) {
+export function ReplyForm({ token, to, hasReplied, isAfterQuestion = false }: ReplyFormProps) {
   const { locale, guest: words } = useWords();
   const [step, setStep] = useState<Step>(hasReplied ? "sent" : "choose");
   const [way, setWay] = useState<Way>("voice");
@@ -115,18 +117,22 @@ export function ReplyForm({ token, to, hasReplied }: ReplyFormProps) {
   }
 
   return (
-    <section className="stack">
+    <section className={`stack${isAfterQuestion ? " reply--after" : ""}`}>
       <h2 className="title">{words.replyTitle(to)}</h2>
 
       {step === "choose" && (
-        <>
-          <button type="button" className="button button--main" onClick={() => answerBy("voice")}>
+        <div className={isAfterQuestion ? "reply__ways" : "stack"}>
+          <button
+            type="button"
+            className={`button ${isAfterQuestion ? "button--quiet" : "button--main"}`}
+            onClick={() => answerBy("voice")}
+          >
             {words.replyByVoice}
           </button>
           <button type="button" className="button button--quiet" onClick={() => answerBy("text")}>
             {words.writeBack}
           </button>
-        </>
+        </div>
       )}
 
       {step === "voice" && (

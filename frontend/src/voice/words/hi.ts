@@ -95,6 +95,9 @@ export const hi: Words = {
   times: {
     question: (name, minutes) => `${name} से ${minutes} मिनट कब बात हो सकती है?`,
     none: "इनमें से कोई नहीं",
+    tapOne: "जो समय ठीक लगे, उस पर दबाइए।",
+    listen: "सुनें",
+    stopListening: "रोकें",
     agreed: (name) => `${name} से बात तय हो गई`,
     join: "कॉल में जुड़ें",
     keepPhoneNear: "उस समय फ़ोन पास रखिए।",
