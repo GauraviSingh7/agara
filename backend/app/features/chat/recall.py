@@ -118,7 +118,8 @@ def answer_id(message: ChatMessage, number: int = 0) -> UUID:
 
 async def with_a_call(ctx: VoiceContext, me: UUID) -> set[UUID]:
     """The people in their circle they have a call with that is agreed and still ahead."""
-    found = [await person_in(ctx, me, moment) for moment in await ctx.moments.agreed(me)]
+    ahead = [moment for moment in await ctx.moments.agreed(me) if moment.is_ahead]
+    found = [await person_in(ctx, me, moment) for moment in ahead]
     return {person.id for person in found if person}
 
 
@@ -175,13 +176,14 @@ async def _told(ctx: VoiceContext, me: UUID, card: Card | None, zone) -> str:
         case MoveCard():
             if not card.options:
                 return f"I found no other time with {name} then."
-            return f"Shall I move the call with {name} to one of {_times(card.options, zone)}?"
+            times = _times(card.options, zone)
+            return f"Shall I move the {_kind(moment)} with {name} to one of {times}?"
         case CancelCard():
-            return f"Shall I cancel the call with {name}?"
+            return f"Shall I cancel the {_kind(moment)} with {name}?"
         case DroppedCard():
             return (
-                f"You deleted the call with {name} from your calendar. Shall I cancel it, find"
-                " another time, or keep it?"
+                f"You deleted the {_kind(moment)} with {name} from your calendar. Shall I"
+                " cancel it, find another time, or keep it?"
             )
         case MomentCard():
             return f"{name}: {_status(moment, me, zone)}" if moment else "That call is gone."
@@ -206,15 +208,22 @@ async def _told(ctx: VoiceContext, me: UUID, card: Card | None, zone) -> str:
     return "I did not understand that."
 
 
+def _kind(moment: Moment | None) -> str:
+    return "meeting" if moment and moment.is_meeting else "call"
+
+
 def _status(moment: Moment, me: UUID, zone) -> str:
+    """The AI reads this. The place is never in it, as the other person may have typed it."""
+    # "agreed" stays the first word, which `follow_up.py` looks for.
+    to_meet = " to meet in person" if moment.is_meeting else ""
     if moment.state == "agreed":
-        return f"agreed for {_time(moment.chosen_start, zone)}"
+        return f"agreed{to_meet} for {_time(moment.chosen_start, zone)}"
     if moment.state in ("closed", "withdrawn"):
         return "called off"
     if moment.state == "suggesting":
         return "asked, and no time suits both yet"
     who = "the person asked them" if moment.asker_id == me else "they asked the person"
-    return f"{who}, no answer yet, on offer: {_times(moment.options, zone)}"
+    return f"{who}{to_meet}, no answer yet, on offer: {_times(moment.options, zone)}"
 
 
 def _times(times: list[datetime], zone) -> str:

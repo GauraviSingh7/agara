@@ -59,7 +59,9 @@ async def say_yes(
     ctx: Context, owner: Owner, jobs: BackgroundTasks, message_id: UUID, body: YesIn
 ) -> MessageOut:
     """Agree to the plan on this card. Nothing reaches the other person before this."""
-    message, thought = await service.say_yes(ctx, owner, message_id, body.words)
+    message, thought = await service.say_yes(
+        ctx, owner, message_id, body.words, body.place, body.as_call
+    )
     if thought:
         jobs.add_task(thoughts.write_words, ctx, owner, thought.id)
     return await show(ctx, message)

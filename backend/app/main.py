@@ -7,6 +7,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, nullcontext, suppress
+from functools import partial
 from ipaddress import ip_address
 from urllib.parse import urlsplit
 
@@ -31,6 +32,7 @@ from app.features.calls.api import router as calls_router
 from app.features.chat.demo import add_demo_chat
 from app.features.home.api import router as home_router
 from app.features.memories.sealed import Seal
+from app.features.moments.place_out import location_of
 from app.features.nudges.api import router as nudges_router
 from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 
@@ -73,7 +75,9 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
     context = build_context(voice, AccountDirectory(accounts, circle), pool)
     google = google_tokens(settings, voice, pool)
     if google:
-        context.calendars = GoogleCalendars(google.access_token, google.email)
+        context.calendars = GoogleCalendars(
+            google.access_token, google.email, partial(location_of, context)
+        )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:

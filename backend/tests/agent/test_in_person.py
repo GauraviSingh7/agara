@@ -72,3 +72,36 @@ def test_a_wish_to_meet_in_person(said):
 )
 def test_a_call_is_never_taken_for_a_meeting(said):
     assert not asks_to_meet(said)
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Coffee with Riya on Sunday",
+        "Dinner at 9 pm with Riya on Friday",
+        "Lunch with Dadi at my house",
+        "Can I see Riya near the station?",
+        "Riya ko mere ghar bulana hai",
+        "Dadi ke ghar jaana hai",
+        "Riya ke saath chai peeni hai",
+        "Riya से रविवार को ब्लू टोकाई में मिलना है",
+        "Let's meet at Blue Tokai instead",
+        "Find us a nice cafe",
+    ],
+)
+def test_more_ways_to_ask_to_meet(said):
+    assert asks_to_meet(said)
+
+
+@pytest.mark.parametrize(
+    "said",
+    [
+        "Meet me on Meet at 5",
+        "Riya se Meet pe baat karni hai",
+        "Move the lunch with Riya to Sunday",
+        "Riya after lunch with the boss",
+        "Call me when I get home",
+    ],
+)
+def test_still_not_a_meeting(said):
+    assert not asks_to_meet(said)

@@ -16,7 +16,11 @@ chat   ─► POST /v1/chat/messages ─► Saaras (if spoken) ─► Sarvam-105
 
 - **The real voice never waits for AI.** If Sarvam is down, the link still opens and the voice still plays. In the chat, people tap a name instead.
 - **The AI only fills in a form.** Code checks every field, compares the times and asks who is meant when it isn't sure (`app/agent`).
-- **Only calls are planned.** "Meet Riya at a cafe" still gets times, and the card first says it would be a call. Plain code notices this in English and Hindi, and any word for a call wins (`agent/in_person.py`).
+- **Meeting in person** is its own way, next to Google Meet and the phone (`in_person`). A word rule in English and Hindi decides (`agent/in_person.py`, where any word for a call wins), and only then is a second short form asked where (`agent/outings.py`). The place must be their own words, and "my house" is settled by code, so the other person reads it as your home.
+  - A meeting is 90 minutes unless they say, meals are offered at meal hours, and 30 minutes are kept free on both sides. We don't know the real travel time.
+  - No agent ever agrees to a meeting by itself, there is no Meet link, and it is never planned every week. Someone who can only be rung gets "call to agree on it".
+  - The plan card can change the place, or turn it into a call instead. The guest page does not yet say that it is a meeting, or where.
+  - We can't look for places from the chat yet, check that one is open, or book a table.
 - **A missed call's note says until when you are free** only when your calendar is connected and it is sure (`GET /v1/calls/free-until`, asked as the note opens).
 - **Nothing is sent before a yes.** The card shows the exact words, or the voice note and what is said in it.
 - **What was said for one person never goes to another**, even if the AI takes a new request for a change to the last one.

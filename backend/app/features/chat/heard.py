@@ -12,7 +12,8 @@ from app.voice.context import Person, VoiceContext
 from app.voice.sarvam import SpeechError, nobody_waiting
 
 from .inbox import tell
-from .models import USUAL_MINUTES, MoveCard, PlanCard
+from .meetings import USUAL_MINUTES
+from .models import MoveCard, PlanCard
 
 # On the same letter new times can be offered, also after "none of these".
 _CAN_MOVE = ("asking", "suggesting", "agreed", "closed")

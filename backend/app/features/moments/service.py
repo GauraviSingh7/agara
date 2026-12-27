@@ -11,7 +11,7 @@ from app.features.chat.models import MomentCard
 from app.voice.context import VoiceContext
 from app.voice.errors import NotFound, Refused
 
-from .models import Moment, Window, without
+from .models import TRAVEL, Moment, Window, without
 
 log = logging.getLogger("agara.moments")
 
@@ -41,26 +41,50 @@ async def get(ctx: VoiceContext, user_id: UUID, moment_id: UUID) -> Moment:
     return moment
 
 
-async def taken(ctx: VoiceContext, user_id: UUID) -> list[Window]:
-    """The calls this person has already agreed to, whether or not a calendar is connected."""
-    return [
-        Window(m.chosen_start, m.chosen_start + timedelta(minutes=m.minutes))
-        for m in await ctx.moments.agreed(user_id)
-    ]
+async def taken(
+    ctx: VoiceContext, user_id: UUID, travel: timedelta = timedelta(), ignore: UUID | None = None
+) -> list[Window]:
+    """What this person has already agreed to, whether or not a calendar is connected.
+
+    A meeting keeps `TRAVEL` free on both sides. `travel` is what the asker already keeps free
+    themselves, so that two meetings are not kept apart twice over.
+    """
+    busy = []
+    for m in await ctx.moments.agreed(user_id):
+        if m.id == ignore:
+            continue
+        margin = max(TRAVEL - travel, timedelta()) if m.is_meeting else timedelta()
+        end = m.chosen_start + timedelta(minutes=m.minutes)
+        busy.append(Window(m.chosen_start - margin, end + margin))
+    return busy
 
 
 async def free_for(
-    ctx: VoiceContext, user_id: UUID, windows: list[Window], keeps_quiet: bool = True
+    ctx: VoiceContext,
+    user_id: UUID,
+    windows: list[Window],
+    keeps_quiet: bool = True,
+    travel: timedelta = timedelta(),
+    kept: timedelta | None = None,
+    ignore: UUID | None = None,
 ) -> list[Window]:
     """The parts of these windows that suit one person: their calendar, their calls and, unless
-    they asked for that exact time, their quiet hours."""
+    they asked for that exact time, their quiet hours. With `travel`, for a meeting, each part also
+    has that much free before and after it.
+
+    For making an agreed one longer: `ignore` is that one, and `kept` is the travel the windows
+    already hold, where it is not to be added here."""
+    around = [Window(w.start - travel, w.end + travel) for w in windows]
     try:
-        free = await ctx.calendars.free(user_id, windows)
+        free = await ctx.calendars.free(user_id, around)
     except Exception as error:  # noqa: BLE001
         # A person sees the times before anything is settled, and it is checked again then.
         log.error("calendar check failed: %s", type(error).__name__)
-        free = windows
-    free = without(free, await taken(ctx, user_id))
+        free = around
+    kept = travel if kept is None else kept
+    free = without(free, await taken(ctx, user_id, kept, ignore))
+    free = [Window(w.start + travel, w.end - travel) for w in free]
+    free = [w for w in free if w.start < w.end]
     profile = await ctx.directory.profile(user_id)
     if profile.quiet_hours and keeps_quiet:
         free = without(free, quiet_windows(free, profile.quiet_hours, profile.time_zone))
@@ -71,11 +95,25 @@ async def options_now(ctx: VoiceContext, moment: Moment) -> list[datetime]:
     """The times that can still be chosen: not passed, and not taken by another call since."""
     if not moment.is_open:
         return []
-    busy = await taken(ctx, moment.asker_id)
+    travel = travel_for(moment)
+    busy = await taken(ctx, moment.asker_id, travel)
     if moment.other_id:
-        busy += await taken(ctx, moment.other_id)
+        busy += await taken(ctx, moment.other_id, travel)
     slots = map(moment.slot, moment.options_left)
-    return [slot.start for slot in slots if without([slot], busy) == [slot]]
+    return [
+        slot.start
+        for slot in slots
+        if without([_with_travel(slot, travel)], busy) == [_with_travel(slot, travel)]
+    ]
+
+
+def travel_for(moment: Moment) -> timedelta:
+    """How long to keep free on each side of it."""
+    return TRAVEL if moment.is_meeting else timedelta()
+
+
+def _with_travel(slot: Window, travel: timedelta) -> Window:
+    return Window(slot.start - travel, slot.end + travel)
 
 
 async def answer(ctx: VoiceContext, moment: Moment, start: datetime | None) -> Moment:
@@ -133,7 +171,7 @@ async def unbook(ctx: VoiceContext, moment: Moment) -> None:
 
 async def _is_still_free(ctx: VoiceContext, moment: Moment, start: datetime) -> bool:
     """Look at both calendars once more, as hours may have passed since the times were offered."""
-    call = [moment.slot(start)]
+    call = [_with_travel(moment.slot(start), travel_for(moment))]
     for user_id in {moment.asker_id, moment.other_id} - {None}:
         try:
             if await ctx.calendars.free(user_id, call) != call:
@@ -156,6 +194,8 @@ async def _book(ctx: VoiceContext, moment: Moment) -> Moment:
 
 async def add_meet_link(ctx: VoiceContext, moment: Moment, url: str) -> Moment:
     """For someone with no calendar connected, who made the link themselves."""
+    if moment.is_meeting:
+        raise Refused("You are meeting in person, so there is no link to add.")
     # The other person will tap this, so it can only ever lead to Google Meet.
     found = _MEET_LINK.search(url.strip())
     if not found:

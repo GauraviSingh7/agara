@@ -4,6 +4,7 @@ The AI only fills in a form. Code checks every field and works out the times, an
 sent until the person taps yes.
 """
 
+import asyncio
 import json
 import re
 from dataclasses import replace
@@ -13,9 +14,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
+from app.features.moments.models import Place
 from app.voice.context import Person
 
-from .in_person import asks_for_call, asks_to_meet
+from . import outings
+from .in_person import asks_for_call
+from .meeting_times import Meal, meal_in
 from .names import any_of, names_in
 from .plain_words import (
     LIKING,
@@ -40,6 +44,7 @@ from .plain_words import (
 )
 from .relatives import are_different
 from .repeats import Repeats, repeats_said
+from .their_words import only_their_words
 from .times import Day, Part, When
 
 # What the form below can hold. `errands.py` reads the others.
@@ -75,8 +80,10 @@ class Request(BaseModel):
     voice_id: UUID | None = None
     # A second person they asked for in the same message, who is not part of this request.
     left_out: str | None = None
-    # They asked to meet in person, which Agara can't plan. The card says it is a call.
-    is_in_person: bool = False
+    # Where to meet in person. None is a call.
+    meeting: Place | None = None
+    # The meal they would meet over, which says at what hours.
+    meal: Meal | None = None
     # They asked for one call with several people, and this is the one with this person.
     is_apart: bool = False
     # They asked for it every week or every day, and this is only the next time.
@@ -123,29 +130,37 @@ async def understand(
         form["properties"]["points_back"] = {"type": ["string", "null"]}
         form["required"].append("points_back")
         instructions += _POINTS_BACK
-    filled = await reader.fill_in(form, instructions, message)
+    filled, place = await asyncio.gather(
+        reader.fill_in(form, instructions, message), outings.hear_place(reader, said)
+    )
     if assumed and filled.get("intent") == "something_else":
         filled = filled | {"intent": assumed}
     if earlier and filled.get("is_new_request") is False:
-        changed = _checked(filled, f"{said} {earlier.words_to_send or ''}", people, now)
+        changed = _checked(filled, f"{said} {earlier.words_to_send or ''}", people, now, place)
         # What was said for one person never goes to another, whatever the AI makes of it.
         if earlier.person_id in (None, changed.person_id):
             # "Every day" takes the place of "every Sunday", and "at 6" says nothing about it.
             how_often = changed if is_again_and_again(said) else earlier
             # "Sunday" leaves it a meeting they asked for, and "ok, a call then" does not.
-            asked = without_words(said, changed.words_to_send)
-            is_meeting = asks_to_meet(asked) or (earlier.is_in_person and not asks_for_call(asked))
+            meeting = None
+            if changed.intent == "find_moment" and not asks_for_call(
+                without_words(said, changed.words_to_send)
+            ):
+                meeting = outings.kept(earlier.meeting, changed.meeting)
+            # A meeting is never planned every week.
+            is_every_week = how_often.repeats == "weekly"
             # The first note holds the request. "No, Sunday" is not something to send to anyone.
             return changed.model_copy(
                 update={
                     "voice_id": earlier.voice_id,
                     "when": _still_meant(changed.when, earlier.when),
-                    "is_only_once": how_often.is_only_once,
-                    "repeats": how_often.repeats,
-                    "is_in_person": changed.intent == "find_moment" and is_meeting,
+                    "is_only_once": how_often.is_only_once or bool(meeting and is_every_week),
+                    "repeats": None if meeting else how_often.repeats,
+                    "meeting": meeting,
+                    "meal": meeting and (changed.meal or earlier.meal),
                 }
             )
-    request = _checked(filled, said, people, now).model_copy(update={"voice_id": voice_id})
+    request = _checked(filled, said, people, now, place).model_copy(update={"voice_id": voice_id})
     if request.when == When("today") and said.isascii() and not split_words(said) & TODAY_OR_SOON:
         # The AI likes to add today to "I miss Dadi". "In the evening" can well be today.
         request = request.model_copy(update={"when": When()})
@@ -292,8 +307,15 @@ def as_form(request: Request, people: list[Person]) -> dict[str, Any]:
     }
 
 
-def _checked(filled: dict[str, Any], said: str, people: list[Person], now: datetime) -> Request:
-    """Keep only what can be true. A field that makes no sense is left empty, never repaired."""
+def _checked(
+    filled: dict[str, Any],
+    said: str,
+    people: list[Person],
+    now: datetime,
+    place: dict[str, Any] | None,
+) -> Request:
+    """Keep only what can be true. A field that makes no sense is left empty, never repaired.
+    `place` is what the second form heard, for words that ask to meet."""
     name_said = text_of(filled.get("name_said"))
     named = [p for p in people if p.nickname.casefold() == str(filled.get("person")).casefold()]
     # Two people with one nickname means asking which. So does a person nobody named.
@@ -310,6 +332,15 @@ def _checked(filled: dict[str, Any], said: str, people: list[Person], now: datet
     words_to_send = words_for_one(words_to_send, said, person, people)
     # "Tell her dinner is at 8" says nothing about when to talk.
     asked = without_words(said, words_to_send)
+    meeting = None
+    if intent == "find_moment":
+        meeting = outings.meeting_in(asked, place, people, name_said)
+    if meeting and meeting.words:
+        # "Dadi's Kitchen" names no Dadi, and "11 East Street Cafe" no hour.
+        asked = without_words(asked, meeting.words)
+        filled = _without_place(filled, meeting.words, asked)
+        if name_said and name_said in meeting.words and name_said not in asked:
+            name_said = person = None
     when = When()
     if intent == "find_moment":  # Only a time to talk has a day.
         when = when_of(filled, asked, now.date())
@@ -331,15 +362,32 @@ def _checked(filled: dict[str, Any], said: str, people: list[Person], now: datet
         name_said=name_said,
         left_out=others[0][0].nickname if others else None,
         # A call can come back every week. For anything else, this is only the next one.
-        is_only_once=intent == "find_moment" and is_again_and_again(said) and repeats != "weekly",
-        repeats="weekly" if intent == "find_moment" and repeats == "weekly" else None,
+        is_only_once=intent == "find_moment"
+        and is_again_and_again(said)
+        and (meeting is not None or repeats != "weekly"),
+        repeats="weekly"
+        if intent == "find_moment" and repeats == "weekly" and not meeting
+        else None,
         minutes=_minutes(filled.get("minutes")),
-        by=one_of_kind(By, filled.get("by"), None),
         # Their own words decide, as the AI may take "meet" for Google Meet.
-        is_in_person=intent == "find_moment" and asks_to_meet(asked),
+        by=None if meeting else one_of_kind(By, filled.get("by"), None),
+        meeting=meeting,
+        meal=meeting and meal_in(asked),
         when=when,
         words_to_send=words_to_send,
     )
+
+
+def _without_place(filled: dict[str, Any], place: str, rest: str) -> dict[str, Any]:
+    """The AI reads a day or an hour out of a place's name too. `rest` is what they said besides."""
+    changed = dict(filled)
+    if re.search(r"\d", place) and not re.search(r"\d", rest):
+        changed |= dict.fromkeys(("at", "after", "before", "date"))
+    if part_said(place) != "any" and part_said(rest) == "any":
+        changed["part"] = "any"
+    if days_in(place) and not days_in(rest):
+        changed["day"] = "any"
+    return changed
 
 
 _ABOUT_TALKING = re.compile(
@@ -432,10 +480,3 @@ def _date(value: Any, today: date) -> date | None:
     except (TypeError, ValueError):
         return None
     return named if today <= named <= today + timedelta(days=MAX_DAYS_AHEAD) else None
-
-
-def only_their_words(words: str | None, said: str) -> str | None:
-    """Nothing the AI added may ever be sent in someone's name."""
-    if words is None:
-        return None
-    return words if split_words(words) <= split_words(said) else None

@@ -245,7 +245,7 @@ def test_nothing_fits_and_anything_else(om, plan, circles):
     assert plan(om, at="23:00")["card"] == {
         "kind": "no_times",
         "nickname": "Riya",
-        "is_in_person": False,
+        "way": "meet",
     }
     help_card = plan(om, "What's the weather?", None, intent="something_else")["card"]
     assert help_card == {"kind": "help", "why": "not_understood"}

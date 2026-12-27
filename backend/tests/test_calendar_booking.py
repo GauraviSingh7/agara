@@ -9,7 +9,7 @@ import httpx
 import pytest
 
 from app.calendar.calendars import GoogleCalendars
-from app.features.moments.models import Moment
+from app.features.moments.models import Moment, Place
 
 START = datetime(2026, 12, 27, 5, 30, tzinfo=UTC)
 MEET = "https://meet.google.com/abc-defg-hij"
@@ -57,9 +57,12 @@ class Google:
         if event["id"] in events:
             return httpx.Response(409)
         event["iCalUID"] = f"{event['id']}@google.com"
-        if "createRequest" in event["conferenceData"]:
-            event["conferenceData"] = {"conferenceId": "abc-defg-hij"}
-        event |= {"hangoutLink": MEET, "status": "confirmed", "updated": self.now()}
+        # A meeting in person asks for no Meet link, and gets none.
+        if "conferenceData" in event:
+            if "createRequest" in event["conferenceData"]:
+                event["conferenceData"] = {"conferenceId": "abc-defg-hij"}
+            event["hangoutLink"] = MEET
+        event |= {"status": "confirmed", "updated": self.now()}
         event["organizer"] = {"self": True}
         for guest in event.get("attendees", []):
             theirs = self.calendars[guest["email"].split("@")[0]]
@@ -179,6 +182,39 @@ def test_nobody_connected_and_someone_with_no_app(google):
     assert google.calls == []
     assert asyncio.run(calendars().book(moment(other_id=None))) == MEET
     assert google.calendars["riya"] == {}
+
+
+def meeting(place: Place) -> Moment:
+    return moment(way="in_person", join_url=None, place=place, minutes=90)
+
+
+def test_a_meeting_has_its_place_no_link_and_an_hours_warning(google):
+    assert asyncio.run(calendars().book(meeting(Place("named", "Blue Tokai")))) is None
+    [om], [riya] = seen(google, "om"), seen(google, "riya")
+    for event in (om, riya):
+        assert (event["summary"], event["location"]) == ("Agara meeting", "Blue Tokai")
+        assert "conferenceData" not in event and "hangoutLink" not in event
+        assert event["reminders"]["overrides"] == [{"method": "popup", "minutes": 60}]
+        assert "visibility" not in event
+
+
+def test_a_home_is_private_and_has_its_owners_name(google):
+    connected = calendars()
+
+    async def place_of(moment):
+        return "Om's home"
+
+    connected.place_lookup = place_of
+    asyncio.run(connected.book(meeting(Place("my_home"))))
+    [om], [riya] = seen(google, "om"), seen(google, "riya")
+    for event in (om, riya):
+        assert (event["location"], event["visibility"]) == ("Om's home", "private")
+
+
+def test_an_open_place_has_no_location(google):
+    asyncio.run(calendars().book(meeting(Place("open"))))
+    [om] = seen(google, "om")
+    assert "location" not in om
 
 
 def test_cancelling_empties_both_and_tells_guests_once(google):

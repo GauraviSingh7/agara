@@ -9,13 +9,14 @@ from app.features.memories.service import about_times, next_birthday
 from app.features.moments import service as moments
 from app.features.moments import weekly
 from app.features.moments.models import Moment
+from app.features.moments.place_out import place_out
 from app.features.reminders.store import Reminder
 from app.features.thoughts import service as thoughts
 from app.voice.context import VoiceContext
 from app.voice.phone import international
 
+from .meetings import length_of, way_of
 from .models import (
-    USUAL_MINUTES,
     CalendarCard,
     CallCard,
     CallOut,
@@ -97,11 +98,10 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
             return await _plan(ctx, me, card)
         case NoTimesCard():
             person = await ctx.directory.person(me, card.request.person_id)
-            return person and NoTimesOut(
-                nickname=person.nickname, is_in_person=card.request.is_in_person
-            )
+            return person and NoTimesOut(nickname=person.nickname, way=way_of(card.request, person))
         case CallCard():
             person = await ctx.directory.person(me, card.person_id)
+            way = "in_person" if card.meeting else "phone"
             return person and CallOut(
                 nickname=person.nickname,
                 person_id=person.id,
@@ -110,7 +110,8 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
                 phone=international(person.phone) or international(person.whatsapp_phone),
                 best_time=card.best_time,
                 left_out=card.left_out,
-                is_in_person=card.is_in_person,
+                way=way,
+                place=place_out(way, card.meeting, is_asker=True),
             )
         case MomentCard():
             moment = await ctx.moments.get(card.moment_id)
@@ -126,6 +127,7 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
                 person_id=person.id,
                 language=person.language,
                 answer=card.answer,
+                way=card.way,
             )
         case ThoughtCard():
             return await _thought(ctx, me, card)
@@ -192,7 +194,7 @@ async def _plan(ctx: VoiceContext, me: UUID, card: PlanCard) -> PlanOut | None:
         nickname=person.nickname,
         language=person.language,
         has_app=person.user_id is not None,
-        minutes=(request.minutes or USUAL_MINUTES) if card.options else None,
+        minutes=length_of(request) if card.options else None,
         options=card.options,
         way=card.way,
         words_to_send=request.words_to_send,
@@ -207,7 +209,7 @@ async def _plan(ctx: VoiceContext, me: UUID, card: PlanCard) -> PlanOut | None:
         is_again_this_week=card.is_again_this_week,
         # Nothing for one that was forgotten since.
         because=[fact.words for fact in known if fact.id in card.memory_ids],
-        is_in_person=request.is_in_person,
+        place=place_out(card.way, request.meeting, is_asker=True),
     )
 
 
@@ -236,13 +238,18 @@ async def _moment(ctx: VoiceContext, me: UUID, moment: Moment) -> MomentOut | No
         has_app=moment.other_id is not None,
         minutes=moment.minutes,
         way=moment.way,
+        place=place_out(moment.way, moment.place, is_mine),
         state=state,
         round=moment.round,
         # A call that only got longer is still at its time.
         moved_from=moment.moved_from if moment.moved_from not in still else None,
         is_again=bool(moment.refused),
-        is_weekly=await weekly.is_weekly(ctx, moment),
-        agent_may_agree=not is_mine and await ctx.allowed.has(me, moment.asker_id),
+        # A weekly call with the same person says nothing about a meeting.
+        is_weekly=not moment.is_meeting and await weekly.is_weekly(ctx, moment),
+        # No agent ever agrees to a meeting by itself.
+        agent_may_agree=not is_mine
+        and not moment.is_meeting
+        and await ctx.allowed.has(me, moment.asker_id),
         options=options,
         chosen_start=moment.chosen_start,
         join_url=moment.join_url,
@@ -256,6 +263,7 @@ async def _change(ctx: VoiceContext, me: UUID, card: MoveCard | CancelCard) -> C
     nickname = moment and await _nickname(ctx, me, moment.asker_id, moment.person_id)
     if not nickname:
         return None
+    place = place_out(moment.way, moment.place, moment.asker_id == me)
     if isinstance(card, MoveCard):
         return MoveOut(
             nickname=nickname,
@@ -263,9 +271,15 @@ async def _change(ctx: VoiceContext, me: UUID, card: MoveCard | CancelCard) -> C
             options=card.options,
             from_answer=card.from_answer,
             minutes=card.minutes,
+            way=moment.way,
+            place=place,
         )
     return CancelOut(
-        nickname=nickname, has_app=moment.other_id is not None, start=moment.chosen_start
+        nickname=nickname,
+        has_app=moment.other_id is not None,
+        start=moment.chosen_start,
+        way=moment.way,
+        place=place,
     )
 
 
@@ -277,7 +291,11 @@ async def _dropped(ctx: VoiceContext, me: UUID, card: DroppedCard) -> CardOut | 
         return await _moment(ctx, me, moment)
     nickname = await _nickname(ctx, me, moment.asker_id, moment.person_id)
     return nickname and DroppedOut(
-        nickname=nickname, has_app=moment.other_id is not None, start=moment.chosen_start
+        nickname=nickname,
+        has_app=moment.other_id is not None,
+        start=moment.chosen_start,
+        way=moment.way,
+        place=place_out(moment.way, moment.place, moment.asker_id == me),
     )
 
 
