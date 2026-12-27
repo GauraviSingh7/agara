@@ -71,6 +71,7 @@ interface OpenLetterProps {
 
 function OpenLetter({ token, initial, load }: OpenLetterProps) {
   const { thought, renew } = useLiveThought(initial, load);
+  const words = useWords().guest;
   return (
     <main className="screen">
       <Letter
@@ -86,6 +87,7 @@ function OpenLetter({ token, initial, load }: OpenLetterProps) {
       )}
       {thought.from_phone && <CallBack name={thought.from_name} phone={thought.from_phone} />}
       <ReplyForm token={token} to={thought.from_name} hasReplied={initial.replied} />
+      <p className="note">{words.neverAsks}</p>
     </main>
   );
 }

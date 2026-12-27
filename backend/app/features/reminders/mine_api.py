@@ -31,3 +31,8 @@ async def finish(ctx: Context, owner: Owner, reminder_id: UUID) -> None:
 @router.delete("/{reminder_id}", status_code=204)
 async def remove(ctx: Context, owner: Owner, reminder_id: UUID) -> None:
     await mine.remove(ctx, owner, reminder_id)
+
+
+@router.post("/{reminder_id}/back", status_code=204)
+async def put_back(ctx: Context, owner: Owner, reminder_id: UUID) -> None:
+    await mine.put_back(ctx, owner, reminder_id)

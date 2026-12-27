@@ -1,6 +1,7 @@
 """What the chat was about just now, so that "her", "yes" and "I'm busy then" make sense."""
 
-from dataclasses import dataclass
+import asyncio
+from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID, uuid5
 
@@ -31,6 +32,7 @@ MESSAGES_TOLD = 6
 # The most cards that answer one message.
 MOST_CARDS = 5
 LONGEST_TOLD = 200
+ABOUT_A_CALL = MomentCard | MoveCard | CancelCard | DroppedCard
 
 
 @dataclass(frozen=True)
@@ -50,22 +52,26 @@ class Recall:
     asks_talked: UUID | None = None
     # A "no" can say something about what was shown last, such as that no time suits.
     may_be_answered: bool = False
+    # Everything read from the chat for this, oldest first.
+    messages: list[ChatMessage] = field(default_factory=list)
 
 
 async def recall(ctx: VoiceContext, me: UUID, before: ChatMessage | None = None) -> Recall:
-    messages = await ctx.chat.latest(me)
-    if before:
-        messages = [m for m in messages if m.created_at < before.created_at]
-    zone = (await ctx.directory.profile(me)).time_zone
+    everything, agreed, profile = await asyncio.gather(
+        ctx.chat.latest(me), ctx.moments.agreed(me), ctx.directory.profile(me)
+    )
+    messages = [m for m in everything if before is None or m.created_at < before.created_at]
+    zone = profile.time_zone
+    known = await _moments_in(ctx, messages)
 
     found: dict[UUID, Moment] = {}
     last_person = None
     for message in reversed(messages):
-        moment = await _moment_of(ctx, me, message.card)
+        moment = _moment_of(known, me, message.card)
         if moment:
             found.setdefault(moment.id, moment)
         last_person = last_person or await _person_of(ctx, me, message.card, moment)
-    for moment in await ctx.moments.agreed(me):
+    for moment in agreed:
         found.setdefault(moment.id, moment)
 
     calls = []
@@ -79,10 +85,10 @@ async def recall(ctx: VoiceContext, me: UUID, before: ChatMessage | None = None)
         if message.author == "me":
             lines.append(f"Person: {(message.words or 'a voice note')[:LONGEST_TOLD]}")
         else:
-            lines.append(f"You: {await _told(ctx, me, message.card, zone)}")
+            lines.append(f"You: {await _told(ctx, known, me, message.card, zone)}")
     waiting = [m for m in _last_answer(messages) if _waits(m.card)]
     last = messages[-1].card if messages else None
-    moment = await _moment_of(ctx, me, last)
+    moment = _moment_of(known, me, last)
     is_talked = isinstance(last, TalkedCard) and last.answer is None
     is_asked = isinstance(last, MomentCard) and moment and moment.state == "asking"
     return Recall(
@@ -94,6 +100,7 @@ async def recall(ctx: VoiceContext, me: UUID, before: ChatMessage | None = None)
         asks_me=moment if is_asked and moment.other_id == me and moment.is_open else None,
         asks_talked=messages[-1].id if is_talked else None,
         may_be_answered=is_asked or isinstance(last, DroppedCard | MoveCard | NoTimesCard),
+        messages=everything,
     )
 
 
@@ -136,10 +143,14 @@ def _waits(card: Card | None) -> bool:
     )
 
 
-async def _moment_of(ctx: VoiceContext, me: UUID, card: Card | None) -> Moment | None:
-    if not isinstance(card, MomentCard | MoveCard | CancelCard | DroppedCard):
-        return None
-    moment = await ctx.moments.get(card.moment_id)
+async def _moments_in(ctx: VoiceContext, messages: list[ChatMessage]) -> dict[UUID, Moment | None]:
+    """The calls that these messages are about, each asked for once."""
+    ids = list({m.card.moment_id for m in messages if isinstance(m.card, ABOUT_A_CALL)})
+    return dict(zip(ids, await asyncio.gather(*map(ctx.moments.get, ids)), strict=True))
+
+
+def _moment_of(known: dict[UUID, Moment | None], me: UUID, card: Card | None) -> Moment | None:
+    moment = known.get(card.moment_id) if isinstance(card, ABOUT_A_CALL) else None
     return moment if moment and me in (moment.asker_id, moment.other_id) else None
 
 
@@ -164,8 +175,10 @@ async def _person_of(
     return person_id and await ctx.directory.person(me, person_id)
 
 
-async def _told(ctx: VoiceContext, me: UUID, card: Card | None, zone) -> str:
-    moment = await _moment_of(ctx, me, card)
+async def _told(
+    ctx: VoiceContext, known: dict[UUID, Moment | None], me: UUID, card: Card | None, zone
+) -> str:
+    moment = _moment_of(known, me, card)
     person = await _person_of(ctx, me, card, moment)
     name = person.nickname if person else "someone"
     match card:

@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useState } from "react";
+import { AddPersonLink } from "../circle/AddPersonLink";
 import { HttpError } from "../../voice/http";
 import { ThoughtContent } from "../../voice/ThoughtContent";
 import { type ThoughtView, useLiveThought } from "../../voice/thought";
@@ -75,7 +76,12 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
           </>
         );
       case "help":
-        return <p>{words.helpFor[shown.why]}</p>;
+        return (
+          <>
+            <p>{words.helpFor[shown.why]}</p>
+            {shown.why === "nobody_yet" && <AddPersonLink />}
+          </>
+        );
       case "reminder":
         return <ReminderView card={shown} isBusy={isBusy} run={run} />;
       case "reminders":
@@ -156,6 +162,7 @@ function WhoView({ card, isBusy, onChoose }: WhoViewProps) {
           </button>
         ))}
       </div>
+      {card.why === "not_in_circle" && <AddPersonLink name={card.name_said} />}
     </>
   );
 }
@@ -170,6 +177,11 @@ function CallView({ card }: { card: CallCard }) {
       {card.is_in_person && <p>{words.chat.callNotMeeting}</p>}
       {card.best_time && (
         <p className="agreed__time">{whenOf(card.best_time, words.locale)}</p>
+      )}
+      {card.kept_in && (
+        <p className="note">
+          {card.kept_in === "calendar" ? words.chat.inCalendar : words.chat.inReminders}
+        </p>
       )}
       {card.phone ? (
         <a

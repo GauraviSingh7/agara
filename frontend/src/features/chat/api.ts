@@ -49,6 +49,8 @@ export interface CallCard {
   nudge_id: string | null;
   phone: string | null;
   best_time: string | null;
+  /** Where that time is kept now. Null once it was removed or moved. */
+  kept_in?: "reminders" | "calendar" | null;
   left_out: string | null;
   is_in_person: boolean;
 }

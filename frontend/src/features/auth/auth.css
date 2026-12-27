@@ -266,6 +266,11 @@
   padding: var(--gutter);
 }
 
+/* A form you came to fill in: on a phone it starts right under its title. */
+.setup--short .setup__aside {
+  min-height: 0;
+}
+
 .setup__aside .title {
   font-size: clamp(40px, 4.6vw, 64px);
 }

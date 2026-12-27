@@ -1,5 +1,6 @@
 """What a person sees in their chat. Each card shows how things stand now."""
 
+import asyncio
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -62,13 +63,31 @@ _LONG_AGO = datetime.min.replace(tzinfo=UTC)
 
 
 async def show(ctx: VoiceContext, message: ChatMessage) -> MessageOut:
+    [shown] = await show_all(ctx, [message])
+    return shown
+
+
+async def show_all(ctx: VoiceContext, messages: list[ChatMessage]) -> list[MessageOut]:
+    """Side by side, as each card can need a few trips to the database."""
+    cards = [m.card for m in messages if isinstance(m.card, CallCard | ReminderCard)]
+    wanted = list({card.reminder_id for card in cards if card.reminder_id})
+    # They all belong to the one person whose chat this is.
+    found = await ctx.reminders.some(messages[0].owner_id, wanted) if wanted else []
+    reminders = {reminder.id: reminder for reminder in found}
+    return await asyncio.gather(*(_show(ctx, message, reminders) for message in messages))
+
+
+async def _show(
+    ctx: VoiceContext, message: ChatMessage, reminders: dict[UUID, Reminder]
+) -> MessageOut:
+    card = message.card
     return MessageOut(
         id=message.id,
         author=message.author,
         words=message.words,
         voice_url=await _link(ctx, message.voice_path),
         duration_ms=message.duration_ms,
-        card=await _card(ctx, message.owner_id, message.card) if message.card else None,
+        card=await _card(ctx, message.owner_id, card, reminders) if card else None,
         created_at=message.created_at,
     )
 
@@ -77,7 +96,9 @@ async def _link(ctx: VoiceContext, path: str | None) -> str | None:
     return await ctx.files.link(path) if path else None
 
 
-async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
+async def _card(
+    ctx: VoiceContext, me: UUID, card: Card, reminders: dict[UUID, Reminder]
+) -> CardOut | None:
     """None when what it was about is gone, such as someone who left the circle."""
     match card:
         case WhoCard():
@@ -102,13 +123,18 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
             )
         case CallCard():
             person = await ctx.directory.person(me, card.person_id)
-            return person and CallOut(
+            if person is None:
+                return None
+            reminder = reminders.get(card.reminder_id)
+            is_kept = reminder and (reminder.state, reminder.at) == ("pending", card.best_time)
+            return CallOut(
                 nickname=person.nickname,
                 person_id=person.id,
                 nudge_id=card.nudge_id,
                 reminder_id=card.reminder_id,
                 phone=international(person.phone) or international(person.whatsapp_phone),
                 best_time=card.best_time,
+                kept_in=("calendar" if card.in_calendar else "reminders") if is_kept else None,
                 left_out=card.left_out,
                 is_in_person=card.is_in_person,
             )
@@ -132,7 +158,7 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
         case HelpCard():
             return HelpOut(why=card.why)
         case ReminderCard():
-            found = await ctx.reminders.get(me, card.reminder_id)
+            found = reminders.get(card.reminder_id)
             return found and ReminderOut(
                 **_line(found), is_due=card.is_due, is_only_once=card.is_only_once
             )

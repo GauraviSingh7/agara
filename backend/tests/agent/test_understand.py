@@ -527,3 +527,31 @@ def test_the_name_of_today_is_still_the_day_they_said(said, day):
 def test_a_week_nobody_said_is_not_the_day():
     assert read("Riya ke ghar jaana hai Sunday ko", day="this_week")[0].when.day == "sunday"
     assert read("Riya this week, maybe Sunday", day="this_week")[0].when.day == "this_week"
+
+
+@pytest.mark.parametrize("name", ["5 baje", "5 बजे", "kal shaam", "6 pm", "शाम को"])
+def test_a_time_is_never_a_person(name):
+    request, _ = read(f"{name} baat karni hai", name_said=name, person="nobody")
+    assert (request.person_id, request.name_said) == (None, None)
+
+    # As the answer to an open request, it is still about the same person.
+    earlier = Request(person_id=DADI.id)
+    request, _ = read(name, earlier=earlier, name_said=name, person="nobody", is_new_request=False)
+    assert request.person_id == DADI.id
+
+
+@pytest.mark.parametrize(
+    ("said", "in_person"),
+    [
+        ("I want to meet Riya at a cafe tomorrow", True),
+        ("Riya se kal cafe mein milna hai", True),
+        ("रिया से कल मिलना है", True),
+        ("Let's meet up with Riya on Sunday", True),
+        ("Google Meet with Riya at 6", False),
+        ("Set up a meet with Riya", False),
+        ("I want to talk to Riya this week", False),
+        ("Riya se baat karni hai", False),
+    ],
+)
+def test_asking_to_see_each_other_is_noticed(said, in_person):
+    assert read(said)[0].is_in_person is in_person
