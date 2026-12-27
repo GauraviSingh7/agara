@@ -423,8 +423,9 @@ def _still_meant(when: When, earlier: When) -> When:
 def _near_day_said(day: Day, said: str) -> Day:
     words = split_words(said)
     named = [near for near, spellings in NEAR_DAYS.items() if words & spellings]
-    if day == "today" and not words & TODAY_OR_SOON and len(days := days_in(said)) == 1:
-        # On a Sunday the AI may take "on Sunday" for today, which nobody said.
+    is_made_up = day in (*NEAR_DAYS, "this_week") and not named and not words & TODAY_OR_SOON
+    if is_made_up and len(days := days_in(said)) == 1:
+        # On a Sunday the AI may take "on Sunday" for today or this week, which nobody said.
         return days[0]
     return named[0] if day in NEAR_DAYS and len(named) == 1 else day
 
