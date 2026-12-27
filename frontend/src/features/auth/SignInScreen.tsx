@@ -184,13 +184,13 @@ function Notes() {
         <p className="pinned__title">{board.birthday}</p>
         <p className="pinned__hand">{board.birthdayWhen}</p>
       </div>
-      <div className="pinned pinned--paper pinned--calendar pinned-at" style={placed({ x: 54, y: 86, w: 9, tilt: 2 })}>
+      <div className="pinned pinned--paper pinned--calendar pinned-at" style={placed({ x: 54, y: 89, w: 9, tilt: 2 })}>
         <span className="pin" aria-hidden="true" />
         <p className="pinned__month">{board.dinnerDay}</p>
         <p className="pinned__day">{board.dinnerTime}</p>
         <p className="pinned__title">{board.dinner}</p>
       </div>
-      <div className="pinned pinned--sage pinned-at" style={placed({ x: 39, y: 86, w: 12, tilt: -2 })}>
+      <div className="pinned pinned--sage pinned-at" style={placed({ x: 39, y: 89, w: 12, tilt: -2 })}>
         <span className="pin" aria-hidden="true" />
         <p className="pinned__text">{board.mom}</p>
         <p className="pinned__hand">{board.momSign}</p>
@@ -205,7 +205,7 @@ function Notes() {
       <span className="sticker pinned-at" style={placed({ x: 73, y: 73, w: 4, tilt: 8 })} aria-hidden="true">
         <Doodle kind="sun" />
       </span>
-      <div className="pinned pinned--paper pinned-at" style={placed({ x: 69, y: 86, w: 11, tilt: 2.5 })}>
+      <div className="pinned pinned--paper pinned-at" style={placed({ x: 74, y: 90, w: 10, tilt: 2.5 })}>
         <span className="pin" aria-hidden="true" />
         <Doodle kind="house" className="pinned__doodle" />
         <p className="pinned__title">{board.plansTitle}</p>

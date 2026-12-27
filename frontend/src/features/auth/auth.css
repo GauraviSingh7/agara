@@ -573,3 +573,16 @@
   align-items: stretch;
 }
 
+
+/* Each settings card keeps its title inside, not sitting on its edge. */
+.setup__group > .setup__legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 -8px;
+  padding: 0;
+  background: none;
+}
+
+.setup__group > .setup__legend + * {
+  clear: both;
+}
