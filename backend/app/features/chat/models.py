@@ -16,7 +16,10 @@ from app.agent.understand import Intent, Request
 from app.calendar.events import CalendarEvent
 from app.features.moments.models import Place, Way, Window, now
 from app.features.moments.place_out import PlaceOut
+from app.features.places.models import Kind
 from app.features.reminders.store import State as ReminderState
+from app.features.suggestions.reasons import Code
+from app.features.suggestions.sets import State as SetState
 from app.features.thoughts.models import SeenThought
 
 Author = Literal["me", "agent"]
@@ -216,6 +219,23 @@ class MemoriesCard(_Kept):
     to_forget: bool = False
 
 
+class SuggestionsCard(_Kept):
+    """Places for two people to meet at, for either of them."""
+
+    kind: Literal["suggestions"] = "suggestions"
+    set_id: UUID
+    # The asker's own request, to turn into a call instead. The other person's card has none.
+    request: Request | None = None
+
+
+class NearbyCard(_Kept):
+    """Both pressed "Up for a plan?". Nothing about where."""
+
+    kind: Literal["nearby"] = "nearby"
+    # The other one, in the reader's circle.
+    person_id: UUID
+
+
 Card = Annotated[
     WhoCard
     | PlanCard
@@ -232,7 +252,9 @@ Card = Annotated[
     | RemindersCard
     | MemoryCard
     | MemoriesCard
-    | CalendarCard,
+    | CalendarCard
+    | SuggestionsCard
+    | NearbyCard,
     Field(discriminator="kind"),
 ]
 
@@ -288,6 +310,8 @@ class PlanOut(BaseModel):
     is_again_this_week: bool
     because: list[str]
     place: PlaceOut | None
+    # "Find us a place" can be offered.
+    can_suggest: bool
 
 
 class NoTimesOut(BaseModel):
@@ -437,6 +461,43 @@ class MemoriesOut(BaseModel):
     memories: list[MemoryLine]
 
 
+class SuggestedPlaceOut(BaseModel):
+    place_id: str
+    name: str
+    kind: Kind
+    # About the reader and the place, and nothing else.
+    reasons: list[Code]
+    map_url: str | None
+
+
+class TimeOut(BaseModel):
+    start: datetime
+    place_ids: list[str]
+
+
+class SuggestionsOut(BaseModel):
+    kind: Literal["suggestions"] = "suggestions"
+    set_id: UUID
+    nickname: str
+    mine: bool
+    state: SetState
+    cards: list[SuggestedPlaceOut]
+    # Empty until it is sent.
+    times: list[TimeOut]
+    # The asker is told only yes or no, never what kind of no.
+    agreed: bool | None
+    place_name: str | None
+    chosen_start: datetime | None
+    # They have not said what they like yet.
+    asks_tastes: bool
+
+
+class NearbyOut(BaseModel):
+    kind: Literal["nearby"] = "nearby"
+    nickname: str
+    person_id: UUID
+
+
 CardOut = Annotated[
     WhoOut
     | PlanOut
@@ -453,7 +514,9 @@ CardOut = Annotated[
     | RemindersOut
     | MemoryOut
     | MemoriesOut
-    | CalendarCard,
+    | CalendarCard
+    | SuggestionsOut
+    | NearbyOut,
     Field(discriminator="kind"),
 ]
 

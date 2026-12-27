@@ -11,6 +11,7 @@ from datetime import date, datetime, time, timedelta
 from uuid import UUID, uuid5
 
 from app.features.moments.models import LONGEST, Window, now
+from app.features.nearby.consent import has_linked_back
 from app.features.places.models import INDIA, Kind, Place
 from app.features.places.rules import usable
 from app.voice.context import Directory
@@ -203,7 +204,12 @@ async def pick(
         one, state="answered", answer="yes", answered_at=at, place_id=place_id, chosen_start=start
     )
     if not await sets.move(done, "sent"):
-        raise Refused(GONE)
+        # Another tap got there first. If it chose the same, this one gets the same answer.
+        now_is = await sets.get(one.id)
+        if (now_is.place_id, now_is.chosen_start) != (place_id, start):
+            raise Refused(GONE)
+        await meetings.settle(picked)
+        return picked
     try:
         await meetings.settle(picked)
     except Exception:
@@ -363,7 +369,7 @@ async def _linked(directory: Directory, asker_id: UUID, person_id: UUID) -> UUID
     """The other person's account, only if each has linked the other."""
     person = await directory.person(asker_id, person_id)
     if person and person.user_id:
-        if any(p.user_id == asker_id for p in await directory.people(person.user_id)):
+        if await has_linked_back(directory, asker_id, person.user_id):
             return person.user_id
     raise Refused(NOT_LINKED)
 

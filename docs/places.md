@@ -1,7 +1,13 @@
 # Places
 
 A short list of public places in Bengaluru, checked by hand, and a search over it. The code is in
-`backend/app/features/places`. Nothing in the app calls it yet.
+`backend/app/features/places`.
+
+The chat suggests places from this list for two people to meet, with the code in
+`backend/app/features/suggestions`. "Find us a place" appears on a plan to meet with no place,
+between two people who have linked in the app, and only when some place in the list passes the
+rule below. Each sees their own reasons, and can set their own tastes. Without `ENCRYPTION_KEY`,
+a real server suggests nothing and keeps no tastes.
 
 ## The rule
 
@@ -59,9 +65,10 @@ Wherever places from this list are shown, show this credit:
 
 ## Search by meaning
 
-This is optional and off. To turn it on, set `PLACES_EMBEDDER=sarvam` (it uses
-`SARVAM_API_KEY`) and run on a database with pgvector, such as Supabase. It only changes the
-order of what the plain search found.
+This is optional and off, and the app's suggestions don't use it: they are ordered by each
+person's tastes, and no search words go into them. To use it in the search, set
+`PLACES_EMBEDDER=sarvam` (it uses `SARVAM_API_KEY`) and run on a database with pgvector, such
+as Supabase. It only changes the order of what the plain search found.
 
 Only two things are ever sent to be embedded: a public place's own facts, and words from a fixed
 list that code picked out of the request. Never a sentence, a name, a memory or a position. The

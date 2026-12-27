@@ -7,7 +7,7 @@ acts on reads as expired; nothing has to run for that to happen.
 It holds what the design says to log, and never why a place was left out.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -71,6 +71,10 @@ class SuggestionSet:
     chosen_start: datetime | None = None
     happened: bool | None = None
     created_at: datetime = field(default_factory=now)
+
+    def closed_at(self, at: datetime) -> "SuggestionSet":
+        """No longer on offer from `at`, with no answer from anyone."""
+        return replace(self, expires_at=at)
 
     def state_at(self, at: datetime) -> State:
         if self.state in ("made", "sent") and self.expires_at <= at:

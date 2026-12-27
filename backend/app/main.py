@@ -30,9 +30,12 @@ from app.features.auth.service import AccountDirectory, NoPeople
 from app.features.calls import talks
 from app.features.calls.api import router as calls_router
 from app.features.chat.demo import add_demo_chat
+from app.features.chat.nearby_card import tell_match
 from app.features.home.api import router as home_router
 from app.features.memories.sealed import Seal
 from app.features.moments.place_out import location_of
+from app.features.nearby import api as nearby_api
+from app.features.nearby import service as nearby_service
 from app.features.nudges.api import router as nudges_router
 from app.features.nudges.queries import MemoryNudges, PostgresNudges, use_store
 
@@ -43,6 +46,7 @@ from app.features.reminders.mine import keep_reminding
 from app.scheduler.after_call import keep_asking_after_calls
 from app.scheduler.before_call import keep_reminding_before_calls
 from app.scheduler.deleted_calls import keep_asking_about_deleted_calls
+from app.scheduler.nearby_cleanup import keep_deleting_presses
 from app.scheduler.tick import keep_nudging
 from app.scheduler.weekly_calls import keep_asking_every_week
 from app.voice.dev import DEMO_RIYA, DEMO_USER, DemoDirectory, add_demo_users
@@ -79,6 +83,9 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
             google.access_token, google.email, partial(location_of, context)
         )
 
+    nearby = nearby_service.build(context.directory, pool)
+    nearby.on_match.append(partial(tell_match, context))
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if url and _is_proactor(asyncio.get_running_loop()):
@@ -100,6 +107,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
                 asyncio.create_task(keep_asking_after_calls(context, accounts.everyone)),
                 asyncio.create_task(keep_asking_about_deleted_calls(context)),
                 asyncio.create_task(keep_asking_every_week(context)),
+                asyncio.create_task(keep_deleting_presses(nearby)),
             ]
             try:
                 yield
@@ -120,6 +128,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
     app.state.google = google
     install_error_handlers(app)
     install_voice(app, context, ready_user)
+    nearby_api.install(app, nearby)
     app.include_router(account_router)
     app.include_router(home_router)
     app.include_router(calendar_router)

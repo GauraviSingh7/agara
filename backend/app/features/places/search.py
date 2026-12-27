@@ -109,6 +109,16 @@ def areas_of(places: Iterable[Place]) -> set[str]:
     }
 
 
+def area_names(places: Iterable[Place]) -> dict[str, str]:
+    """Each neighbourhood as `areas_of` writes it, with its name as the list spells it."""
+    return {
+        _plain(name).strip(): name.strip()
+        for place in places
+        for name in place.area.replace(",", " and ").split(" and ")
+        if _plain(name).strip()
+    }
+
+
 def read_words(words: str, areas: Iterable[str] = ()) -> Wish:
     text = _plain(words)
     for hindi, english in _AREAS_IN_HINDI.items():

@@ -10,6 +10,8 @@ from app.features.moments.place_out import PlaceOut
 class PersonOut(BaseModel):
     id: UUID
     nickname: str
+    # Both have the app and have linked each other.
+    has_app: bool
     # When they talk next, if that is agreed.
     next_call: datetime | None
     # How that one is, and where if it is in person. Both None when nothing is agreed.

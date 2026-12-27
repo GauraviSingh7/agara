@@ -24,8 +24,13 @@ from app.features.moments import api as moments_api
 from app.features.moments.allowed import MemoryAllowed, PostgresAllowed
 from app.features.moments.queries import MemoryMoments, PostgresMoments
 from app.features.moments.weekly_store import MemoryWeekly, PostgresWeekly
+from app.features.places.data import load as load_places
 from app.features.reminders import mine_api as reminders_api
 from app.features.reminders.store import MemoryReminders, PostgresReminders
+from app.features.suggestions import api as suggestions_api
+from app.features.suggestions.context import Suggestions
+from app.features.suggestions.store import MemorySets, PostgresSets
+from app.features.suggestions.taste_store import MemoryTastes, PostgresTastes
 from app.features.thoughts import api as thoughts_api
 from app.features.thoughts.queries import MemoryThoughts, PostgresThoughts
 
@@ -63,6 +68,7 @@ def build_context(
         directory=directory,
         weekly=PostgresWeekly(pool) if pool else MemoryWeekly(),
         memories=_memories(settings, pool),
+        suggestions=_suggestions(settings, pool),
     )
 
 
@@ -80,6 +86,7 @@ def install_voice(
     app.include_router(memories_api.router)
     app.include_router(moments_api.router)
     app.include_router(reminders_api.router)
+    app.include_router(suggestions_api.router)
     app.include_router(thoughts_api.router)
     app.include_router(guest_api.owner_router)
     app.include_router(guest_api.guest_router)
@@ -113,6 +120,16 @@ def _memories(settings: VoiceSettings, pool: AsyncConnectionPool | None) -> Memo
         log.warning("ENCRYPTION_KEY is not set, so the agent remembers nothing about people")
         return None
     return PostgresMemories(pool, Seal(key))
+
+
+def _suggestions(settings: VoiceSettings, pool: AsyncConnectionPool | None) -> Suggestions | None:
+    key = settings.encryption_key and settings.encryption_key.get_secret_value()
+    if pool is None:
+        return Suggestions(MemoryTastes(), MemorySets(), load_places())
+    if not key and not settings.is_development:
+        log.warning("ENCRYPTION_KEY is not set, so no places are suggested and no tastes kept")
+        return None
+    return Suggestions(PostgresTastes(pool, Seal(key)), PostgresSets(pool), load_places())
 
 
 def _files(settings: VoiceSettings) -> Files:

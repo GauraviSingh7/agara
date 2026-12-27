@@ -8,7 +8,7 @@ from app.features.thoughts import service as thoughts
 from app.features.thoughts.api import read_upload
 from app.voice.context import Context, Owner
 
-from . import service
+from . import service, suggest
 from .models import DroppedIn, MessageOut, PersonIn, TalkedIn, YesIn
 from .show import show
 
@@ -65,6 +65,12 @@ async def say_yes(
     if thought:
         jobs.add_task(thoughts.write_words, ctx, owner, thought.id)
     return await show(ctx, message)
+
+
+@router.post("/{message_id}/suggest")
+async def find_places(ctx: Context, owner: Owner, message_id: UUID) -> MessageOut:
+    """ "Find us a place". Only you see them, until you say yes."""
+    return await show(ctx, await suggest.suggest(ctx, owner, message_id))
 
 
 @router.post("/{message_id}/talked")

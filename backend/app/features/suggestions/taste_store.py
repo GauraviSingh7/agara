@@ -65,6 +65,7 @@ class PostgresTastes:
             areas=frozenset(row["areas"]),
             paused={kind: date.fromisoformat(day) for kind, day in row["paused"].items()},
             learned=row["learned"],
+            said=row["said"],
         )
 
     async def save(self, user_id, tastes):
@@ -74,11 +75,13 @@ class PostgresTastes:
         async with self._pool.connection() as db:
             await db.execute(
                 "insert into suggestion_tastes (user_id, sealed_needs, favourites, crossed,"
-                " price_ceiling, areas, paused, learned) values (%s, %s, %s, %s, %s, %s, %s, %s)"
+                " price_ceiling, areas, paused, learned, said)"
+                " values (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
                 " on conflict (user_id) do update set sealed_needs = excluded.sealed_needs,"
                 " favourites = excluded.favourites, crossed = excluded.crossed,"
                 " price_ceiling = excluded.price_ceiling, areas = excluded.areas,"
-                " paused = excluded.paused, learned = excluded.learned, updated_at = now()",
+                " paused = excluded.paused, learned = excluded.learned, said = excluded.said,"
+                " updated_at = now()",
                 (
                     user_id,
                     needs,
@@ -88,5 +91,6 @@ class PostgresTastes:
                     sorted(tastes.areas),
                     Jsonb(paused),
                     Jsonb(dict(tastes.learned)),
+                    tastes.said,
                 ),
             )

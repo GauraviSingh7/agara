@@ -1,4 +1,4 @@
-"""The addresses under /v1/nearby. `install` adds them, and nothing calls it yet."""
+"""The addresses under /v1/nearby. `install` adds them."""
 
 from typing import Annotated
 from uuid import UUID

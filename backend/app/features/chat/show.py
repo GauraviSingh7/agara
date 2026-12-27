@@ -11,6 +11,7 @@ from app.features.moments import weekly
 from app.features.moments.models import Moment
 from app.features.moments.place_out import place_out
 from app.features.reminders.store import Reminder
+from app.features.suggestions.offered import moved_on, offered_for
 from app.features.thoughts import service as thoughts
 from app.voice.context import VoiceContext
 from app.voice.phone import international
@@ -40,6 +41,8 @@ from .models import (
     MomentOut,
     MoveCard,
     MoveOut,
+    NearbyCard,
+    NearbyOut,
     NoTimesCard,
     NoTimesOut,
     PlanCard,
@@ -49,6 +52,7 @@ from .models import (
     ReminderOut,
     RemindersCard,
     RemindersOut,
+    SuggestionsCard,
     TalkedCard,
     TalkedOut,
     ThoughtCard,
@@ -56,8 +60,10 @@ from .models import (
     WhoCard,
     WhoOut,
 )
-from .recall import with_a_call
+from .recall import nickname_of, with_a_call
 from .service import is_still_agreed
+from .suggest import can_suggest
+from .suggestion_card import suggestion_card
 
 _LONG_AGO = datetime.min.replace(tzinfo=UTC)
 
@@ -115,6 +121,9 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
             )
         case MomentCard():
             moment = await ctx.moments.get(card.moment_id)
+            # While places are on offer, the one asked sees them and never the bare question.
+            if moment and moment.other_id == me and (one := await offered_for(ctx, moment)):
+                return await suggestion_card(ctx, me, one.id)
             return moment and await _moment(ctx, me, moment)
         case MoveCard() | CancelCard():
             return await _change(ctx, me, card)
@@ -160,6 +169,21 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
             )
         case CalendarCard():
             return card
+        case SuggestionsCard():
+            return await _suggestions(ctx, me, card)
+        case NearbyCard():
+            person = await ctx.directory.person(me, card.person_id)
+            return person and NearbyOut(nickname=person.nickname, person_id=person.id)
+
+
+async def _suggestions(ctx: VoiceContext, me: UUID, card: SuggestionsCard) -> CardOut | None:
+    one = ctx.suggestions and await ctx.suggestions.sets.get(card.set_id)
+    if one and one.moment_id:
+        moment = await ctx.moments.get(one.moment_id)
+        # Once moved or cancelled, the meeting itself says how things stand.
+        if me in (one.asker_id, one.other_id) and moved_on(one, moment):
+            return await _moment(ctx, me, moment)
+    return await suggestion_card(ctx, me, card.set_id)
 
 
 async def _memory_lines(ctx: VoiceContext, me: UUID, facts: list[Fact]) -> list[MemoryLine]:
@@ -210,12 +234,13 @@ async def _plan(ctx: VoiceContext, me: UUID, card: PlanCard) -> PlanOut | None:
         # Nothing for one that was forgotten since.
         because=[fact.words for fact in known if fact.id in card.memory_ids],
         place=place_out(card.way, request.meeting, is_asker=True),
+        can_suggest=await can_suggest(ctx, me, card, person),
     )
 
 
 async def _moment(ctx: VoiceContext, me: UUID, moment: Moment) -> MomentOut | None:
     is_mine = moment.asker_id == me
-    nickname = await _nickname(ctx, me, moment.asker_id, moment.person_id)
+    nickname = await nickname_of(ctx, me, moment.asker_id, moment.person_id)
     thought = moment.thought_id and await ctx.thoughts.get(moment.asker_id, moment.thought_id)
     if nickname is None:
         return None
@@ -260,7 +285,7 @@ async def _moment(ctx: VoiceContext, me: UUID, moment: Moment) -> MomentOut | No
 
 async def _change(ctx: VoiceContext, me: UUID, card: MoveCard | CancelCard) -> CardOut | None:
     moment = await ctx.moments.get(card.moment_id)
-    nickname = moment and await _nickname(ctx, me, moment.asker_id, moment.person_id)
+    nickname = moment and await nickname_of(ctx, me, moment.asker_id, moment.person_id)
     if not nickname:
         return None
     place = place_out(moment.way, moment.place, moment.asker_id == me)
@@ -289,7 +314,7 @@ async def _dropped(ctx: VoiceContext, me: UUID, card: DroppedCard) -> CardOut | 
         return None
     if not is_still_agreed(moment, card):
         return await _moment(ctx, me, moment)
-    nickname = await _nickname(ctx, me, moment.asker_id, moment.person_id)
+    nickname = await nickname_of(ctx, me, moment.asker_id, moment.person_id)
     return nickname and DroppedOut(
         nickname=nickname,
         has_app=moment.other_id is not None,
@@ -302,7 +327,7 @@ async def _dropped(ctx: VoiceContext, me: UUID, card: DroppedCard) -> CardOut | 
 async def _thought(ctx: VoiceContext, me: UUID, card: ThoughtCard) -> ThoughtCardOut | None:
     # Only the server writes cards, so an owner named in one is someone who sent this.
     thought = await ctx.thoughts.get(card.owner_id, card.thought_id)
-    nickname = thought and await _nickname(ctx, me, thought.owner_id, thought.person_id)
+    nickname = thought and await nickname_of(ctx, me, thought.owner_id, thought.person_id)
     if not nickname:
         return None
     is_mine = thought.owner_id == me and thought.from_side == "me"
@@ -315,14 +340,3 @@ async def _thought(ctx: VoiceContext, me: UUID, card: ThoughtCard) -> ThoughtCar
         # Also for an answer from someone with no app, as it is theirs to delete.
         thought_id=thought.id if thought.owner_id == me else None,
     )
-
-
-async def _nickname(ctx: VoiceContext, me: UUID, owner_id: UUID, person_id: UUID) -> str | None:
-    """The other person in something of `owner_id`'s, by the name this person uses for them."""
-    if owner_id == me:
-        person = await ctx.directory.person(me, person_id)
-        return person.nickname if person else None
-    for person in await ctx.directory.people(me):
-        if person.user_id == owner_id:
-            return person.nickname
-    return (await ctx.directory.profile(owner_id)).name

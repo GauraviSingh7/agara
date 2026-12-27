@@ -39,6 +39,7 @@ from app.voice.files import mime_of
 from app.voice.media import voice_extension
 from app.voice.sarvam import DAILY_LIMIT, SpeechError
 
+from . import suggest
 from .inbox import tell
 from .meetings import as_a_call, heard_without_ai, length_of, way_of, windows_of, with_place
 from .models import (
@@ -57,6 +58,7 @@ from .models import (
     PlanCard,
     ReminderCard,
     RemindersCard,
+    SuggestionsCard,
     TalkedCard,
     ThoughtCard,
     WhoCard,
@@ -140,6 +142,9 @@ async def _reply(
 ) -> tuple[Card, Thought | None] | None:
     """A typed yes or no to what the agent just proposed. It does the same as the button."""
     proposed = before.proposed
+    # A typed yes never picks a place or sends one. The card is shown again, to tap.
+    if before.shows_places and is_yes(mine.words):
+        return before.shows_places, None
     if before.asks_talked and (talked := says_they_talked(mine.words)) is not None:
         return (await answer_talked(ctx, mine.owner_id, before.asks_talked, talked)).card, None
     # "Cancel it" is a no to a plan, and otherwise it is about a call.
@@ -220,7 +225,7 @@ async def _open_request(ctx: VoiceContext, mine: ChatMessage) -> Request | None:
         card = answers[0].card if answers else None
         if not (isinstance(card, HelpCard) and card.why in ("hello", "thanks", "bye")):
             break
-    kinds = WhoCard | PlanCard | NoTimesCard | ReminderCard
+    kinds = WhoCard | PlanCard | NoTimesCard | ReminderCard | SuggestionsCard
     requests = [a.card.request for a in answers if isinstance(a.card, kinds) and a.card.request]
     if len(requests) > 1:
         # Only a name says which of them "Riya on Monday" is about.
@@ -804,6 +809,13 @@ async def say_yes(
     """
     message = await get(ctx, owner_id, message_id)
     card = message.card
+    if isinstance(card, SuggestionsCard):
+        # "Or just call", while nothing is sent. Otherwise it is a late tap on the old plan.
+        if not (as_call and card.request and await suggest.drop(ctx, owner_id, card.set_id)):
+            return message, None
+        done = await _card_for(ctx, owner_id, as_a_call(card.request))
+        await ctx.chat.set_card(owner_id, message_id, done)
+        return replace(message, card=done), None
     if isinstance(card, MomentCard | ThoughtCard):
         return message, None  # a second tap
     if isinstance(card, MoveCard | CancelCard):

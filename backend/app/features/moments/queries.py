@@ -31,9 +31,12 @@ class MomentStore(Protocol):
     async def upcoming(self) -> list[Moment]:
         """Every agreed call that is still ahead, for everyone. Only for the server's own rounds."""
 
-    async def agree(self, moment_id: UUID, start: datetime) -> Moment | None:
+    async def agree(
+        self, moment_id: UUID, start: datetime, at_place: tuple[Place, int] | None = None
+    ) -> Moment | None:
         """Settle on a time that is on offer. None if it was already settled or stopped, or if
-        other times are on offer by now: the first answer wins."""
+        other times are on offer by now: the first answer wins. `at_place` is where and for how
+        many minutes, when that is chosen in the same step."""
 
     async def next_round(
         self, moment: Moment, gives_up: datetime | None = None, reopens: bool = False
@@ -79,11 +82,12 @@ class MemoryMoments:
     async def upcoming(self):
         return [r for r in self.rows.values() if r.state == "agreed" and r.chosen_start > now()]
 
-    async def agree(self, moment_id, start):
+    async def agree(self, moment_id, start, at_place=None):
         row = self.rows.get(moment_id)
         if row is None or start not in row.options:
             return None
-        return self._change(moment_id, _OPEN, state="agreed", chosen_start=start)
+        changes = {"place": at_place[0], "minutes": at_place[1]} if at_place else {}
+        return self._change(moment_id, _OPEN, state="agreed", chosen_start=start, **changes)
 
     async def next_round(self, moment, gives_up=None, reopens=False):
         row = self.rows.get(moment.id)
@@ -154,11 +158,15 @@ class PostgresMoments:
             now(),
         )
 
-    async def agree(self, moment_id, start):
+    async def agree(self, moment_id, start, at_place=None):
+        place, minutes = at_place or (None, None)
         return await self._one(
-            "update moments set state = 'agreed', chosen_start = %s, updated_at = now()"
+            "update moments set state = 'agreed', chosen_start = %s, updated_at = now(),"
+            " place = coalesce(%s, place), minutes = coalesce(%s::int, minutes)"
             " where id = %s and state = any(%s) and %s = any(options) returning {}",
             start,
+            place and Jsonb(asdict(place)),
+            minutes,
             moment_id,
             list(_OPEN),
             start,

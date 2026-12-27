@@ -25,6 +25,9 @@ class SetStore(Protocol):
 
     async def get(self, set_id: UUID) -> SuggestionSet | None: ...
 
+    async def of_moment(self, moment_id: UUID) -> SuggestionSet | None:
+        """The set that became this meeting."""
+
     async def of_pair(self, one: UUID, two: UUID, since: datetime) -> list[SuggestionSet]:
         """What these two have been shown, whoever asked. Oldest first."""
 
@@ -48,6 +51,9 @@ class MemorySets:
 
     async def get(self, set_id):
         return self.rows.get(set_id)
+
+    async def of_moment(self, moment_id):
+        return next((row for row in self.rows.values() if row.moment_id == moment_id), None)
 
     async def of_pair(self, one, two, since):
         found = [
@@ -97,6 +103,11 @@ class PostgresSets:
     async def get(self, set_id):
         async with self._pool.connection() as db:
             found = await self._all(db, "id = %s", set_id)
+        return found[0] if found else None
+
+    async def of_moment(self, moment_id):
+        async with self._pool.connection() as db:
+            found = await self._all(db, "moment_id = %s", moment_id)
         return found[0] if found else None
 
     async def of_pair(self, one, two, since):

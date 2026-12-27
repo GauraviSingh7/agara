@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from app.features.moments.queries import MomentStore
     from app.features.moments.weekly_store import WeeklyStore
     from app.features.reminders.store import ReminderStore
+    from app.features.suggestions.context import Suggestions
     from app.features.thoughts.models import Thought
     from app.features.thoughts.queries import ThoughtStore
 
@@ -154,6 +155,8 @@ class VoiceContext:
     directory: Directory
     # What people said about others in their circle. None without a key to encrypt it.
     memories: "MemoryStore | None" = None
+    # Places for two to meet, and each one's tastes. None without a key to encrypt their needs.
+    suggestions: "Suggestions | None" = None
     # Calls that come back every week.
     weekly: "WeeklyStore" = field(default_factory=_memory_weekly)
     calendars: Calendars = field(default_factory=NoCalendars)

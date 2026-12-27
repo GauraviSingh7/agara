@@ -2,16 +2,18 @@
 
 import logging
 import re
+from dataclasses import replace
 from datetime import datetime, timedelta
 from uuid import UUID
 
 from app.agent.times import quiet_windows
 from app.features.chat.inbox import tell
 from app.features.chat.models import MomentCard
+from app.features.suggestions.offered import offered_for
 from app.voice.context import VoiceContext
 from app.voice.errors import NotFound, Refused
 
-from .models import TRAVEL, Moment, Window, without
+from .models import TRAVEL, Moment, Place, Window, without
 
 log = logging.getLogger("agara.moments")
 
@@ -116,18 +118,30 @@ def _with_travel(slot: Window, travel: timedelta) -> Window:
     return Window(slot.start - travel, slot.end + travel)
 
 
-async def answer(ctx: VoiceContext, moment: Moment, start: datetime | None) -> Moment:
+async def answer(
+    ctx: VoiceContext,
+    moment: Moment,
+    start: datetime | None,
+    at_place: tuple[Place, int] | None = None,
+) -> Moment:
     """The other person chose a time, or None because none of them suits.
 
     The first answer counts. A second one, from another tap or another phone, changes nothing
-    and shows what was settled.
+    and shows what was settled. `at_place` is the place and length picked with the time.
     """
     if not moment.is_open:
         return moment
+    # Here, so that no way of answering goes behind the back of places that are on offer: not a
+    # tap on a time, not a typed "yes" and not an agent.
+    if start and await offered_for(ctx, moment):
+        raise Refused("Choose one of the places first, on the card with the places.")
+    if at_place:
+        # Checked as it would be, and only saved if it is agreed.
+        moment = replace(moment, place=at_place[0], minutes=at_place[1])
     if start is None:
         settled = await ctx.moments.close(moment.id)
     elif start in await options_now(ctx, moment) and await _is_still_free(ctx, moment, start):
-        settled = await ctx.moments.agree(moment.id, start)
+        settled = await ctx.moments.agree(moment.id, start, at_place)
     else:
         raise Refused("That time is no longer free. Please pick another one.")
     if settled is None:

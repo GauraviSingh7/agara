@@ -2,7 +2,7 @@
 
 Two people who both press a button learn that they are both up for a plan. It must never become a tracker.
 
-The core is in `backend/app/features/nearby`. It is not connected yet: the app has no address for it, nobody is told of a match in the chat, and nothing deletes expired presses by itself.
+The code is in `backend/app/features/nearby`. The addresses are under `/v1/nearby`, a match puts the same card in both chats, and expired presses are deleted every five minutes.
 
 ## The rules
 
@@ -39,9 +39,8 @@ No rule removes these. Tell people the first two before they switch it on.
 - **Deleted is not gone everywhere.** Database backups and the database's own log of changes can hold a deleted place until they are thrown away. Keep that time short.
 - **Other logs.** A hosting service or proxy in front of the app may log request addresses, which include the person pressed for. Turn that off for `/v1/nearby`, or keep it briefly.
 
-## To connect it
+## How it is connected
 
-1. In `main.py`, after `install_voice`: `api.install(app, service.build(context.directory, pool))`.
-2. Add a function to `nearby.on_match` that posts the same message to both of the pair. It must not mention a place, a distance or a time of pressing.
-3. Have the scheduler call `service.delete_expired(nearby)` every few minutes.
-4. Add the five addresses to `backend/tests/privacy/test_other_users.py`.
+- `main.py` builds it, adds the addresses and adds `tell_match` (`features/chat/nearby_card.py`) to `nearby.on_match`. The card names the other person and nothing else.
+- `scheduler/nearby_cleanup.py` calls `service.delete_expired`.
+- Without a database, in development, it is kept in memory.

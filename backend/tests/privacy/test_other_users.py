@@ -26,6 +26,7 @@ from app.features.moments.models import Moment, Window, expiry_of, now
 from app.features.nudges.models import Nudge
 from app.features.nudges.queries import store as nudges
 from app.features.reminders.store import Reminder
+from app.features.suggestions.sets import Card, SuggestionSet
 from app.features.thoughts.models import Thought
 from app.main import create_app
 from app.voice.dev import DEMO_RIYA, DEMO_USER
@@ -36,6 +37,7 @@ from ..test_account import SETUP
 OM, RIYA = DEMO_USER, DEMO_RIYA
 STRANGER = UUID("00000000-0000-4000-8000-000000000099")
 DADI = UUID("00000000-0000-4000-8000-000000000011")
+OMS_RIYA = UUID("00000000-0000-4000-8000-000000000013")
 # In everything that is Om's. If the stranger ever sees it, something leaked.
 SECRET = "mango pickle"
 
@@ -69,6 +71,15 @@ WITH_AN_ID = {
     "POST /v1/actions/{action_id}/confirm": None,
     "POST /v1/actions/{action_id}/reject": None,
     "GET /v1/nudges/{nudge_id}": None,
+    "POST /v1/chat/messages/{message_id}/suggest": None,
+    "POST /v1/suggestions/{set_id}/send": {"cross_out": None},
+    "POST /v1/suggestions/{set_id}/pick": {"place_id": "chai-ghar", "start": START},
+    "POST /v1/suggestions/{set_id}/refuse": {"answer": "not_now", "place_id": None},
+    "GET /v1/nearby/{person_id}": None,
+    "PUT /v1/nearby/{person_id}": {"adult": True},
+    "DELETE /v1/nearby/{person_id}": None,
+    "POST /v1/nearby/{person_id}/press": {"area": "indiranagar", "until": START},
+    "DELETE /v1/nearby/{person_id}/press": None,
 }
 # Deleting what isn't there is fine, so this says yes to anyone, and changes nothing.
 SAYS_NOTHING = ["DELETE /v1/memories/{fact_id}"]
@@ -82,6 +93,8 @@ THEIR_OWN = [
     "GET /v1/me",
     "GET /v1/calendar",
     "GET /v1/calls/free-until",
+    "GET /v1/tastes",
+    "GET /v1/places/areas",
 ]
 # These add something of their own, or change only their own settings.
 FOR_THEMSELVES = [
@@ -90,6 +103,7 @@ FOR_THEMSELVES = [
     "POST /v1/reminders",
     "POST /v1/calls",
     "PUT /v1/me",
+    "PUT /v1/tastes",
     "POST /v1/calendar/connect",
     "DELETE /v1/calendar",
 ]
@@ -152,6 +166,18 @@ def ids(client) -> dict[str, UUID]:
     )
     fact = Fact(owner_id=OM, person_id=DADI, kind="note", words=SECRET)
     nudge = Nudge(owner_id=OM, person_id=DADI, person_name=SECRET, reason=SECRET, created_at=now())
+    suggested = SuggestionSet(
+        id=uuid4(),
+        asker_id=OM,
+        person_id=OMS_RIYA,
+        other_id=RIYA,
+        cards=(Card("chai-ghar", SECRET, "cafe", 50, 50, 50),),
+        windows=(Window(start, start + timedelta(hours=3)),),
+        expires_at=start,
+        removed=0,
+        engine="1",
+        language="en-IN",
+    )
 
     async def add():
         await ctx.thoughts.add(thought)
@@ -161,6 +187,8 @@ def ids(client) -> dict[str, UUID]:
         await nudges().add(nudge)
         await ctx.memories.save(fact, [])
         await weekly.start(ctx, moment)
+        await ctx.suggestions.sets.add(suggested, 3, now())
+        await client.app.state.nearby.store.switch_on(OM, RIYA)
 
     client.portal.call(add)
     call = calls.put(
@@ -172,6 +200,9 @@ def ids(client) -> dict[str, UUID]:
         "reminder_id": reminder.id,
         "moment_id": moment.id,
         "nudge_id": nudge.id,
+        "set_id": suggested.id,
+        # Riya as Om knows her. Nobody else has anyone by this ID.
+        "person_id": OMS_RIYA,
         "fact_id": fact.id,
         "call_id": call.id,
         "action_id": propose_action(OM, "send_thought", {"words": SECRET}, SECRET),
@@ -197,6 +228,9 @@ def everything_of_oms(client, ids) -> list:
             await ctx.memories.get(OM, ids["fact_id"]),
             await ctx.weekly.get(OM, DADI),
             await talks.store().last_talked(OM, DADI),
+            await ctx.suggestions.sets.get(ids["set_id"]),
+            await ctx.suggestions.tastes.get(OM),
+            await client.app.state.nearby.store.own(OM, RIYA, now().date()),
         ]
 
     return [*client.portal.call(read), calls.get(ids["call_id"])]
@@ -259,6 +293,8 @@ def test_nothing_opens_without_signing_in(tmp_path, monkeypatch):
             "reminder_id",
             "moment_id",
             "nudge_id",
+            "set_id",
+            "person_id",
             "call_id",
             "fact_id",
             "action_id",

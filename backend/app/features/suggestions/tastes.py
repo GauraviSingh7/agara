@@ -34,6 +34,8 @@ class Tastes:
     paused: Mapping[Kind, date] = field(default_factory=dict)
     # Points their answers have moved, by kind or mood.
     learned: Mapping[str, int] = field(default_factory=dict)
+    # Whether they have told us anything themself.
+    said: bool = False
 
     def __post_init__(self):
         object.__setattr__(self, "areas", frozenset(filter(None, map(plain_area, self.areas))))
