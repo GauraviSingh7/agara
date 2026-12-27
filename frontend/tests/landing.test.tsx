@@ -1,81 +1,55 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { SignInScreen } from "../src/features/auth/SignInScreen";
+import { DEMO_PEOPLE } from "../src/features/auth/session";
 
-const landing = (isDemo: boolean, onSignIn = vi.fn(async () => {})) => {
-  render(<SignInScreen isDemo={isDemo} hasFailed={false} onSignIn={onSignIn} />);
-  return onSignIn;
-};
-
-test("the first thing on the page says what Agara is for, warmly", () => {
-  landing(false);
-  const heading = screen.getByRole("heading", { level: 1 });
-  expect(heading.textContent).toBe("A little help remembering. A little more time together.");
-  expect(
-    screen.getByText(
-      "Agara helps your family stay connected, remember important moments and make plans without the back-and-forth.",
-    ),
-  ).toBeTruthy();
+test("reloads cycle through matching family moments, then return to honey", async () => {
+  sessionStorage.removeItem("agara-garden");
+  for (const [color, image, title, phrase] of [
+    ["honey", "banyan", "Make time for family.", "time to call"],
+    ["sky", "elephant-bird", "Share a silly story.", "call with Dad"],
+    ["meadow", "rotis", "What’s cooking?", "call Mum"],
+    ["honey", "banyan", "Make time for family.", "time to call"],
+  ] as const) {
+    vi.resetModules();
+    const { SignInScreen: Welcome } = await import("../src/features/auth/SignInScreen");
+    const view = render(<Welcome isDemo={false} hasFailed={false} onSignIn={vi.fn()} />);
+    const page = screen.getByRole("main");
+    expect(page.dataset.garden).toBe(color);
+    expect(page.querySelector("img")?.getAttribute("src")).toBe(`/${image}.webp`);
+    expect(screen.getByRole("heading").textContent).toBe(title);
+    expect(page.textContent).toContain(phrase);
+    view.unmount();
+  }
 });
 
-test("getting started is the first button, so nobody has to scroll to sign in", async () => {
-  const onSignIn = landing(false);
-  const [first] = screen.getAllByRole("button");
-  expect(first?.textContent).toBe("Get started with Agara");
-  await userEvent.click(first!);
+test("one family welcome with a direct Google sign-in and privacy link", async () => {
+  const onSignIn = vi.fn(async () => {});
+  render(<SignInScreen isDemo={false} hasFailed={false} onSignIn={onSignIn} />);
+  expect(screen.getByRole("heading").textContent).toBe("Make time for family.");
+  expect(screen.getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy.html");
+  expect(screen.queryByRole("img")).toBeNull();
+  const button = screen.getByRole("button", { name: "Continue with Google" });
+  await userEvent.click(button);
   expect(onSignIn).toHaveBeenCalledOnce();
+  expect(button.hasAttribute("disabled")).toBe(true);
 });
 
-test("in the demo, getting started leads to choosing who to be", () => {
-  landing(true);
-  const start = screen.getByRole("link", { name: "Get started with Agara" });
-  expect(start.getAttribute("href")).toBe("#sign-in");
-  expect(screen.getByRole("button", { name: "Try it as Om" })).toBeTruthy();
+test.each(DEMO_PEOPLE)("choose $name directly on the demo welcome", async person => {
+  const onSignIn = vi.fn(async () => {});
+  render(<SignInScreen isDemo hasFailed={false} onSignIn={onSignIn} />);
+  await userEvent.click(screen.getByRole("button", { name: "Try it as " + person.name }));
+  expect(onSignIn).toHaveBeenCalledWith(person.id);
 });
 
-test("a family noticeboard shows what Agara helps with", () => {
-  landing(false);
-  const board = screen.getByRole("region", { name: "Family noticeboard" });
-  for (const note of ["Call Dadi this evening ❤️", "Riya's birthday", "Sunday family dinner at 8", "— Mom"]) {
-    expect(within(board).getByText(note, { exact: false })).toBeTruthy();
-  }
-});
-
-test("the little things it remembers are shown as a scrapbook", () => {
-  landing(false);
-  const book = screen.getByRole("region", { name: "Because the little things matter." });
-  for (const thing of [
-    "Dadi likes evening calls",
-    "Riya's birthday is on 4 March",
-    "Papa prefers morning reminders",
-    "Sunday family dinner at 8",
-  ]) {
-    expect(within(book).getByText(thing)).toBeTruthy();
-  }
-});
-
-test("the title is colourful: a few words are marked like on a note", () => {
-  landing(false);
-  const marked = screen.getByRole("heading", { level: 1 }).querySelectorAll("[data-tone]");
-  expect([...marked].map((word) => word.textContent)).toEqual(["help", "remembering.", "time together."]);
-});
-
-test("real family photos are pinned round the title, with nothing for a screen reader to trip on", () => {
-  landing(false);
-  const board = screen.getByRole("region", { name: "Family noticeboard" });
-  const photos = board.querySelectorAll("img");
-  expect(photos.length).toBeGreaterThanOrEqual(5);
-  for (const photo of photos) {
-    expect(photo.getAttribute("src")).toMatch(/^\/photos\/.+\.jpg$/);
-    expect(photo.getAttribute("alt")).toBe("");
-  }
-});
-
-test("getting started sits right under the title", () => {
-  landing(false);
-  const title = screen.getByRole("heading", { level: 1 });
-  const start = screen.getByRole("button", { name: "Get started with Agara" });
-  expect(title.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(title.parentElement?.contains(start)).toBe(true);
+test("failed sign-in can be retried without leaving the page", async () => {
+  const onSignIn = vi.fn(async () => {}).mockRejectedValueOnce(new Error());
+  render(<SignInScreen isDemo={false} hasFailed={false} onSignIn={onSignIn} />);
+  const button = screen.getByRole("button");
+  await userEvent.click(button);
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  await userEvent.click(button);
+  expect(onSignIn).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole("alert")).toBeNull();
 });
