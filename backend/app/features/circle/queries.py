@@ -14,7 +14,7 @@ from app.features.thoughts.queries import as_user
 from .models import Added
 
 COLUMNS = [field.name for field in fields(Added)]
-_CHANGING = [name for name in COLUMNS if name not in ("id", "owner_id", "created_at")]
+_CHANGING = [name for name in COLUMNS if name not in ("id", "owner_id", "created_at", "linked_id")]
 
 
 class PeopleStore(Protocol):
@@ -24,7 +24,8 @@ class PeopleStore(Protocol):
         """In the order they were added."""
 
     async def save(self, person: Added) -> None:
-        """Add or change them. Someone else's person is never changed."""
+        """Add or change them, but not whether they are linked. Someone else's person is never
+        changed."""
 
     async def delete(self, owner_id: UUID, person_id: UUID) -> None: ...
 
@@ -43,8 +44,9 @@ class MemoryPeople:
         return [row for row in self.rows.values() if row.owner_id == owner_id]
 
     async def save(self, person):
-        if self.rows.get(person.id, person).owner_id == person.owner_id:
-            self.rows[person.id] = person
+        before = self.rows.get(person.id, person)
+        if before.owner_id == person.owner_id:
+            self.rows[person.id] = replace(person, linked_id=before.linked_id)
 
     async def delete(self, owner_id, person_id):
         if await self.get(owner_id, person_id):

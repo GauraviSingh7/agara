@@ -8,6 +8,7 @@ import { useWords } from "../../voice/words";
 import type { Gender } from "../auth/api";
 import { LANGUAGES } from "../auth/SetupScreen";
 import { useAuthWords } from "../auth/words";
+import { LinkSection } from "../linking/LinkSection";
 import {
   type AddedPerson,
   addPerson,
@@ -216,6 +217,8 @@ function PersonForm({ person }: { person?: AddedPerson }) {
               </select>
             </Field>
           </fieldset>
+
+          {person && <LinkSection personId={person.id} name={person.nickname} />}
 
           <div className="setup__actions">
             {problem && (

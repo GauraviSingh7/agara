@@ -473,6 +473,42 @@ test("what you just said is shown once, however long the agent thinks", async ()
   vi.useRealTimers();
 });
 
+test("a new answer is shown from its top, and what you say from the bottom", async () => {
+  const chat = serve([me("hello"), agent({ kind: "help", why: "hello" })]);
+  const tops: Record<string, number> = { a1: 300, a2: 900, a3: 1400 };
+  const top = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+    const place = this.tagName === "LI" ? [...(this.parentElement?.children ?? [])].indexOf(this) : -1;
+    return tops[chat.messages[place]?.id ?? ""] ?? 0;
+  });
+  const height = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(2000);
+  let answer: (response: Response) => void = () => undefined;
+  try {
+    const { container } = render(<ChatScreen />);
+    const box = container.querySelector(".chat__scroll") as HTMLElement;
+    await waitFor(() => expect(box.scrollTop).toBe(300 - 16));
+
+    const quick = globalThis.fetch;
+    vi.stubGlobal("fetch", (path: string, init?: RequestInit) =>
+      init?.method === "POST" ? new Promise<Response>((resolve) => (answer = resolve)) : quick(path, init),
+    );
+    fireEvent.change(screen.getByLabelText("Your message"), { target: { value: "Riya and Dadi" } });
+    fireEvent.click(button("Send"));
+    await screen.findByText("Thinking…");
+    expect(box.scrollTop).toBe(2000);
+
+    // One card for each of the two. It starts at the first.
+    const added = [{ ...me("Riya and Dadi"), id: "u2" }, agent(plan(), "a2"), agent(plan({ nickname: "Dadi" }), "a3")];
+    chat.messages = [...chat.messages, ...added];
+    await waitFor(() => {
+      answer(json(added, 201));
+      expect(box.scrollTop).toBe(900 - 16);
+    });
+  } finally {
+    top.mockRestore();
+    height.mockRestore();
+  }
+});
+
 test("words that were refused come back to the box", async () => {
   serve([], { "POST /v1/chat/messages": () => json({ detail: "That is too long." }, 422) });
   render(<ChatScreen />);

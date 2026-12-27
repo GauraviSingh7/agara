@@ -1,0 +1,24 @@
+.link-answers {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link-answers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 18px 0;
+  border-block: 1.5px solid var(--color-line-strong);
+}
+
+.link-means {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0 0 0 1.2em;
+}

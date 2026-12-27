@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { showSamples } from "../features/home/samples";
 import { useWords } from "../voice/words";
 import "./app-nav.css";
 
@@ -17,6 +18,8 @@ const LINKS = [
 export function AppNav() {
   const words = useWords().home;
   const { pathname } = useLocation();
+  // Everything in Explore is a sample for now, so without samples there is nothing to go to.
+  const links = LINKS.filter(({ key }) => key !== "explore" || showSamples());
   const label = (key: (typeof LINKS)[number]["key"]) => (key === "settings" ? words.settings : words.nav[key]);
 
   return (
@@ -26,7 +29,7 @@ export function AppNav() {
       </Link>
       <nav aria-label={words.nav.main}>
         <ul className="app-nav__links">
-          {LINKS.map(({ to, key }) => (
+          {links.map(({ to, key }) => (
             <li key={key}>
               <Link to={to} className="app-nav__link" aria-current={pathname === to ? "page" : undefined}>
                 {label(key)}
