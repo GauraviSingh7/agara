@@ -14,10 +14,12 @@ interface ReplyFormProps {
   token: string;
   to: string;
   hasReplied: boolean;
+  /** There is a question with times above, so answering in words comes second, and is quieter. */
+  isAfterQuestion?: boolean;
 }
 
-export function ReplyForm({ token, to, hasReplied }: ReplyFormProps) {
-  const words = useWords().guest;
+export function ReplyForm({ token, to, hasReplied, isAfterQuestion = false }: ReplyFormProps) {
+  const { locale, guest: words } = useWords();
   const [step, setStep] = useState<Step>(hasReplied ? "sent" : "choose");
   const [way, setWay] = useState<Way>("voice");
   // Never remembered between visits: the next person to open this link may be someone else.
@@ -39,7 +41,9 @@ export function ReplyForm({ token, to, hasReplied }: ReplyFormProps) {
       setLine("");
       setStep(answer === "kept" ? "kept" : "sent");
     } catch (error) {
-      setProblem((error instanceof HttpError && error.message) || words.failed);
+      // The backend's sentences are in English, which Hindi readers are shown too, as before.
+      const isShown = error instanceof HttpError && (locale === "en-IN" || locale === "hi-IN");
+      setProblem((isShown && error.message) || words.failed);
     } finally {
       setIsSending(false);
     }
@@ -113,18 +117,22 @@ export function ReplyForm({ token, to, hasReplied }: ReplyFormProps) {
   }
 
   return (
-    <section className="stack">
+    <section className={`stack${isAfterQuestion ? " reply--after" : ""}`}>
       <h2 className="title">{words.replyTitle(to)}</h2>
 
       {step === "choose" && (
-        <>
-          <button type="button" className="button button--main" onClick={() => answerBy("voice")}>
+        <div className={isAfterQuestion ? "reply__ways" : "stack"}>
+          <button
+            type="button"
+            className={`button ${isAfterQuestion ? "button--quiet" : "button--main"}`}
+            onClick={() => answerBy("voice")}
+          >
             {words.replyByVoice}
           </button>
           <button type="button" className="button button--quiet" onClick={() => answerBy("text")}>
             {words.writeBack}
           </button>
-        </>
+        </div>
       )}
 
       {step === "voice" && (

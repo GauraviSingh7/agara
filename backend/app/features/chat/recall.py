@@ -6,7 +6,8 @@ from datetime import datetime
 from uuid import UUID, uuid5
 
 from app.agent.follow_up import Call
-from app.features.moments.models import Moment
+from app.features.moments.models import Moment, now
+from app.features.suggestions.sets import SuggestionSet
 from app.voice.context import Person, VoiceContext
 
 from .models import (
@@ -20,17 +21,19 @@ from .models import (
     MemoryCard,
     MomentCard,
     MoveCard,
+    NearbyCard,
     NoTimesCard,
     PlanCard,
     ReminderCard,
+    SuggestionsCard,
     TalkedCard,
     ThoughtCard,
     WhoCard,
 )
 
 MESSAGES_TOLD = 6
-# A card for each person they named, and never more than this.
-MOST_ANSWERS = 4
+# The most cards that answer one message.
+MOST_CARDS = 5
 LONGEST_TOLD = 200
 ABOUT_A_CALL = MomentCard | MoveCard | CancelCard | DroppedCard
 
@@ -52,6 +55,8 @@ class Recall:
     asks_talked: UUID | None = None
     # A "no" can say something about what was shown last, such as that no time suits.
     may_be_answered: bool = False
+    # Places were shown last, and wait for a tap.
+    shows_places: SuggestionsCard | None = None
     # Everything read from the chat for this, oldest first.
     messages: list[ChatMessage] = field(default_factory=list)
 
@@ -100,8 +105,20 @@ async def recall(ctx: VoiceContext, me: UUID, before: ChatMessage | None = None)
         asks_me=moment if is_asked and moment.other_id == me and moment.is_open else None,
         asks_talked=messages[-1].id if is_talked else None,
         may_be_answered=is_asked or isinstance(last, DroppedCard | MoveCard | NoTimesCard),
+        shows_places=last if await _waits_for_a_tap(ctx, last) else None,
         messages=everything,
     )
+
+
+async def _waits_for_a_tap(ctx: VoiceContext, card: Card | None) -> bool:
+    one = await _set_of(ctx, card)
+    return one is not None and one.state_at(now()) in ("made", "sent")
+
+
+async def _set_of(ctx: VoiceContext, card: Card | None) -> SuggestionSet | None:
+    if not isinstance(card, SuggestionsCard) or ctx.suggestions is None:
+        return None
+    return await ctx.suggestions.sets.get(card.set_id)
 
 
 def _last_answer(messages: list[ChatMessage]) -> list[ChatMessage]:
@@ -111,7 +128,7 @@ def _last_answer(messages: list[ChatMessage]) -> list[ChatMessage]:
         return []
     asked = next((m for m in reversed(messages) if m.author == "me"), None)
     answers = [
-        m for m in messages if asked and m.id in {answer_id(asked, n) for n in range(MOST_ANSWERS)}
+        m for m in messages if asked and m.id in {answer_id(asked, n) for n in range(MOST_CARDS)}
     ]
     if messages[-1] in answers:
         return answers
@@ -123,9 +140,21 @@ def answer_id(message: ChatMessage, number: int = 0) -> UUID:
     return uuid5(message.id, f"answer {number}" if number else "answer")
 
 
+async def nickname_of(ctx: VoiceContext, me: UUID, owner_id: UUID, person_id: UUID) -> str | None:
+    """The other person in something of `owner_id`'s, by the name this person uses for them."""
+    if owner_id == me:
+        person = await ctx.directory.person(me, person_id)
+        return person.nickname if person else None
+    for person in await ctx.directory.people(me):
+        if person.user_id == owner_id:
+            return person.nickname
+    return (await ctx.directory.profile(owner_id)).name
+
+
 async def with_a_call(ctx: VoiceContext, me: UUID) -> set[UUID]:
     """The people in their circle they have a call with that is agreed and still ahead."""
-    found = [await person_in(ctx, me, moment) for moment in await ctx.moments.agreed(me)]
+    ahead = [moment for moment in await ctx.moments.agreed(me) if moment.is_ahead]
+    found = [await person_in(ctx, me, moment) for moment in ahead]
     return {person.id for person in found if person}
 
 
@@ -144,13 +173,28 @@ def _waits(card: Card | None) -> bool:
 
 
 async def _moments_in(ctx: VoiceContext, messages: list[ChatMessage]) -> dict[UUID, Moment | None]:
-    """The calls that these messages are about, each asked for once."""
-    ids = list({m.card.moment_id for m in messages if isinstance(m.card, ABOUT_A_CALL)})
-    return dict(zip(ids, await asyncio.gather(*map(ctx.moments.get, ids)), strict=True))
+    """The calls and meetings that these messages are about, each asked for once."""
+    about = {key: message.card for message in messages if (key := _key_of(message.card))}
+    found = await asyncio.gather(*(_read_moment(ctx, card) for card in about.values()))
+    return dict(zip(about, found, strict=True))
+
+
+async def _read_moment(ctx: VoiceContext, card: Card) -> Moment | None:
+    if isinstance(card, ABOUT_A_CALL):
+        return await ctx.moments.get(card.moment_id)
+    # A set that was sent is a meeting too, so "cancel it" and "I'm busy then" find it.
+    one = await _set_of(ctx, card)
+    return await ctx.moments.get(one.moment_id) if one and one.moment_id else None
+
+
+def _key_of(card: Card | None) -> UUID | None:
+    if isinstance(card, ABOUT_A_CALL):
+        return card.moment_id
+    return card.set_id if isinstance(card, SuggestionsCard) else None
 
 
 def _moment_of(known: dict[UUID, Moment | None], me: UUID, card: Card | None) -> Moment | None:
-    moment = known.get(card.moment_id) if isinstance(card, ABOUT_A_CALL) else None
+    moment = known.get(_key_of(card))
     return moment if moment and me in (moment.asker_id, moment.other_id) else None
 
 
@@ -160,9 +204,13 @@ async def _person_of(
     match card:
         case MomentCard() | MoveCard() | CancelCard() | DroppedCard():
             return moment and await person_in(ctx, me, moment)
+        case SuggestionsCard():
+            if moment:
+                return await person_in(ctx, me, moment)
+            person_id = card.request and card.request.person_id
         case PlanCard() | NoTimesCard() | WhoCard():
             person_id = card.request.person_id
-        case CallCard() | TalkedCard() | MemoryCard() | MemoriesCard():
+        case CallCard() | TalkedCard() | MemoryCard() | MemoriesCard() | NearbyCard():
             person_id = card.person_id
         case ThoughtCard():
             thought = await ctx.thoughts.get(card.owner_id, card.thought_id)
@@ -188,13 +236,14 @@ async def _told(
         case MoveCard():
             if not card.options:
                 return f"I found no other time with {name} then."
-            return f"Shall I move the call with {name} to one of {_times(card.options, zone)}?"
+            times = _times(card.options, zone)
+            return f"Shall I move the {_kind(moment)} with {name} to one of {times}?"
         case CancelCard():
-            return f"Shall I cancel the call with {name}?"
+            return f"Shall I cancel the {_kind(moment)} with {name}?"
         case DroppedCard():
             return (
-                f"You deleted the call with {name} from your calendar. Shall I cancel it, find"
-                " another time, or keep it?"
+                f"You deleted the {_kind(moment)} with {name} from your calendar. Shall I"
+                " cancel it, find another time, or keep it?"
             )
         case MomentCard():
             return f"{name}: {_status(moment, me, zone)}" if moment else "That call is gone."
@@ -202,6 +251,10 @@ async def _told(
             return f"I found no time with {name} then."
         case CallCard():
             return f"You could phone {name}."
+        case SuggestionsCard():
+            return f"Places to meet {name}, to choose from on the card."
+        case NearbyCard():
+            return f"You and {name} are both up for a plan."
         case TalkedCard():
             return f"Did you and {name} talk?"
         case WhoCard():
@@ -219,15 +272,22 @@ async def _told(
     return "I did not understand that."
 
 
+def _kind(moment: Moment | None) -> str:
+    return "meeting" if moment and moment.is_meeting else "call"
+
+
 def _status(moment: Moment, me: UUID, zone) -> str:
+    """The AI reads this. The place is never in it, as the other person may have typed it."""
+    # "agreed" stays the first word, which `follow_up.py` looks for.
+    to_meet = " to meet in person" if moment.is_meeting else ""
     if moment.state == "agreed":
-        return f"agreed for {_time(moment.chosen_start, zone)}"
+        return f"agreed{to_meet} for {_time(moment.chosen_start, zone)}"
     if moment.state in ("closed", "withdrawn"):
         return "called off"
     if moment.state == "suggesting":
         return "asked, and no time suits both yet"
     who = "the person asked them" if moment.asker_id == me else "they asked the person"
-    return f"{who}, no answer yet, on offer: {_times(moment.options, zone)}"
+    return f"{who}{to_meet}, no answer yet, on offer: {_times(moment.options, zone)}"
 
 
 def _times(times: list[datetime], zone) -> str:

@@ -1,0 +1,150 @@
+/* Suggested places, the choices about them, and what you like. Names can be long, so they wrap. */
+
+.suggestions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion {
+  padding: 12px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.suggestion__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.suggestion__body--crossed {
+  text-decoration: line-through;
+  color: var(--color-muted);
+}
+
+.suggestion__name {
+  font-weight: 600;
+}
+
+.suggestion__reason {
+  font-size: var(--text-small);
+}
+
+.suggestion__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.suggestion__map,
+.suggestion__tastes {
+  display: inline-block;
+  padding: 8px 0;
+}
+
+/* A source's host name can be long, so the two links wrap under each other. */
+.suggestion__links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The button and the lines that follow it share one space, so the card below stays put. */
+.finder {
+  min-height: 56px;
+}
+
+.suggestion__why {
+  padding-inline: 0;
+}
+
+.suggestion__found {
+  font-size: 13px;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+/* A whole row to tap, for hands that shake a little. */
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--color-ink);
+}
+
+/* The name takes what the two buttons leave, so the rows line up on a narrow phone too. */
+.taste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.taste__name {
+  overflow-wrap: anywhere;
+}
+
+.toggle {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--color-line-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  font-size: var(--text-small);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toggle[aria-pressed="true"] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.toggle:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The same space between its parts as the settings group around it. */
+.setup__tastes {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+
+.taste__summary {
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}

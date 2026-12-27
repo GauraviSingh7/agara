@@ -1,7 +1,27 @@
 import { request } from "../../voice/http";
 import type { ThoughtView } from "../../voice/thought";
+import type { NearbyCard } from "../nearby/api";
+import type { SuggestionsCard } from "../suggestions/api";
 
 export const CHAT_PATH = "/v1/chat/messages";
+
+/** A Google Meet, a phone call, or two people in the same place. */
+export type Way = "meet" | "phone" | "in_person";
+
+/** Where two people meet, always from the side of whoever is looking. */
+export interface PlaceOut {
+  /** "my_home" is the home of the person looking, "their_home" of the other one. */
+  kind: "named" | "near" | "my_home" | "their_home" | "open";
+  /** Only for "named" and "near". A person typed them, so they are only ever shown as text. */
+  words: string | null;
+  map_url: string | null;
+}
+
+/** How they will talk or meet. The place is null unless it is in person. */
+interface Meeting {
+  way: Way;
+  place: PlaceOut | null;
+}
 
 export interface WhoCard {
   kind: "who";
@@ -11,7 +31,7 @@ export interface WhoCard {
 }
 
 /** What the agent understood. Nothing is sent before the person says yes. */
-export interface PlanCard {
+export interface PlanCard extends Meeting {
   kind: "plan";
   nickname: string;
   /** It reaches their own chat. Otherwise it goes by WhatsApp. */
@@ -31,14 +51,18 @@ export interface PlanCard {
   is_apart: boolean;
   /** They asked for it every week, and this is only the next call. */
   is_only_once: boolean;
-  /** They asked to see each other, and only a call can be planned. */
-  is_in_person: boolean;
   /** Asked for again each week, after a yes. */
   repeats: Repeats | null;
   /** The agent brought this up by itself, for a call that is every week. */
   is_again_this_week: boolean;
   /** What they once said about this person that these times fit. */
   because: string[];
+  /** In person, with the place still open, and someone with the app to suggest places to. */
+  can_suggest?: boolean;
+  /** They have not yet said which area they are usually in, which a search needs. */
+  needs_area?: boolean;
+  /** A search for places goes on in the background, or ended with nothing. */
+  places?: "looking" | "none" | null;
 }
 
 export interface CallCard {
@@ -52,26 +76,29 @@ export interface CallCard {
   /** Where that time is kept now. Null once it was removed or moved. */
   kept_in?: "reminders" | "calendar" | null;
   left_out: string | null;
+  /** "in_person": someone who can only be rung, so they are rung now to agree on meeting. */
+  way: "phone" | "in_person";
+  place: PlaceOut | null;
 }
 
-/** After a call: "Did you two talk?" */
+/** Afterwards: "Did you two talk?", or "Did you two meet?" */
 export interface TalkedCard {
   kind: "talked";
   nickname: string;
   person_id: string;
   language: string;
+  way: Way;
   answer: "yes" | "no" | null;
 }
 
 /** A request to talk, as this person sees it. */
-export interface MomentCard {
+export interface MomentCard extends Meeting {
   kind: "moment";
   moment_id: string;
   nickname: string;
   is_mine: boolean;
   has_app: boolean;
   minutes: number;
-  way: "meet" | "phone";
   /** out_of_times: nothing left suits both, and the asker can let the agents look further. */
   state: "asking" | "agreed" | "none_suited" | "out_of_times" | "cancelled" | "over";
   /** The agreed time that was given up, when the call was moved or cancelled. */
@@ -92,7 +119,7 @@ export interface MomentCard {
 }
 
 /** Other times for a call. The agreed time stands until they say yes. */
-export interface MoveCard {
+export interface MoveCard extends Meeting {
   kind: "move";
   nickname: string;
   /** The agreed time. Null while they are still being asked. */
@@ -104,7 +131,7 @@ export interface MoveCard {
   minutes: number | null;
 }
 
-export interface CancelCard {
+export interface CancelCard extends Meeting {
   kind: "cancel";
   nickname: string;
   has_app: boolean;
@@ -112,7 +139,7 @@ export interface CancelCard {
 }
 
 /** They deleted an agreed call in Google Calendar. */
-export interface DroppedCard {
+export interface DroppedCard extends Meeting {
   kind: "dropped";
   nickname: string;
   has_app: boolean;
@@ -133,6 +160,7 @@ export type Repeats = "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
 
 export interface ReminderLine {
   reminder_id: string;
+  next_free?: boolean;
   what: string;
   /** Null when they said no time. */
   at: string | null;
@@ -205,7 +233,7 @@ export type HelpWhy =
 export type Card =
   | WhoCard
   | PlanCard
-  | { kind: "no_times"; nickname: string }
+  | { kind: "no_times"; nickname: string; way: Way }
   | CallCard
   | MomentCard
   | MoveCard
@@ -218,6 +246,8 @@ export type Card =
   | MemoryCard
   | MemoriesCard
   | CalendarCard
+  | SuggestionsCard
+  | NearbyCard
   | { kind: "help"; why: HelpWhy };
 
 export interface Message {
@@ -248,9 +278,17 @@ export const getMessage = (id: string) => request<Message>(`${CHAT_PATH}/${id}`)
 export const choosePerson = (id: string, personId: string) =>
   send<Message>(`${CHAT_PATH}/${id}/person`, "POST", { person_id: personId });
 
+/** What a plan for meeting can change with its yes. */
+export interface YesChanges {
+  /** The place as they typed it. "" leaves it open, and absent means as shown. */
+  place?: string;
+  /** Plan it again as a call. Nothing is sent by this. */
+  as_call?: boolean;
+}
+
 /** Without words, the voice note from the chat is sent. */
-export const sayYes = (id: string, words: string | null) =>
-  send<Message>(`${CHAT_PATH}/${id}/yes`, "POST", { words });
+export const sayYes = (id: string, words: string | null, changes?: YesChanges) =>
+  send<Message>(`${CHAT_PATH}/${id}/yes`, "POST", { words, ...changes });
 
 export const answerTalked = (id: string, talked: boolean) =>
   send<Message>(`${CHAT_PATH}/${id}/talked`, "POST", { talked });

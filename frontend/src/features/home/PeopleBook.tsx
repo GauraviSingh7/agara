@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { Link } from "react-router-dom";
 import { useWords } from "../../voice/words";
 import { dayOf } from "../../voice/when";
+import { Nearby } from "../nearby/Nearby";
 import type { Friend } from "./data";
 
 const TONES = ["rust", "blue", "ink"] as const;
@@ -66,7 +67,9 @@ export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookPr
   };
 
   const status = (entry: Friend) =>
-    entry.nextCall ? words.home.callOn(dayOf(entry.nextCall, words.locale)) : null;
+    entry.nextCall
+      ? (entry.isMeeting ? words.home.meet.on : words.home.callOn)(dayOf(entry.nextCall, words.locale))
+      : null;
 
   return (
     <section className="people" aria-labelledby="people-title">
@@ -101,12 +104,13 @@ export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookPr
                 {words.home.addReminder}
               </button>
             </div>
-            <div className="people__more">
-              {friend.canEdit && (
+            {/* Keyed, so what was opened or said for one person never shows under another. */}
+            {friend.hasApp && <Nearby key={friend.id} personId={friend.id} name={friend.name} />}
+            {friend.canEdit && (
+              <div className="people__more">
                 <Link to={`/people/${friend.id}`}>{words.home.editPerson(friend.name)}</Link>
-              )}
-              <Link to="/people/new">{words.home.addSomeone}</Link>
-            </div>
+              </div>
+            )}
           </div>
 
           <div className="book">
@@ -179,6 +183,9 @@ export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookPr
                 ))}
               </ol>
             </div>
+            <Link to="/people/new" className="button button--main book__add">
+              <span aria-hidden="true">+</span> {words.home.addSomeone}
+            </Link>
           </div>
         </>
       ) : (

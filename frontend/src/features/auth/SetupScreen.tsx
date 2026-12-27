@@ -5,6 +5,7 @@ import type { Gender, Me, Setup } from "./api";
 import { AppNav } from "../../ui/AppNav";
 import { Field } from "../../ui/Field";
 import { CalendarSection } from "../calendar/CalendarSection";
+import { TastesSection } from "../suggestions/TastesSection";
 import { DEMO_PEOPLE } from "./session";
 import { useAuthWords } from "./words";
 
@@ -213,6 +214,7 @@ export function SetupScreen({ me, onSave, onSignOut }: Props) {
         {!isFirstTime && (
           <div className="setup__form">
             <CalendarSection />
+            <TastesSection />
           </div>
         )}
       </main>

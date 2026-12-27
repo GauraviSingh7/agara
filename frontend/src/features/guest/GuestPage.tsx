@@ -3,11 +3,13 @@ import { HttpError } from "../../voice/http";
 import { Letter } from "../../voice/Letter";
 import { ThoughtContent } from "../../voice/ThoughtContent";
 import { useLiveThought } from "../../voice/thought";
-import { useWords, WordsProvider, wordsFor } from "../../voice/words";
+import { useWords, WordsProvider } from "../../voice/words";
+import { useGuestPageWords } from "../../voice/words/guest";
 import { type GuestThought, openThought } from "./api";
 import { DeleteAnswer } from "./DeleteAnswer";
 import { PickTime } from "./PickTime";
 import { ReplyForm } from "./ReplyForm";
+import "./scripts.css";
 
 type Opening =
   | { state: "loading" }
@@ -44,7 +46,7 @@ export function GuestPage({ token, firstLanguage }: GuestPageProps) {
   }, [open]);
 
   const language = opening.state === "open" ? opening.thought.listener_language : firstLanguage;
-  const words = wordsFor(language);
+  const words = useGuestPageWords(language);
   useEffect(() => {
     // The language of the interface, so a screen reader uses the right voice.
     document.documentElement.lang = words.locale;
@@ -86,8 +88,16 @@ function OpenLetter({ token, initial, load }: OpenLetterProps) {
         <PickTime token={token} from={thought.from_name} initial={thought.moment} />
       )}
       {thought.from_phone && <CallBack name={thought.from_name} phone={thought.from_phone} />}
-      <ReplyForm token={token} to={thought.from_name} hasReplied={initial.replied} />
-      <p className="note">{words.neverAsks}</p>
+      <ReplyForm
+        token={token}
+        to={thought.from_name}
+        hasReplied={initial.replied}
+        isAfterQuestion={Boolean(thought.moment)}
+      />
+      <p className="promise">
+        <span aria-hidden="true">* </span>
+        {words.neverAsks}
+      </p>
     </main>
   );
 }

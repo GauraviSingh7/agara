@@ -76,7 +76,15 @@ def test_busy_now_moves_the_call_that_was_just_agreed(om, riya, agreed, tell_age
     assert calendars.booked == [at(agreed["chosen_start"]), at(asked["options"][0])]
 
 
-@pytest.mark.parametrize("words", ["with riya change time slot", "time badal do", "reschedule it"])
+@pytest.mark.parametrize(
+    "words",
+    [
+        "with riya change time slot",
+        "time badal do",
+        "reschedule it",
+        "Riya ke liye koi aur din dekho",
+    ],
+)
 def test_plain_words_for_a_change_need_no_luck(om, agreed, tell_agent, words):
     # The AI takes it for something else.
     card = tell_agent(om, words, about="other", call=1)["card"]

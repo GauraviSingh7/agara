@@ -102,3 +102,15 @@ def test_a_reminder_for_every_week_is_known_to_repeat():
 def test_an_hour_the_ai_skipped(said, what, at):
     errand = {"intent": "remind", "remind_of": what, "day": "tomorrow"}
     assert read(TwoForms(errand), said).when.at == at
+
+
+def test_an_hour_next_to_a_part_of_the_day():
+    errand = {"intent": "other", "day": "tomorrow", "part": "morning"}
+    request = read(TwoForms(errand), "kal subah 7 baje utha dena")
+    assert (request.intent, request.when.at, request.when.part) == ("remind", time(7), "any")
+
+
+def test_note_this_down_is_a_reminder_whatever_the_ai_says():
+    talk = {"intent": "send_thought", "name_said": "Dadi", "person": "Dadi"}
+    got = read(TwoForms({"intent": "other"}, talk), "Note kar lo, Dadi ko photos bhejni hai")
+    assert (got.intent, got.remind_of) == ("remind", "Dadi ko photos bhejni hai")

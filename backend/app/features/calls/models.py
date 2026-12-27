@@ -31,3 +31,9 @@ class StartCallRequest(BaseModel):
 class StartCallResponse(BaseModel):
     call_id: UUID
     link: str
+
+
+class FreeUntil(BaseModel):
+    """None when we can't be sure, and the note then names no time."""
+
+    free_until: datetime | None

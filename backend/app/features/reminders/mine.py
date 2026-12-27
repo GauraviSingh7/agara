@@ -59,7 +59,7 @@ async def put_in_calendar(ctx: VoiceContext, reminder: Reminder, adds: bool = Tr
 
 
 async def leave_calendar(ctx: VoiceContext, reminder: Reminder) -> None:
-    if not reminder.person_id:
+    if not reminder.person_id or reminder.next_free:
         return
     try:
         await ctx.calendars.remove_own(reminder.owner_id, reminder.id)
@@ -115,6 +115,11 @@ async def _settle(ctx: VoiceContext, owner_id: UUID, reminder_id: UUID, state: s
 async def remind_due(ctx: VoiceContext) -> list[Reminder]:
     """Tell first and mark second. Cut off in between, it is told again, which adds nothing."""
     due = await ctx.reminders.due()
+    await deliver(ctx, due)
+    return due
+
+
+async def deliver(ctx: VoiceContext, due: list[Reminder]) -> None:
     for reminder in due:
         card: Card = ReminderCard(reminder_id=reminder.id, is_due=True)
         if reminder.person_id:
@@ -125,7 +130,6 @@ async def remind_due(ctx: VoiceContext) -> list[Reminder]:
             await _plan_next(ctx, reminder)
             await _tick_off_earlier(ctx, reminder)
         await ctx.reminders.mark_fired(reminder.id)
-    return due
 
 
 async def _tick_off_earlier(ctx: VoiceContext, reminder: Reminder) -> None:

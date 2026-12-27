@@ -1,0 +1,310 @@
+{
+ "status": "completed",
+ "output": [
+  {
+   "role": "assistant",
+   "parts": [
+    {
+     "type": "dynamic-tool",
+     "toolName": "web_search",
+     "state": "output-available",
+     "input": {
+      "query": "cafe in Kochi meeting from Kakkanad Fort Kochi"
+     },
+     "output": {
+      "results": [
+       {
+        "title": "cafe in Kochi meeting from Kakkanad Fort Kochi",
+        "url": "https://exa.ai/library/places?ids=9dzpxzpzpg6%2Cm2svb2wl0ms%2Ctb3zx4grnb7%2C36l598zjkg2%2C6mtrt78krdw%2C7gbzr7966j4%2Cp4btgk6b293%2Cc1x12wq58p4%2Cn4tswbkg73g%2Cb9l29yszhcq",
+        "highlights": [
+         " · rated 4.4 (268)\n8. Urban Blend — Infopark Campus, Kochi, Kakkanad, Kerala 682042, India, Infopark Campus · Café · rated 4.8 (",
+         "ark Campus · Coffee Shop · rated 4.1 (903)\n10. ALUVA CAFE | Kakkanad,Kochi — Juma Masjid, Navajeevan Towers, 12/605, opposite to"
+        ]
+       },
+       {
+        "title": "Forwords Library Cafe, Kakkanad | Library Café Open till Midnight",
+        "url": "https://www.forwords.co/",
+        "highlights": [
+         "# Library café in Kakkanad, Kochi Where Books Meet Coffee\n\nRead, work and relax in a q",
+         " order.\n\n- Tower 2, Saradhy Towers, near Navodaya Junction, Kakkanad\n- Mon – Sun · 10 AM – midnight\n\n## A Glimpse Inside\n\nShelve",
+         "lets and parking available.\n\nForwords Library Café\n\n29G7+5G Kakkanad, Kerala · Saradhy Towers, Kakkanad, Kochi 682030"
+        ]
+       },
+       {
+        "title": "Hangout Spot in Kakkanad Kochi | Tonico Cafe",
+        "url": "https://findinkochi.com/tonico-cafe",
+        "highlights": [
+         "### Tonico Cafe \n\n- Seaport - Airport Rd, CSEZ, Kakkanad, Kochi,Kerala 682037 \n\n### Tonico Cafe, Kakkanad \n\nTonico Cafe is one of the most well-known cafés in Kakkanad, especially popular among youngsters, professionals, and la"
+        ]
+       },
+       {
+        "title": "Kochi Kapital Kafe | Best cafe in fort kochi | Kochi Kapital Kafe, Peter Celli Street, Fort Nagar, Fort Kochi, Kochi, Kerala, India",
+        "url": "https://www.kochikapitalkafe.com/",
+        "highlights": [
+         "As one of Fort Kochi’s top rated restaurant and\n\n...\n\nSet in a serene, minimalis"
+        ]
+       },
+       {
+        "title": "The Grand Upstairs | Best Cafe in Fort Kochi",
+        "url": "https://thegrandupstairs.com/",
+        "highlights": [
+         "ress\n\nBastian St, opposite Santa Cruz Basilica, Fort Nagar, Fort Kochi, Kochi, Kerala 682001\n\nPhone\n\n+91 9495 161616\n\nEmail\n\nthegr"
+        ]
+       },
+       {
+        "title": "20 Best cafes in Kochi for 2026",
+        "url": "https://www.stanzaliving.com/blog/cafes-in-kochi",
+        "highlights": [
+         "### 19. Tonico Cafe\n\nA coffee, burgers and desserts cafe in Kakkanad that serves the IT corridor population on that side of the city. Good daily option for anyone based in Kakkanad who wants something more than a chain coffee shop. Worth knowing alongside PG in Kakkanad.\n\n- Location: Kakkanad, Kochi\n- Average Cost for Two: Rs 50"
+        ]
+       },
+       {
+        "title": "15 Cafes to Work From in Kochi (Laptop-Friendly) (2026)",
+        "url": "https://coworkingers.com/best-work-cafe-in-kochi/",
+        "highlights": [
+         "vember 2026. They are grouped into three parts of the city. Fort Kochi and Mattancherry have the old heritage and art cafes. Panam",
+         "nthra in Ernakulam have newer coffee bars close to MG Road. Kakkanad and Edappally suit people who work near Infopark or travel on the Seaport–Airport Road.\n\nOne thing to plan for: Fort Kochi is far from the business districts. It is a long drive or a",
+         " day, but if you have meetings in the city, an Ernakulam or Kakkanad cafe will save you time. For a full list of shared offices,",
+         " Quick picks\n\n- Best for a long work session: Qissa Cafe in Fort Kochi. Its listing marks it as work friendly, with Wi-Fi and book",
+         " Kapital Kafe (8:30 am).\n- Open late: Wild Buff's Coffee in Kakkanad stays open until about 1 am. Adhira & Appa Coffee and Starb",
+         "dachira Road.\n- Near the metro: Starbucks inside Lulu Mall, Edappally, close to Edappally metro station.\n\n## Fort Kochi and Mattancherry\n\nThese are t",
+         " Price for two: about ₹600 for two (November 2026)\n\n### 14. Starbucks, Lulu Mall\n\n...\n\nIt was the first Starbucks in Kerala.\n\n...\n\n- Area: E",
+         " Address: G51A, ground floor, Lulu Mall, Edappally\n- Hours: 9 am to 11 pm\n- Good for: quick work sessions, meetings on the go\n- Price for two: about ₹900 for two (November 2026)\n\n### 15. Boulangerie Art Cafe\n\n...\n\nBoulang"
+        ]
+       },
+       {
+        "title": "12 Best Cafes in Kochi (Kerala) - 2026",
+        "url": "https://www.holidify.com/pages/cafes-in-kochi-376.html",
+        "highlights": [
+         "ad, chicken steak, sizzling\n\n...\n\n> Location: Two outlets - Kakkanad and Angamali Average cost for two: INR 400 Timings: 11:00 A"
+        ]
+       },
+       {
+        "title": "FAQ: Hours, Bookings & Events | Forwords Library Cafe",
+        "url": "https://www.forwords.co/faq/",
+        "highlights": [
+         "ary Cafe?\n\nTower 2, Saradhy Towers, near Navodaya Junction, Kakkanad, Kochi, Kerala 682030. The Google Plus Code is 29G7+5G Kakkanad, Kerala. Use the Get directions button for Google Maps.\n\nCa"
+        ]
+       },
+       {
+        "title": "The 50 best coffee shops and best cafes in Kochi (Cochin)",
+        "url": "https://wanderlog.com/list/geoCategory/16900/best-coffee-shops-and-best-cafes-in-kochi-cochin",
+        "highlights": [
+         "3\n\n(8282)\n\n4.0\n\n(22)\n\nTonico Cafe, located opposite CSEZ in Kakkanad, offers a relaxed atmosphere with a perfect blend of cozy a"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "type": "dynamic-tool",
+     "toolName": "web_search",
+     "state": "output-available",
+     "input": {
+      "query": "museum in Kochi meeting from Kakkanad Fort Kochi"
+     },
+     "output": {
+      "results": [
+       {
+        "title": "Indo-Portuguese Museum, Fort Kochi, Ernakulam, Kerala, India",
+        "url": "https://www.keralatourism.org/kochi/indo-portuguese-museum-fort-kochi.php",
+        "highlights": [
+         "## Indo-Portuguese Museum\n\n The Indo-Portuguese Museum, located within the premises of the Bishop’s House, display",
+         "ollection of artefacts that reveal the Portuguese legacy in Fort Kochi and the surrounding areas. The collection is divided into t"
+        ]
+       },
+       {
+        "title": "Ernakulam District Heritage Museum at Bastion Bungalow, Fort Kochi - A Historic Attraction",
+        "url": "https://www.archaeology.kerala.gov.in/pages/district-heritage-museum-bastion-bungalow-fort-kochi/50",
+        "highlights": [
+         "w \n\nErnakulam District Heritage Museum in Bastion Bungalow, Fort Kochi, is one of the main attractions of Kochi, a historic city a",
+         " District Heritage Museum, Bastion Bungalow, Napier Street, Fort Kochi, Ernakulam, 682001"
+        ]
+       },
+       {
+        "title": "Indo-Portuguese Museum",
+        "url": "https://exa.ai/library/place/h20jd0v3j9k",
+        "highlights": [
+         "# Indo-Portuguese Museum\n\nIndo-Portuguese Museum is a history museum in Fort Kochi, State of Kerala, India.\n\nMuseum at Fort Kochi with exhibits & artifacts that show Portuguese influence on area art & culture.\n\n## Overview\n\nThis small museum in Fort Kochi preserves the cultural fusion of Indian and Portuguese heri",
+         "le, and free parking is available nearby. The atmosphere is peaceful and culturally rich, though photography is prohibited inside. While the site is accessible, the basement can have a smell from water, and a nearby was"
+        ]
+       },
+       {
+        "title": "Indo-Portuguese Museum, Fort Kochi - Kochi Signal online directory",
+        "url": "https://kochisignal.com/directory/indo-portuguese-museum-fort-kochi/",
+        "highlights": [
+         "# Indo-Portuguese Museum, Fort Kochi \n\n The Indo-Portuguese Museum in Fort Kochi is a captivating destination for those\n\n...\n\n### Quick Contact\n\nVismaya Building, Infopark, Kakkanad\n\nPhone: +91 9867 886 898 (+919867886898) Email: info@kochis"
+        ]
+       },
+       {
+        "title": "Maritime Museum, Fort Kochi, Ernakulam, Kerala, India",
+        "url": "https://www.keralatourism.org/kochi/maritime-museum-fort-kochi.php",
+        "highlights": [
+         "e INS Dronacharya, the Navy’s gunnery and missile school in Fort Kochi, and you will find that the structure itself is a museum pi"
+        ]
+       },
+       {
+        "title": "HISTORY",
+        "url": "https://www.keralatourism.org/images/ebooks/pdf/fortkochi_e_brochure.pdf",
+        "highlights": [
+         " Airport, 43.6 km away\n\nVyttila Mobility Hub, 17.2 km away\n\nIndo-Portuguese Museum, Bishop Kureethara Road\n\nThe Museum has on display various ",
+         "al days\n\nAs one of the early group of foreigners to sail to Fort Kochi, occupy and subsequently colonize the region, the Portuguese have left a legacy that is still very much alive. The Indo-Portuguese Museum is a true testimony to this unique bond that Portugal share",
+         "n particular. Located inside the Bishop’s House compound in Fort Kochi, the Indo-Portuguese Museum showcases the Portuguese influence on the art and architect",
+         "ltural heritage of Portugal and the Portuguese influence on Fort Kochi. This project was executed by the late Joseph Kureethra who"
+        ]
+       },
+       {
+        "title": "Indo‑Portuguese Museum (Fort Kochi) | Asian Trails India",
+        "url": "https://www.asiantrailsindia.com/kerala-tourism-/indo%E2%80%91portuguese-museum-(fort-kochi)",
+        "highlights": [
+         "\n...\n\n###### Best Time to Visit\n\nThe best time to visit the Indo-Portuguese Museum is from October to March, when Kochi’s weather is cool and ideal for exploring Fort Kochi’s colonial quarters.\n\nMuseum Timings:\n\n- Tuesday to Sunday:",
+         "10:00 AM – 5:00 PM\n- Closed on Mondays and public holidays\n\nEntry Fee: ₹20 (Indians), ₹50 (foreign nationals); discounts for students.\n\n###### How to Reach\n\n- Location: Bishop’s House Compound, Fort Kochi, Ernakulam District, Kerala\n- Nearest Airport: Cochin Inter",
+         "INDIA 2nd Floor, KC Arcade, Thuthiyoor Rd, near CSEZ, CSEZ, Kakkanad, Kerala 682030 +918593818585 +918593828585"
+        ]
+       },
+       {
+        "title": "Museums in Kochi, List of Famous Museums Kochi, Maritime Museum",
+        "url": "https://www.kochionline.in/guide/museums-in-kochi",
+        "highlights": [
+         "## Indo-Portuguese Museum in Kochi \n\nThe Indo-Portuguese Museum is located in Fort Kochi and it has greatly preserved the Christian Art Heritage. Th",
+         "n, Treasure and Civil Life.\n\nAddress: Bishop Kureethara Rd, Fort Kochi, Kochi, Kerala 682001 \n\nVisiting Hours: 9 am to 1 pm and 2 pm to 6 pm. Closed on Mondays and all Public Holidays.\n\nPhone: 1800 42"
+        ]
+       },
+       {
+        "title": "Museums in Kochi: history, folklore and free galleries",
+        "url": "https://indiago.app/en/kochi/museums/",
+        "highlights": [
+         "Indo-Portuguese Museum Church silver upstairs, the original Portuguese fort walls in the basement Details →\n\n...\n\n### Colonial history\n\nThe Indo-Portuguese Museum in the Bishop's House garden keeps silver processional cros",
+         "rt's story through maps, photographs and Dutch kitchenware; entry is free.\n\n...\n\n### The sea and the navy\n\nThe Indian Naval Maritime Museum near Fort Kochi beach runs from Indus Valley traders to modern naval operat",
+         "n nationals pay a higher ticket.\n\n...\n\n## Planning by area\n\nFort Kochi, on foot: the Indo-Portuguese Museum, Bastion Bungalow on River Road, the Naval Maritime Museum ",
+         " the Folklore Museum at Thevara (about fifteen minutes from Fort Kochi), the Kerala Museum by Edappally metro, and Hill Palace at Tripunithura, next to the Sree Poornathrayeesa Temple. The Kochi metro reaches Edappally and Tripunithura.\n\n...\n\n### Closing days and the lunch brea"
+        ]
+       },
+       {
+        "title": "museum in Kochi meeting from Kakkanad Fort Kochi",
+        "url": "https://exa.ai/library/places?ids=d3bdhptp0sm%2Cy7667zkm8z3%2Cq92cpz6trwq%2Cf46kdvpn2r7%2C44z7tyzgh59%2Cfjcdnl6n6nj%2Cx7bh5tp9ryb%2Ck4k9k5p4ynb%2Ctv6nk1q2clj%2C53dv4pfrxyx",
+        "highlights": [
+         "1 (14)\n2. MGM Hall(St Thomas Church Auditorium) — 2954+QJF, Kakkanad, Kerala 682039, India · Auditorium · rated 3.9 (75)\n3. Info",
+         "956+FW6near SouthGate, police check point, Infopark Campus, Kakkanad, Kerala 682042, India, Infopark Campus · Fair · rated 4.5 (",
+         ")\n4. KINFRA International Exhibition cum Convention Centre, Kakkanad, Kochi — near, Infopark Expy · Convention Center · rated 4."
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "type": "dynamic-tool",
+     "toolName": "web_search",
+     "state": "output-available",
+     "input": {
+      "query": "park walk in Kochi meeting from Kakkanad Fort Kochi"
+     },
+     "output": {
+      "results": [
+       {
+        "title": "Brahmapuram and Kochi's New Green Spaces: A Traveller's Guide",
+        "url": "https://www.storieskerala.com/blog/brahmapuram-and-kochi-s-new-green-spaces-a-traveller-s-guide/",
+        "highlights": [
+         "## Brahmapuram: A Wetland Reborn\n\nBrahmapuram, about 12 km northeast of Ernakulam Junction railway statio",
+         "160-acre wetland and its adjoining green belt now include a landscaped garden with walking paths, a butterfly garden and a viewing deck over the water. Entry is free, and it opens daily from 6 am to 6 pm. Mornings are best fo",
+         "re is no café on site, so carry water.\n\nThe nearest base is Kakkanad, where the Kochi site lists places to stay.\n\nGetting there without a car is awkward: buses from Ernakulam run to Brahmapuram junction, but the last stretch is a 15-minute walk along a ",
+         "with no footpath. A taxi or auto-rickshaw from Ernakulam or Kakkanad costs roughly ₹300–₹400 each way and takes 25–35 minutes depending on traffic at the Edappally flyover. I would book a hotel in Ernakulam or Fort Kochi and treat Brahmapuram as a half-day trip, not a full-day ou",
+         "eezy and lined with benches. It is busiest after 5 pm. Near Fort Kochi, the newly landscaped Parade Ground and the adjacent Vasco ",
+         "day. For a quieter alternative, the Kerala Museum garden in Kakkanad is open Tuesday to Sunday, 10 am to 5 pm.\n\nPanangad and the",
+         "rs. Mangalavanam is open 10 am to 5 pm, closed Mondays, and entry is free. The catch: it is a 1.5 km walk from the nearest bus stop, ",
+         "rain. If you have limited time, prioritise Marine Drive and Fort Kochi's green corners over the outlying sanctuaries. The best mon"
+        ]
+       },
+       {
+        "title": "Pallathuraman park",
+        "url": "https://exa.ai/library/place/sfnh25q6gyn",
+        "highlights": [
+         ", State of Kerala, India.\n\n## Overview\n\nThis open ground in Fort Kochi Veli serves as a venue for cultural events, meetings, and s"
+        ]
+       },
+       {
+        "title": "Free Things to Do in Kochi: 28 Ideas That Cost Nothing | kochi2go",
+        "url": "https://kochi2go.in/blog/free-things-to-do-in-kochi",
+        "highlights": [
+         "Entry is free for everything below unless we say otherwise; you pay only ",
+         "inal, or auto from MG Road metro |\n| Chinese fishing nets | Fort Kochi | Late afternoon | Water Metro, ₹20–₹40 |\n| St Francis Church, Santa Cruz Basilica | Fort Kochi | Morning | Walk from the jetty |\n\n...\n\n## Waterfront walks",
+         "ter than Marine Drive and popular with evening walkers.\n\n3. Fort Kochi beach walkway. The paved path from Vasco da Gama Square run"
+        ]
+       },
+       {
+        "title": "GCDA - Greater Cochin Development Authority",
+        "url": "https://www.gcda.kerala.gov.in/projects/recreation-facilities",
+        "highlights": [
+         "he other Parks developed by GCDA are · Changampuzha Park at Edappally 1.55 acres · K."
+        ]
+       },
+       {
+        "title": "Kochi Shoreline Walks: From Fort Kochi to the Backwater Mouth",
+        "url": "https://www.ecokochi.com/blog/kochi-shoreline-walks-from-fort-kochi-to-the-backwater-mouth/",
+        "highlights": [
+         "## Fort Kochi: Where the Walk Begins\n\nStart at the Chinese fishing nets n",
+         " and the Cochin Club, then cut through to the waterfront at Fort Kochi Beach. The sea here is not for swimming—currents are strong"
+        ]
+       },
+       {
+        "title": "Best walking trails in  Kochi",
+        "url": "https://www.alltrails.com/india/kerala/kochi/walking",
+        "highlights": [
+         "## Top trails\n\n1\n\n#1 - Fort Kochi and Beach Trail\n\n4.2(2)•Easy•0.7 mi•Est. 15m\n\nFort Kochi is the western part of the Kochi city of Ernakulam district in Kerala. It is situated near Ernakulam. Fort Kochi has played an important ... Fort Kochi was the..."
+        ]
+       },
+       {
+        "title": "The Ultimate Sunset Walk — cats of kochi",
+        "url": "https://catsofkochi.com/walks/the-ultimate-sunset-walk/",
+        "highlights": [
+         "ut 15 minutes walking, not counting stops\n\n...\n\n## Stops 8\n\nFort Kochi Water Metro Station Ferry jetty ABC Artroom Venue, Watermet",
+         " Bastion Bungalow Historic building French Toast Restaurant Fort Kochi Beach Beach\n\n...\n\n1. 1\n\nFort Kochi Water Metro Station\n\nFerry jetty · Fort Kochi\n2. 2\n\nABC Art"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "structuredOutput": {
+  "places": [
+   {
+    "name": "Starbucks, Lulu Mall",
+    "area": "Edappally",
+    "kind": "cafe",
+    "source_url": "https://coworkingers.com/best-work-cafe-in-kochi/",
+    "quiet_quote": null,
+    "outdoors_quote": null,
+    "hours_quote": "9 am to 11 pm",
+    "price_quote": "about ₹900 for two",
+    "veg_quote": null,
+    "step_free_quote": null
+   },
+   {
+    "name": "Indo-Portuguese Museum",
+    "area": "Fort Kochi",
+    "kind": "museum_or_show",
+    "source_url": "https://exa.ai/library/place/h20jd0v3j9k",
+    "quiet_quote": "peaceful and culturally rich",
+    "outdoors_quote": null,
+    "hours_quote": "9 am to 1 pm and 2 pm to 6 pm",
+    "price_quote": "Entry Fee: ₹20 (Indians), ₹50 (foreign nationals)",
+    "veg_quote": null,
+    "step_free_quote": "The site is accessible"
+   },
+   {
+    "name": "Brahmapuram",
+    "area": "Kakkanad",
+    "kind": "park_walk",
+    "source_url": "https://www.storieskerala.com/blog/brahmapuram-and-kochi-s-new-green-spaces-a-traveller-s-guide/",
+    "quiet_quote": null,
+    "outdoors_quote": "landscaped garden with walking paths",
+    "hours_quote": "open daily from 6 am to 6 pm",
+    "price_quote": "Entry is free",
+    "veg_quote": null,
+    "step_free_quote": null
+   }
+  ]
+ }
+}

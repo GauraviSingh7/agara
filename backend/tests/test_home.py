@@ -69,6 +69,14 @@ async def test_someone_who_left_the_circle_is_not_named(home, context):
     assert home(OM)["next_call"] is None
 
 
+async def test_home_shows_which_reminders_wait_for_free_time(home, context):
+    waiting = Reminder(owner_id=OM, what="call Dadi", next_free=True)
+    await context.reminders.save(waiting)
+    assert home(OM)["reminders"][0]["next_free"]
+    await context.reminders.mark_fired(waiting.id)
+    assert not home(OM)["reminders"][0]["next_free"]
+
+
 async def test_reminders_are_only_your_own(home, context):
     await context.reminders.save(Reminder(owner_id=OM, what="buy milk"))
     assert [reminder["what"] for reminder in home(OM)["reminders"]] == ["buy milk"]

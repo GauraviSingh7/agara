@@ -16,6 +16,12 @@ chat   ─► POST /v1/chat/messages ─► Saaras (if spoken) ─► Sarvam-105
 
 - **The real voice never waits for AI.** If Sarvam is down, the link still opens and the voice still plays. In the chat, people tap a name instead.
 - **The AI only fills in a form.** Code checks every field, compares the times and asks who is meant when it isn't sure (`app/agent`).
+- **Meeting in person** is its own way, next to Google Meet and the phone (`in_person`). A word rule in English and Hindi decides (`agent/in_person.py`, where any word for a call wins), and only then is a second short form asked where (`agent/outings.py`). The place must be their own words, and "my house" is settled by code, so the other person reads it as your home.
+  - A meeting is 90 minutes unless they say, meals are offered at meal hours, and 30 minutes are kept free on both sides. We don't know the real travel time.
+  - No agent ever agrees to a meeting by itself, there is no Meet link, and it is never planned every week. Someone who can only be rung gets "call to agree on it".
+  - The plan card can change the place, or turn it into a call instead. The guest page says that it is a meeting, and where. The WhatsApp message and its preview never name the place.
+  - "Find us a place" suggests places for the two of you, found by Sarvam's web search and checked by code against what that search returned ([places](places.md)). We can't book a table, or check a place you type yourself.
+- **A missed call's note says until when you are free** only when your calendar is connected and it is sure (`GET /v1/calls/free-until`, asked as the note opens).
 - **Nothing is sent before a yes.** The card shows the exact words, or the voice note and what is said in it.
 - **What was said for one person never goes to another**, even if the AI takes a new request for a change to the last one.
 
@@ -26,7 +32,7 @@ cp .env.example .env          # add SARVAM_API_KEY; keep APP_ENV=development
 cd frontend && npm install && npm run build
 cd ../backend && uv sync
 uv run python -m app.voice.check_sarvam                      # one real call to each voice model
-uv run python -m app.agent.check_phrases                     # about 205 sentences, 9 minutes and a few rupees. Add everyday, follow_up, memory or several to run only those
+uv run python -m app.agent.check_phrases                     # about 210 sentences, 10 minutes and a few rupees. Add everyday, follow_up, memory, several or wishes to run only those
 uv run uvicorn app.voice.dev:app
 ```
 
@@ -125,9 +131,20 @@ The AI has to quote the words it took a day or a person from. If they are not in
 
 - "hi", "thanks" and "bye". An open plan stays open.
 - "What did Riya say?" shows the last thing that came from her, and "when is my next call?" the soonest call.
-- "Who should I call?" shows the people with no call planned. It doesn't know yet when they last talked.
+- "Who should I call?" shows the people with no call planned, those they have not talked to for longest first.
 - "Cancel the milk reminder" and "move the milk reminder to Monday" find the reminder by its words. If more than one fits, they see the list. Moving one uses the AI once, to read the time.
 - "Make the call with Riya 45 minutes" keeps the time if both are free for the rest of it, and Riya is asked again.
+
+### Changing what is there
+
+- **By the clock:** "an hour later", "make it earlier" and "same time on Monday" are worked out in code from when the call, the open plan or the reminder just made is (`agent/shifts.py`). The AI offered later times for "earlier".
+- **"I can't do Sunday any more"** never offers Sunday, whatever the AI makes of it.
+- **A reminder just made** can be put right: "sorry, not tomorrow, Monday" keeps its hour. "Remind me ..." always makes a new one.
+- "Next month", "at the end of January", "after lunch" and "before dinner" are read in code too.
+
+### Different things in one message
+
+"Remind me to buy milk and ask Riya when she's free" gets a card for each (`agent/wishes.py`). The AI is only asked to split a message that looks like more than one kind of wish. Code checks that every part is in their own words and that nothing is left out, or else reads it as one.
 
 ### Several people in one message
 
@@ -196,7 +213,18 @@ app.mount("/mcp/connect", connect_app(server, public_url))   # and run server.se
 - **"Delete my answer"** (`DELETE /v1/guest/{token}/reply`) removes everything answered through that letter: recordings, words, translations and read-aloud audio. It also works once the link has expired or was cancelled. A time they chose stays.
 - **The sender can delete a thought too** (`DELETE /v1/thoughts/{id}`), with the answers to it and its links. A letter that holds a coming call for someone with no app stays until the call is off.
 - **Deleting a whole person or account** is not built. It can use `thoughts.service.delete(ctx, thought)`, which takes the files along. `Files.delete_folder` only accepts the folder of one thought.
-- **Not done yet:** these words exist in English and Hindi only, so a guest with another language reads them in English. A native speaker should write the others, and a lawyer should read them all.
+- **Not done yet:** a native speaker has to check the nine drafts below, and a lawyer should read them all.
+
+## The page's words in other languages
+
+English and Hindi are what people see. The other nine languages are drafts written by an AI (`frontend/src/voice/words/guest`), each in a file of its own that is fetched only for someone who reads it. Each says `isChecked: false`, so people still read English.
+
+- **To try the drafts:** `npm run dev`, or `VITE_DRAFT_LANGUAGES=true npm run build`.
+- **To have them checked:** hand out [translation-check.md](translation-check.md). `npm run translation-sheet` makes it again from the files.
+- **To switch one on:** change `isChecked: false` to `true` in its file, and build.
+- The WhatsApp message and preview are still in English and Hindi only.
+
+To see how Sarvam translates what families send, `uv run python -m app.voice.check_translations ta` (in `backend`, any language code) writes 60 sentences and their translations to `backend/.local` for someone to mark. It makes paid calls, a few rupees a language.
 
 ## Privacy of phone numbers
 
@@ -211,8 +239,18 @@ app.mount("/mcp/connect", connect_app(server, public_url))   # and run server.se
 | Understanding a sentence | ₹10 in, ₹25 out per million tokens | 1 to 2 paise |
 | Listening to a voice note | ₹0.49 a minute | up to 25 paise |
 | Translating and reading aloud | ₹2 each per 1,000 letters | about ₹1.60 for a 30-second note |
+| Finding places ([places](places.md)) | tokens as above, and web searches | counted as ₹2 |
 
 [Prices](https://docs.sarvam.ai/api/pricing) are before GST, from 25 December 2026. `SARVAM_DAILY_RUPEES` stops all calls for the day once it is reached, and `SARVAM_DAILY_RUPEES_EACH` those of one person. A guest's answer counts for whoever sent the link. The count is ours, made before each call, so Sarvam's own bill can differ slightly.
+
+### A busy minute, and a slow model
+
+Sarvam [limits calls a minute](https://docs.sarvam.ai/api/getting-started/rate-limits) for each account, and each API has a limit of its own. So `voice/queue.py` keeps a line for each, in the one process that runs the app. In any 60 seconds it starts at most 55 to understand, 55 to translate, 140 to write words down and 140 to read aloud, a little under pay as you go. On a higher plan, `SARVAM_CALLS_A_MINUTE` replaces all four.
+
+- Someone speaking in the chat is written down before notes that are already sent, which still get at least one turn in five.
+- Nobody waits in line longer than 6 seconds to be understood, or 20 for the rest. Then it is "busy", shown like any other time Sarvam did not answer.
+- After a 429, everyone using that API holds back briefly, for as long as `Retry-After` says, up to 10 seconds.
+- `SARVAM_BACKUP_MODEL` is asked once, for up to 4 seconds, when Sarvam-105B times out or has a server error. Only Sarvam's own models are accepted. It is empty by default: the smaller `sarvam-30b` has been removed.
 
 ## Where this differs from the documents
 
@@ -230,5 +268,5 @@ app.mount("/mcp/connect", connect_app(server, public_url))   # and run server.se
 ## Not built
 
 - Bulbul audio is kept with the thought, and not removed after 7 days.
-- The interface is in English and Hindi. Thoughts can be carried into all 11 languages.
+- The app's interface is in English and Hindi, and so is the guest page until the other drafts are checked. Thoughts can be carried into all 11 languages.
 - A voice note goes to the other person exactly as it was spoken to the agent. "Tell him I got the job" stays "tell him".
