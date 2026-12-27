@@ -606,3 +606,35 @@ test("adding a little thing from memories opens the chat with the start of it wr
   const box = await screen.findByRole("textbox", { name: "Your message" });
   await waitFor(() => expect((box as HTMLTextAreaElement).value).toBe("Remember that "));
 });
+
+// The calendar: Google's own page, asked for our colours, in a warm frame with friendly views.
+
+test("the linked calendar can show the week, what is coming up, or the month", async () => {
+  calendar = { is_available: true, is_connected: true, email: "om@example.com" };
+  open();
+  const week = (await screen.findByTitle("Your Google Calendar, this week")) as HTMLIFrameElement;
+  expect(week.src).toContain("mode=WEEK");
+  await userEvent.click(screen.getByRole("button", { name: "Agenda" }));
+  const agenda = screen.getByTitle("Your Google Calendar, what's coming up") as HTMLIFrameElement;
+  expect(agenda.src).toContain("mode=AGENDA");
+  expect(screen.getByRole("button", { name: "Agenda" }).getAttribute("aria-pressed")).toBe("true");
+  await userEvent.click(screen.getByRole("button", { name: "Month" }));
+  expect((screen.getByTitle("Your Google Calendar, this month") as HTMLIFrameElement).src).toContain("mode=MONTH");
+});
+
+test("Google is asked to draw the calendar in our warm colours", async () => {
+  calendar = { is_available: true, is_connected: true, email: "om@example.com" };
+  open();
+  const frame = (await screen.findByTitle("Your Google Calendar, this week")) as HTMLIFrameElement;
+  expect(frame.src).toContain("bgcolor=%23fbf5ea");
+  // Tangerine, the warmest of the colours Google allows for a calendar.
+  expect(frame.src).toContain("color=%23F4511E");
+});
+
+test("the calendar can be opened in Google Calendar itself", async () => {
+  calendar = { is_available: true, is_connected: true, email: "om@example.com" };
+  open();
+  const link = await screen.findByRole("link", { name: "Open in Google Calendar" });
+  expect(link.getAttribute("href")).toBe("https://calendar.google.com/calendar/r");
+  expect(link.getAttribute("target")).toBe("_blank");
+});

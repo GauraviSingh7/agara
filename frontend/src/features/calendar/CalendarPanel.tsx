@@ -1,21 +1,29 @@
 import { useEffect, useState } from "react";
+import { Doodle } from "../../ui/Doodle";
 import { type CalendarLink, getCalendar, startConnecting } from "./api";
 import { useCalendarWords } from "./words";
 import "./calendar.css";
 
-/** Google's own page for a calendar, with the chrome taken away. It shows a week. */
-const embedUrl = (email: string): string => {
+type View = "WEEK" | "AGENDA" | "MONTH";
+const VIEWS: View[] = ["WEEK", "AGENDA", "MONTH"];
+
+/**
+ * Google's own page for a calendar, with its chrome taken away and our colours asked for: the paper
+ * behind it, and Tangerine for the events, the warmest colour Google allows for a calendar.
+ */
+const embedUrl = (email: string, view: View): string => {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const options = new URLSearchParams({
     src: email,
+    color: "#F4511E",
     ctz: zone,
-    mode: "WEEK",
+    mode: view,
     showTitle: "0",
     showPrint: "0",
     showTabs: "0",
     showCalendars: "0",
     showTz: "0",
-    bgcolor: "#f4eedf",
+    bgcolor: "#fbf5ea",
   });
   return `https://calendar.google.com/calendar/embed?${options}`;
 };
@@ -30,6 +38,7 @@ export function CalendarPanel() {
   const [isBusy, setIsBusy] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
   const [isUnreachable, setIsUnreachable] = useState(false);
+  const [view, setView] = useState<View>("WEEK");
 
   const load = () => {
     setIsUnreachable(false);
@@ -67,13 +76,53 @@ export function CalendarPanel() {
   if (!link) return null;
   return (
     <section className="calendar" aria-labelledby="calendar-title">
-      <h2 id="calendar-title" className="title">
-        {words.viewTitle}
-      </h2>
+      <header className="calendar__head">
+        <span className="calendar__badge" aria-hidden="true">
+          <Doodle kind="sun" />
+        </span>
+        <div className="calendar__heading">
+          <h2 id="calendar-title" className="title">
+            {words.viewTitle}
+          </h2>
+          {link.is_connected && <p className="note">{words.fromGoogle}</p>}
+        </div>
+        {link.is_connected && link.email && (
+          <div className="calendar__views">
+            {VIEWS.map((each) => (
+              <button
+                key={each}
+                type="button"
+                className="calendar__view"
+                aria-pressed={view === each}
+                onClick={() => setView(each)}
+              >
+                {words.views[each]}
+              </button>
+            ))}
+          </div>
+        )}
+      </header>
       {link.is_connected && link.email ? (
         <>
-          <iframe className="calendar__frame" title={words.frameTitle} src={embedUrl(link.email)} />
-          <p className="note">{words.signInNote}</p>
+          <div className="calendar__paper">
+            <iframe
+              key={view}
+              className="calendar__frame"
+              title={words.frameTitles[view]}
+              src={embedUrl(link.email, view)}
+            />
+          </div>
+          <div className="calendar__foot">
+            <p className="note">{words.signInNote}</p>
+            <a
+              className="button button--quiet button--inline"
+              href="https://calendar.google.com/calendar/r"
+              target="_blank"
+              rel="noreferrer"
+            >
+              {words.openGoogle}
+            </a>
+          </div>
         </>
       ) : (
         <div className="calendar__link">

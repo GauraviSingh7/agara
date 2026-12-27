@@ -14,6 +14,14 @@ const en = {
   notSetUp: "Linking a calendar isn't set up on this server yet.",
   signInNote: "If this is blank, sign in to Google in this browser.",
   frameTitle: "Your Google Calendar, this week",
+  views: { WEEK: "Week", AGENDA: "Agenda", MONTH: "Month" },
+  frameTitles: {
+    WEEK: "Your Google Calendar, this week",
+    AGENDA: "Your Google Calendar, what's coming up",
+    MONTH: "Your Google Calendar, this month",
+  },
+  openGoogle: "Open in Google Calendar",
+  fromGoogle: "From your Google Calendar. Only you see it.",
   unreachable: "We can't reach your calendar right now.",
   tryAgain: "Try again",
 };
@@ -31,6 +39,14 @@ const hi: typeof en = {
   notSetUp: "इस सर्वर पर कैलेंडर जोड़ना अभी तैयार नहीं है।",
   signInNote: "अगर यह ख़ाली दिखे, तो इस ब्राउज़र में Google में साइन इन कीजिए।",
   frameTitle: "आपका Google Calendar, इस हफ़्ते",
+  views: { WEEK: "हफ़्ता", AGENDA: "आगे क्या है", MONTH: "महीना" },
+  frameTitles: {
+    WEEK: "आपका Google Calendar, इस हफ़्ते",
+    AGENDA: "आपका Google Calendar, आगे क्या है",
+    MONTH: "आपका Google Calendar, इस महीने",
+  },
+  openGoogle: "Google Calendar में खोलें",
+  fromGoogle: "आपके Google Calendar से। यह सिर्फ़ आपको दिखता है।",
   unreachable: "अभी आपका कैलेंडर नहीं खुल पा रहा।",
   tryAgain: "फिर से कोशिश करें",
 };

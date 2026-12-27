@@ -1,23 +1,103 @@
 .calendar {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+}
+
+.calendar__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+}
+
+.calendar__badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-soft);
+}
+
+.calendar__badge .doodle {
+  width: 36px;
+}
+
+.calendar__heading {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Week, Agenda, Month: pills, the chosen one in orange. */
+.calendar__views {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-soft);
+}
+
+.calendar__view {
+  min-height: 40px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--fast);
+}
+
+.calendar__view:hover {
+  background: var(--color-sage-soft);
+}
+
+.calendar__view[aria-pressed="true"] {
+  background: var(--color-orange);
+  color: var(--color-ink);
+}
+
+/* Google's page sits on a sheet of our paper, with rounded corners and a soft shadow. */
+.calendar__paper {
+  overflow: hidden;
+  padding: 10px;
+  border-radius: 20px;
+  background: #fbf5ea;
+  box-shadow: var(--shadow-lift);
 }
 
 .calendar__frame {
   display: block;
   width: 100%;
-  height: clamp(420px, 64vh, 640px);
-  border: 1.5px solid var(--color-line-strong);
-  background: var(--color-raised);
+  height: clamp(440px, 64vh, 660px);
+  border: 0;
+  border-radius: 12px;
+  background: #fbf5ea;
 }
 
-/* Not linked: a plain panel that says what linking gives you, in place of the calendar. */
+.calendar__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Not linked: a warm card that says what linking gives you, in place of the calendar. */
 .calendar__link {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 20px;
-  padding: clamp(24px, 4vw, 48px);
-  border: 1.5px dashed var(--color-line-strong);
+  padding: clamp(24px, 4vw, 40px);
+  border: 2px dashed color-mix(in srgb, var(--color-rose) 60%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--color-raised) 70%, transparent);
 }
