@@ -1,6 +1,6 @@
-# One copy of the app that never sleeps, in Mumbai next to the database. See docs/deploy.md.
+# One copy of the app that never sleeps, in Singapore next to the database. See docs/deploy.md.
 app = "agara"
-primary_region = "bom"
+primary_region = "sin"
 
 [env]
   APP_ENV = "production"
