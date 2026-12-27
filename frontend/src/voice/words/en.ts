@@ -102,6 +102,13 @@ export const en = {
     noneTitle: "None of these times suit you",
     over: "These times have passed",
     sayWhen: (name: string) => `Tell ${name} below when you are free.`,
+    wantsToMeet: (name: string) => `${name} wants to meet you`,
+    willMeet: (name: string) => `You will meet ${name}`,
+    at: (place: string) => `At ${place}`,
+    yourHome: "At your home",
+    theirHome: (name: string) => `At ${name}'s home`,
+    noPlace: "Place not decided yet",
+    map: "Open in Maps",
   },
 
   home: {

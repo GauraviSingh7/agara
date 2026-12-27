@@ -55,7 +55,11 @@ test.each(CODES)("%s is on the checking sheet as it is in the code", async (code
   const { words } = await load(code);
   for (const [key, line] of lines(words as unknown as Node)) {
     if (key === "locale") continue;
-    const blanks = key === "times.question" ? ["{name}", "{minutes}"] : ["{name}"];
+    const named: Record<string, string[]> = {
+      "times.question": ["{name}", "{minutes}"],
+      "times.at": ["{place}"],
+    };
+    const blanks = named[key] ?? ["{name}"];
     const text = fill(line, key === "thought.inLanguage" ? ["{language}"] : blanks);
     expect(sheet, `${code} ${key}: run npm run translation-sheet`).toContain(`| ${text} |`);
   }

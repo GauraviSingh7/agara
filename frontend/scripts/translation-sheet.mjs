@@ -72,7 +72,7 @@ These are drafts written by an AI. No native speaker has checked them, so people
 This file is made by \`cd frontend && npm run translation-sheet\`. Mark a copy, as it is overwritten.
 
 1. Find two people who read English and the language well. Each goes through its table alone.
-2. In the last column write OK, or better words. Keep \`{name}\`, \`{language}\` and \`{minutes}\`.
+2. In the last column write OK, or better words. Keep \`{name}\`, \`{language}\`, \`{minutes}\` and \`{place}\`.
 3. Use the respectful "you", as to a grandparent, and words that are said at home.
 4. Read the **(consent)** lines twice: she agrees to a recording on the strength of them.
 5. When both agree, put the changes in \`frontend/src/voice/words/guest/<code>.ts\`, change

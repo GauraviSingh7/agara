@@ -101,6 +101,13 @@ export const hi: Words = {
     noneTitle: "इनमें से कोई समय ठीक नहीं",
     over: "ये समय निकल चुके हैं",
     sayWhen: (name) => `नीचे ${name} को बताइए कि आपके लिए कौन सा समय ठीक है।`,
+    wantsToMeet: (name) => `${name} को आपसे मिलना है`,
+    willMeet: (name) => `${name} से मिलना तय हो गया`,
+    at: (place) => `जगह: ${place}`,
+    yourHome: "जगह: आपका घर",
+    theirHome: (name) => `जगह: ${name} का घर`,
+    noPlace: "जगह अभी तय नहीं",
+    map: "नक्शे में देखें",
   },
 
   home: {

@@ -4,7 +4,7 @@ These are drafts written by an AI. No native speaker has checked them, so people
 This file is made by `cd frontend && npm run translation-sheet`. Mark a copy, as it is overwritten.
 
 1. Find two people who read English and the language well. Each goes through its table alone.
-2. In the last column write OK, or better words. Keep `{name}`, `{language}` and `{minutes}`.
+2. In the last column write OK, or better words. Keep `{name}`, `{language}`, `{minutes}` and `{place}`.
 3. Use the respectful "you", as to a grandparent, and words that are said at home.
 4. Read the **(consent)** lines twice: she agrees to a recording on the strength of them.
 5. When both agree, put the changes in `frontend/src/voice/words/guest/<code>.ts`, change
@@ -55,6 +55,13 @@ Not checked yet, so people read English.
 | `times.noneTitle` | None of these times suit you | এই সময়গুলোর কোনোটাই আপনার সুবিধার নয় | |
 | `times.over` | These times have passed | এই সময়গুলো পেরিয়ে গেছে | |
 | `times.sayWhen` | Tell {name} below when you are free. | আপনি কখন ফাঁকা থাকবেন, নিচে {name}-কে জানান। | |
+| `times.wantsToMeet` | {name} wants to meet you | {name} আপনার সঙ্গে দেখা করতে চায় | |
+| `times.willMeet` | You will meet {name} | {name}-এর সঙ্গে দেখা করা ঠিক হল | |
+| `times.at` | At {place} | জায়গা: {place} | |
+| `times.yourHome` | At your home | জায়গা: আপনার বাড়ি | |
+| `times.theirHome` | At {name}'s home | জায়গা: {name}-এর বাড়ি | |
+| `times.noPlace` | Place not decided yet | জায়গা এখনও ঠিক হয়নি | |
+| `times.map` | Open in Maps | ম্যাপে দেখুন | |
 | `guest.loading` | Opening your letter… | আপনার চিঠি খুলছে… | |
 | `guest.offlineTitle` | No connection | ইন্টারনেট নেই | |
 | `guest.offlineBody` | Check your internet and try again. | ইন্টারনেট দেখে নিয়ে আবার চেষ্টা করুন। | |
@@ -145,6 +152,13 @@ Not checked yet, so people read English.
 | `times.noneTitle` | None of these times suit you | આમાંનો કોઈ સમય તમને અનુકૂળ નથી | |
 | `times.over` | These times have passed | આ સમય વીતી ગયા છે | |
 | `times.sayWhen` | Tell {name} below when you are free. | તમને ક્યારે ફાવશે તે નીચે {name} ને જણાવો. | |
+| `times.wantsToMeet` | {name} wants to meet you | {name} તમને મળવા માંગે છે | |
+| `times.willMeet` | You will meet {name} | {name} ને મળવાનું નક્કી થયું | |
+| `times.at` | At {place} | જગ્યા: {place} | |
+| `times.yourHome` | At your home | જગ્યા: તમારું ઘર | |
+| `times.theirHome` | At {name}'s home | જગ્યા: {name} નું ઘર | |
+| `times.noPlace` | Place not decided yet | જગ્યા હજી નક્કી નથી | |
+| `times.map` | Open in Maps | નકશામાં જુઓ | |
 | `guest.loading` | Opening your letter… | તમારો પત્ર ખૂલી રહ્યો છે… | |
 | `guest.offlineTitle` | No connection | ઇન્ટરનેટ નથી | |
 | `guest.offlineBody` | Check your internet and try again. | ઇન્ટરનેટ તપાસો અને ફરી પ્રયત્ન કરો. | |
@@ -235,6 +249,13 @@ Not checked yet, so people read English.
 | `times.noneTitle` | None of these times suit you | ಈ ಯಾವ ಸಮಯವೂ ನಿಮಗೆ ಹೊಂದುವುದಿಲ್ಲ | |
 | `times.over` | These times have passed | ಈ ಸಮಯಗಳು ಕಳೆದುಹೋಗಿವೆ | |
 | `times.sayWhen` | Tell {name} below when you are free. | ನಿಮಗೆ ಯಾವಾಗ ಬಿಡುವು ಎಂದು ಕೆಳಗೆ {name} ಅವರಿಗೆ ತಿಳಿಸಿ. | |
+| `times.wantsToMeet` | {name} wants to meet you | {name} ನಿಮ್ಮನ್ನು ಭೇಟಿಯಾಗಲು ಬಯಸುತ್ತಾರೆ | |
+| `times.willMeet` | You will meet {name} | {name} ಅವರನ್ನು ಭೇಟಿಯಾಗುವುದು ನಿಗದಿಯಾಯಿತು | |
+| `times.at` | At {place} | ಸ್ಥಳ: {place} | |
+| `times.yourHome` | At your home | ಸ್ಥಳ: ನಿಮ್ಮ ಮನೆ | |
+| `times.theirHome` | At {name}'s home | ಸ್ಥಳ: {name} ಅವರ ಮನೆ | |
+| `times.noPlace` | Place not decided yet | ಸ್ಥಳ ಇನ್ನೂ ನಿಗದಿಯಾಗಿಲ್ಲ | |
+| `times.map` | Open in Maps | ನಕ್ಷೆಯಲ್ಲಿ ನೋಡಿ | |
 | `guest.loading` | Opening your letter… | ನಿಮ್ಮ ಪತ್ರ ತೆರೆಯುತ್ತಿದೆ… | |
 | `guest.offlineTitle` | No connection | ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ | |
 | `guest.offlineBody` | Check your internet and try again. | ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. | |
@@ -325,6 +346,13 @@ Not checked yet, so people read English.
 | `times.noneTitle` | None of these times suit you | ഈ സമയങ്ങളൊന്നും നിങ്ങൾക്ക് സൗകര്യമല്ല | |
 | `times.over` | These times have passed | ഈ സമയങ്ങൾ കഴിഞ്ഞുപോയി | |
 | `times.sayWhen` | Tell {name} below when you are free. | എപ്പോഴാണ് ഒഴിവെന്ന് താഴെ {name}-നോട് പറയൂ. | |
+| `times.wantsToMeet` | {name} wants to meet you | {name} നിങ്ങളെ കാണാൻ ആഗ്രഹിക്കുന്നു | |
+| `times.willMeet` | You will meet {name} | {name} എന്നയാളെ കാണുന്നത് ഉറപ്പായി | |
+| `times.at` | At {place} | സ്ഥലം: {place} | |
+| `times.yourHome` | At your home | സ്ഥലം: നിങ്ങളുടെ വീട് | |
+| `times.theirHome` | At {name}'s home | സ്ഥലം: {name} എന്നയാളുടെ വീട് | |
+| `times.noPlace` | Place not decided yet | സ്ഥലം ഇതുവരെ തീരുമാനിച്ചിട്ടില്ല | |
+| `times.map` | Open in Maps | മാപ്പിൽ കാണുക | |
 | `guest.loading` | Opening your letter… | നിങ്ങളുടെ കത്ത് തുറക്കുന്നു… | |
 | `guest.offlineTitle` | No connection | ഇന്റർനെറ്റ് ഇല്ല | |
 | `guest.offlineBody` | Check your internet and try again. | ഇന്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കൂ. | |
@@ -415,6 +443,13 @@ Not checked yet, so people read English.
 | `times.noneTitle` | None of these times suit you | यापैकी कोणतीही वेळ तुम्हाला सोयीची नाही | |
 | `times.over` | These times have passed | या वेळा होऊन गेल्या आहेत | |
 | `times.sayWhen` | Tell {name} below when you are free. | तुम्ही कधी मोकळे आहात ते खाली {name} यांना सांगा. | |
+| `times.wantsToMeet` | {name} wants to meet you | {name} ला तुम्हाला भेटायचं आहे | |
+| `times.willMeet` | You will meet {name} | {name} ला भेटायचं ठरलं | |
+| `times.at` | At {place} | ठिकाण: {place} | |
+| `times.yourHome` | At your home | ठिकाण: तुमचं घर | |
+| `times.theirHome` | At {name}'s home | ठिकाण: {name} चं घर | |
+| `times.noPlace` | Place not decided yet | ठिकाण अजून ठरलेलं नाही | |
+| `times.map` | Open in Maps | नकाशात पाहा | |
 | `guest.loading` | Opening your letter… | तुमचे पत्र उघडत आहे… | |
 | `guest.offlineTitle` | No connection | इंटरनेट नाही | |
 | `guest.offlineBody` | Check your internet and try again. | इंटरनेट तपासा आणि पुन्हा प्रयत्न करा. | |
@@ -505,6 +540,13 @@ Not checked yet, so people read English.
 | `times.noneTitle` | None of these times suit you | ଏଥିରୁ କୌଣସି ସମୟ ଆପଣଙ୍କୁ ସୁବିଧା ହେଉନାହିଁ | |
 | `times.over` | These times have passed | ଏହି ସମୟଗୁଡ଼ିକ ପାର ହୋଇଯାଇଛି | |
 | `times.sayWhen` | Tell {name} below when you are free. | ଆପଣ କେବେ ଫାଙ୍କା ଅଛନ୍ତି, ତଳେ {name}ଙ୍କୁ ଜଣାନ୍ତୁ। | |
+| `times.wantsToMeet` | {name} wants to meet you | {name} ଆପଣଙ୍କୁ ଭେଟିବାକୁ ଚାହାଁନ୍ତି | |
+| `times.willMeet` | You will meet {name} | {name}ଙ୍କ ସହ ଦେଖା ସ୍ଥିର ହୋଇଗଲା | |
+| `times.at` | At {place} | ସ୍ଥାନ: {place} | |
+| `times.yourHome` | At your home | ସ୍ଥାନ: ଆପଣଙ୍କ ଘର | |
+| `times.theirHome` | At {name}'s home | ସ୍ଥାନ: {name}ଙ୍କ ଘର | |
+| `times.noPlace` | Place not decided yet | ସ୍ଥାନ ଏପର୍ଯ୍ୟନ୍ତ ସ୍ଥିର ହୋଇନାହିଁ | |
+| `times.map` | Open in Maps | ମ୍ୟାପରେ ଦେଖନ୍ତୁ | |
 | `guest.loading` | Opening your letter… | ଆପଣଙ୍କ ଚିଠି ଖୋଲୁଛି… | |
 | `guest.offlineTitle` | No connection | ଇଣ୍ଟରନେଟ୍ ନାହିଁ | |
 | `guest.offlineBody` | Check your internet and try again. | ଇଣ୍ଟରନେଟ୍ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ। | |
@@ -595,6 +637,13 @@ Not checked yet, so people read English.
 | `times.noneTitle` | None of these times suit you | ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਸਮਾਂ ਤੁਹਾਨੂੰ ਠੀਕ ਨਹੀਂ | |
 | `times.over` | These times have passed | ਇਹ ਸਮੇਂ ਲੰਘ ਚੁੱਕੇ ਹਨ | |
 | `times.sayWhen` | Tell {name} below when you are free. | ਤੁਸੀਂ ਕਦੋਂ ਵਿਹਲੇ ਹੋ, ਹੇਠਾਂ {name} ਨੂੰ ਦੱਸੋ। | |
+| `times.wantsToMeet` | {name} wants to meet you | {name} ਤੁਹਾਨੂੰ ਮਿਲਣਾ ਚਾਹੁੰਦੇ ਹਨ | |
+| `times.willMeet` | You will meet {name} | {name} ਨੂੰ ਮਿਲਣਾ ਤੈਅ ਹੋ ਗਿਆ | |
+| `times.at` | At {place} | ਥਾਂ: {place} | |
+| `times.yourHome` | At your home | ਥਾਂ: ਤੁਹਾਡਾ ਘਰ | |
+| `times.theirHome` | At {name}'s home | ਥਾਂ: {name} ਦਾ ਘਰ | |
+| `times.noPlace` | Place not decided yet | ਥਾਂ ਹਾਲੇ ਤੈਅ ਨਹੀਂ ਹੋਈ | |
+| `times.map` | Open in Maps | ਨਕਸ਼ੇ ਵਿੱਚ ਵੇਖੋ | |
 | `guest.loading` | Opening your letter… | ਤੁਹਾਡੀ ਚਿੱਠੀ ਖੁੱਲ੍ਹ ਰਹੀ ਹੈ… | |
 | `guest.offlineTitle` | No connection | ਇੰਟਰਨੈੱਟ ਨਹੀਂ ਹੈ | |
 | `guest.offlineBody` | Check your internet and try again. | ਇੰਟਰਨੈੱਟ ਵੇਖ ਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ। | |
@@ -685,6 +734,13 @@ Not checked yet, so people read English.
 | `times.noneTitle` | None of these times suit you | இந்த நேரங்கள் எதுவும் உங்களுக்கு ஒத்துவரவில்லை | |
 | `times.over` | These times have passed | இந்த நேரங்கள் கடந்துவிட்டன | |
 | `times.sayWhen` | Tell {name} below when you are free. | உங்களுக்கு எப்போது நேரம் என்று {name} அறிய, கீழே சொல்லுங்கள். | |
+| `times.wantsToMeet` | {name} wants to meet you | {name} உங்களைச் சந்திக்க விரும்புகிறார் | |
+| `times.willMeet` | You will meet {name} | {name} உடன் சந்திப்பு முடிவானது | |
+| `times.at` | At {place} | இடம்: {place} | |
+| `times.yourHome` | At your home | இடம்: உங்கள் வீடு | |
+| `times.theirHome` | At {name}'s home | இடம்: {name} வீடு | |
+| `times.noPlace` | Place not decided yet | இடம் இன்னும் முடிவாகவில்லை | |
+| `times.map` | Open in Maps | வரைபடத்தில் பாருங்கள் | |
 | `guest.loading` | Opening your letter… | உங்கள் கடிதம் திறக்கிறது… | |
 | `guest.offlineTitle` | No connection | இணைய இணைப்பு இல்லை | |
 | `guest.offlineBody` | Check your internet and try again. | இணையத்தைச் சரிபார்த்து மீண்டும் முயலுங்கள். | |
@@ -775,6 +831,13 @@ Not checked yet, so people read English.
 | `times.noneTitle` | None of these times suit you | ఈ సమయాలు ఏవీ మీకు కుదరవు | |
 | `times.over` | These times have passed | ఈ సమయాలు దాటిపోయాయి | |
 | `times.sayWhen` | Tell {name} below when you are free. | మీకు ఎప్పుడు వీలవుతుందో కింద {name}కి చెప్పండి. | |
+| `times.wantsToMeet` | {name} wants to meet you | {name} మిమ్మల్ని కలవాలనుకుంటున్నారు | |
+| `times.willMeet` | You will meet {name} | {name}‌ను కలవడం ఖరారైంది | |
+| `times.at` | At {place} | స్థలం: {place} | |
+| `times.yourHome` | At your home | స్థలం: మీ ఇల్లు | |
+| `times.theirHome` | At {name}'s home | స్థలం: {name} ఇల్లు | |
+| `times.noPlace` | Place not decided yet | స్థలం ఇంకా నిర్ణయించలేదు | |
+| `times.map` | Open in Maps | మ్యాప్‌లో చూడండి | |
 | `guest.loading` | Opening your letter… | మీ ఉత్తరం తెరుచుకుంటోంది… | |
 | `guest.offlineTitle` | No connection | ఇంటర్నెట్ లేదు | |
 | `guest.offlineBody` | Check your internet and try again. | ఇంటర్నెట్ చూసుకుని మళ్ళీ ప్రయత్నించండి. | |

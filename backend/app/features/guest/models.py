@@ -4,6 +4,8 @@ from uuid import UUID, uuid4
 
 from pydantic import AwareDatetime, BaseModel
 
+from app.features.moments.models import Way
+from app.features.moments.place_out import PlaceOut
 from app.features.thoughts.models import SeenThought, now
 
 
@@ -31,7 +33,7 @@ class ShareOut(BaseModel):
     # WhatsApp opens on this person's chat, so there is nobody to pick.
     opens_chat: bool
     expires_at: datetime
-    # The sender's own number, if they have one they could share.
+    # The sender's own number, if they have one they could share. Not for a meeting.
     my_phone: str | None
 
 
@@ -40,9 +42,12 @@ class LinkIn(BaseModel):
 
 
 class GuestMoment(BaseModel):
-    """The question that came with the thought: when can we talk?"""
+    """The question that came with the thought: when can we talk, or meet?"""
 
     minutes: int
+    way: Way
+    # Only for in_person, from the guest's side: my_home is their own.
+    place: PlaceOut | None
     # Times still on offer. Empty once one is chosen, or none suited, or all have passed.
     options: list[datetime]
     chosen_start: datetime | None

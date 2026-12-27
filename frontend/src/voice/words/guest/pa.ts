@@ -52,6 +52,13 @@ export const guest: GuestLanguage = {
       noneTitle: "ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਕੋਈ ਸਮਾਂ ਤੁਹਾਨੂੰ ਠੀਕ ਨਹੀਂ",
       over: "ਇਹ ਸਮੇਂ ਲੰਘ ਚੁੱਕੇ ਹਨ",
       sayWhen: (name) => `ਤੁਸੀਂ ਕਦੋਂ ਵਿਹਲੇ ਹੋ, ਹੇਠਾਂ ${name} ਨੂੰ ਦੱਸੋ।`,
+      wantsToMeet: (name) => `${name} ਤੁਹਾਨੂੰ ਮਿਲਣਾ ਚਾਹੁੰਦੇ ਹਨ`,
+      willMeet: (name) => `${name} ਨੂੰ ਮਿਲਣਾ ਤੈਅ ਹੋ ਗਿਆ`,
+      at: (place) => `ਥਾਂ: ${place}`,
+      yourHome: "ਥਾਂ: ਤੁਹਾਡਾ ਘਰ",
+      theirHome: (name) => `ਥਾਂ: ${name} ਦਾ ਘਰ`,
+      noPlace: "ਥਾਂ ਹਾਲੇ ਤੈਅ ਨਹੀਂ ਹੋਈ",
+      map: "ਨਕਸ਼ੇ ਵਿੱਚ ਵੇਖੋ",
     },
     guest: {
       loading: "ਤੁਹਾਡੀ ਚਿੱਠੀ ਖੁੱਲ੍ਹ ਰਹੀ ਹੈ…",
