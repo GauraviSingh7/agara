@@ -105,3 +105,21 @@ def test_more_ways_to_ask_to_meet(said):
 )
 def test_still_not_a_meeting(said):
     assert not asks_to_meet(said)
+
+
+@pytest.mark.parametrize(
+    ("said", "meets"),
+    [
+        ("Find a nice place for me and Riya on Sunday", True),
+        ("Find us a nice quiet cafe with Riya on Saturday", True),
+        ("Suggest a park for Dadi and me", True),
+        ("Riya ke saath koi achhi jagah batao Sunday ko", True),
+        ("रिया के साथ कोई अच्छी जगह बताओ", True),
+        ("find a time for me and Riya", False),
+        ("Find a quiet place to call Riya", False),
+        ("find me a place to rent", False),
+        ("pick a day for Riya", False),
+    ],
+)
+def test_asking_for_a_place_is_asking_to_meet(said, meets):
+    assert asks_to_meet(said) is meets

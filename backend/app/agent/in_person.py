@@ -35,6 +35,9 @@ _OUTING = r"(coffee|chai|tea|lunch|dinner|breakfast|drinks?|a\s+bite)"
 # "Dinner at 9 pm with Riya". The hour and the day may stand between.
 _WHEN_BETWEEN = r"(?:(?:at|on|this|next)\s+[\w:]+\s+(?:(?:am|pm)\s+)?){0,2}"
 _HOME = r"(house|flat|place|home)"
+_SPOT = (
+    r"(places?|cafes?|café|restaurants?|spots?|parks?|jagah|कैफ़े|कैफे|जगह|रेस्टोरेंट|पार्क)"
+)
 _MEETING = _words(
     # Not the app, "set up a Meet", nor someone called Meet. Not "before I meet the doctor",
     # which only says when, nor "meet the deadline".
@@ -67,6 +70,10 @@ _MEETING = _words(
     r"(chai|coffee)\s+(pe|par|peen[ei]|peena)|(चाय|कॉफ़ी|कॉफी)\s+(पे|पर|पीने|पीनी|पीना)",
     r"(film|movie)\s+dekhne\s+(chal\w*|ja\w*)|(ghumne|ghoomne)\s+(chal\w*|ja\w*)",
     r"(फ़िल्म|फिल्म|मूवी)\s+देखने\s+(चल|जा)[\u0900-\u097f]*|घूमने\s+(चल|जा)[\u0900-\u097f]*",
+    # "Find us a nice cafe", "koi achhi jagah batao". Not "find a time", nor "a place to stay".
+    rf"(find|suggest|pick|recommend)\s+(us\s+|me\s+)?(a|an|some|somewhere)\s+(\w+\s+){{0,2}}?{_SPOT}"
+    r"(?!\s+to\s+(stay|live|rent|buy))",
+    rf"(koi|कोई)\s+(\S+\s+)?{_SPOT}\s+(batao|bataiye|dhundo|dhoondo|dhundho|बताओ|बताइए|ढूँढो|ढूंढो)",
 )
 
 
