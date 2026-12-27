@@ -11,13 +11,15 @@
 }
 
 .agreed {
-  padding: 20px;
-  border-left: 4px solid var(--color-red);
-  background: var(--color-raised);
+  padding: 20px 22px;
+  border-left: 5px solid var(--color-sage);
+  border-radius: var(--radius);
+  background: var(--color-sage-soft);
+  box-shadow: var(--shadow-soft);
 }
 
 .agreed__time {
-  font: 400 28px / 1.15 var(--font-serif);
+  font: 800 26px / 1.2 var(--font-serif);
 }
 
 /* Letter */

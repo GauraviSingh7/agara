@@ -4,6 +4,7 @@ import { AppNav } from "../../ui/AppNav";
 import { useWords } from "../../voice/words";
 import { CalendarPanel } from "../calendar/CalendarPanel";
 import { ChatScreen, type Draft } from "../chat/ChatScreen";
+import { FamilyWeek } from "./FamilyWeek";
 import { LoadProblem } from "./LoadProblem";
 import { Notes } from "./Notes";
 import { PeopleBook } from "./PeopleBook";
@@ -52,6 +53,7 @@ export function Home({ name, agentName }: HomeProps) {
             onRemind={(friend) => say(words.reminderLine(friend.name))}
           />
         )}
+        {home && <FamilyWeek friends={home.friends} reminders={home.reminders} />}
         {hasFailed && <LoadProblem onRetry={() => void reload()} />}
 
         {/* The chat never waits for what is around it. */}

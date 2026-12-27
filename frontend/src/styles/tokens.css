@@ -1,33 +1,52 @@
 /*
- * Design tokens. Five inks, two typefaces, hairlines instead of boxes.
- * Everything else in the app reads from here, so nothing hard-codes a colour or a size.
+ * Design tokens: a warm family home. Cream paper, warm orange, sage and dusty rose, rounded cards
+ * with soft shadows, and friendly type. Everything else reads from here, so nothing hard-codes a
+ * colour or a size.
  */
 :root {
   color-scheme: light;
 
-  --color-ink: #080808;
-  /* Warm off-white with a tinge of old film stock: a little yellow, not cream. */
-  --color-paper: #f4eedf;
-  --color-blue: #3999e8;
-  --color-red: #f04d38;
-  --color-rust: #b84b28;
+  /* Warm brown-black, softer than pure black, still well past AA on the paper. */
+  --color-ink: #2b231c;
+  /* Ivory, like a page from a family album. */
+  --color-paper: #fbf5ea;
+  --color-orange: #e07a3f;
+  --color-sage: #7f9f78;
+  --color-rose: #d59a92;
+  /* For problems only, so they still read as problems. */
+  --color-alert: #c4432f;
 
-  /* Derived from the five, never new colours. */
-  --color-raised: color-mix(in srgb, #fff 38%, var(--color-paper));
-  --color-sunk: color-mix(in srgb, var(--color-ink) 5%, var(--color-paper));
-  --color-muted: color-mix(in srgb, var(--color-ink) 68%, var(--color-paper));
-  --color-line: color-mix(in srgb, var(--color-ink) 16%, transparent);
-  --color-line-strong: color-mix(in srgb, var(--color-ink) 82%, transparent);
+  /* The older names, kept so every screen picks up the new palette. */
+  --color-rust: var(--color-orange);
+  --color-blue: var(--color-sage);
+  --color-red: var(--color-alert);
 
-  --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, "Noto Serif Devanagari", serif;
-  --font-sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, "Noto Sans", "Noto Sans Devanagari",
-    sans-serif;
+  /* Derived from the ones above, never new colours. */
+  --color-raised: color-mix(in srgb, #fff 62%, var(--color-paper));
+  --color-sunk: color-mix(in srgb, var(--color-orange) 7%, var(--color-paper));
+  --color-muted: color-mix(in srgb, var(--color-ink) 74%, var(--color-paper));
+  --color-line: color-mix(in srgb, var(--color-ink) 12%, transparent);
+  --color-line-strong: color-mix(in srgb, var(--color-ink) 70%, transparent);
+  --color-orange-soft: color-mix(in srgb, var(--color-orange) 16%, var(--color-paper));
+  --color-sage-soft: color-mix(in srgb, var(--color-sage) 20%, var(--color-paper));
+  --color-rose-soft: color-mix(in srgb, var(--color-rose) 24%, var(--color-paper));
+  --color-cork: #e6cfa7;
+
+  /* Rounded and friendly for headings, plain and very readable for everything else. */
+  --font-serif: "Nunito", "Hind", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-sans: "DM Sans", "Hind", "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  /* Only for short labels, like a note on the fridge. Never for anything that must be read. */
+  --font-hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;
 
   --text-base: 18px;
-  --text-small: 15px;
-  --text-label: 12px;
+  --text-small: 16px;
+  --text-label: 13px;
 
-  --radius: 2px;
+  --radius: 16px;
+  --radius-small: 10px;
+  --shadow-soft: 0 1px 2px rgb(74 46 20 / 6%), 0 8px 24px rgb(74 46 20 / 8%);
+  --shadow-lift: 0 2px 4px rgb(74 46 20 / 8%), 0 14px 32px rgb(74 46 20 / 12%);
+
   --gutter: clamp(16px, 3.2vw, 48px);
   --gap: 16px;
   --measure: 36rem;

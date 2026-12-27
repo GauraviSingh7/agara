@@ -350,7 +350,7 @@
 .leaf__weekday {
   width: 100%;
   padding: 7px 0;
-  background: var(--color-red);
+  background: var(--color-orange);
   font: 600 var(--text-label) / 1 var(--font-sans);
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -553,7 +553,7 @@
 }
 
 .cover--red {
-  --tone: var(--color-red);
+  --tone: var(--color-rose);
   --ink-on-tone: var(--color-ink);
   --motif: color-mix(in srgb, var(--color-ink) 22%, transparent);
 }
@@ -834,7 +834,7 @@
   height: 20px;
   margin-left: 8px;
   padding: 0 6px;
-  background: var(--color-red);
+  background: var(--color-orange);
   color: var(--color-ink);
   font-size: 11px;
   letter-spacing: 0;
@@ -908,7 +908,7 @@
 }
 
 .postit:nth-child(4n + 2) {
-  --tone: color-mix(in srgb, var(--color-red) 22%, var(--color-paper));
+  --tone: var(--color-rose-soft);
   --lean: 1.5deg;
 }
 
@@ -1011,4 +1011,212 @@
 .note-card__problem {
   margin-top: 8px;
   color: var(--color-red);
+}
+
+/* Memories as a family scrapbook: taped pages that lean a little, names in handwriting. */
+
+.scrapbook {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: calc(var(--gutter) * 1.4) var(--gutter) calc(var(--gutter) * 2);
+}
+
+.scrapbook__head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scrapbook__body {
+  color: var(--color-muted);
+}
+
+.scrapbook__pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: clamp(22px, 3vw, 36px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 20px 20px;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: var(--shadow-soft);
+  rotate: var(--tilt, 0deg);
+  transition: rotate var(--slow) var(--ease), translate var(--slow) var(--ease);
+}
+
+.page-frame:hover,
+.page-frame:focus-within {
+  rotate: 0deg;
+  translate: 0 -3px;
+}
+
+.page-frame:nth-child(3n + 1) {
+  background: color-mix(in srgb, var(--color-orange-soft) 45%, #fff);
+}
+
+.page-frame:nth-child(3n + 2) {
+  background: color-mix(in srgb, var(--color-sage-soft) 50%, #fff);
+}
+
+.page-frame:nth-child(3n) {
+  background: color-mix(in srgb, var(--color-rose-soft) 50%, #fff);
+}
+
+.page-frame__tape {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 76px;
+  height: 22px;
+  margin-left: -38px;
+  background: color-mix(in srgb, var(--color-rose) 45%, transparent);
+  rotate: -3deg;
+}
+
+.page-frame__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-frame__doodle {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.page-frame__who {
+  font: 700 30px / 1 var(--font-hand);
+  color: var(--color-orange);
+}
+
+.page-frame__text {
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+.page-frame__forget {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 15px;
+}
+
+/* The family week: seven rounded tiles, like a calendar on the kitchen wall. */
+
+.family-week {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 8px var(--gutter) 28px;
+}
+
+.family-week__title {
+  font: 800 clamp(22px, 2.2vw, 28px) / 1.2 var(--font-serif);
+}
+
+.family-week__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 132px;
+  padding: 12px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-soft);
+}
+
+.day-tile--today {
+  border-color: var(--color-orange);
+  background: var(--color-orange-soft);
+}
+
+.day-tile__weekday {
+  font: 700 var(--text-label) / 1.2 var(--font-sans);
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.day-tile--today .day-tile__weekday {
+  color: var(--color-ink);
+}
+
+.day-tile__date {
+  font: 800 28px / 1 var(--font-serif);
+}
+
+.day-tile__entries {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-chip {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  border-radius: var(--radius-small);
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.day-chip--call {
+  background: color-mix(in srgb, var(--color-orange) 30%, var(--color-paper));
+}
+
+.day-chip--reminder {
+  background: var(--color-sage-soft);
+}
+
+.day-chip__what {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.day-chip__when {
+  color: var(--color-muted);
+}
+
+/* On a phone the week scrolls sideways, one easy swipe, today at the left. */
+@media (max-width: 799px) {
+  .family-week__days {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(118px, 38%);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 6px;
+  }
+
+  .day-tile {
+    scroll-snap-align: start;
+  }
 }

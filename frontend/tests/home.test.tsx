@@ -2,11 +2,12 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, expect, test, vi } from "vitest";
-import { Archive } from "../src/features/home/Archive";
+import { Scrapbook } from "../src/features/home/Scrapbook";
 import { Coverflow } from "../src/features/home/Coverflow";
 import type { Recommendation } from "../src/features/home/data";
 import { EmptyPage } from "../src/features/home/EmptyPage";
 import { ExplorePage } from "../src/features/home/ExplorePage";
+import { FamilyWeek } from "../src/features/home/FamilyWeek";
 import { Home } from "../src/features/home/Home";
 import { MemoriesPage } from "../src/features/home/MemoriesPage";
 import { WordsProvider, wordsFor } from "../src/voice/words";
@@ -237,16 +238,18 @@ test("the covers can be filtered, and a suggestion starts a call with who made i
   expect(onSchedule).toHaveBeenCalledWith("Dadi");
 });
 
-test("opening a file shows its note", async () => {
+test("every page of the scrapbook says who it is about and what was said", () => {
   const files = ["Dadi", "Kabir"].map((label) => ({ id: label, label, text: `About ${label}` }));
   render(
     <WordsProvider value={wordsFor("en")}>
-      <Archive files={files} />
+      <Scrapbook files={files} />
     </WordsProvider>,
   );
-  await userEvent.click(screen.getByRole("button", { name: "Open Kabir" }));
-  expect(screen.getByText("Note 2 / 2")).toBeTruthy();
-  expect(screen.getByText("About Kabir", { selector: ".sr-only" })).toBeTruthy();
+  for (const label of ["Dadi", "Kabir"]) {
+    expect(within(screen.getByRole("listitem", { name: label })).getByText(`About ${label}`)).toBeTruthy();
+  }
+  // Nothing here can be forgotten, so there is no button for it.
+  expect(screen.queryByRole("button", { name: /^Forget this/ })).toBeNull();
 });
 
 // The bar, the pages, the calendar, the updates and when people are free.
@@ -392,11 +395,11 @@ test("explore: asking for a call goes back to the chat with it written out", asy
   await waitFor(() => expect(box.value).toMatch(/^I want to talk to \w+ this week$/));
 });
 
-test("memories: opening a file shows its note", async () => {
+test("memories: each one is a page in the scrapbook, with who it is about written on it", async () => {
   open("/memories");
-  await userEvent.click(await screen.findByRole("button", { name: "Open Kabir" }));
-  expect(screen.getByText("Note 2 / 8")).toBeTruthy();
-  expect(screen.getByText(/Kabir played his first full taal/, { selector: ".sr-only" })).toBeTruthy();
+  const book = await screen.findByRole("region", { name: "Because the little things matter." });
+  const kabir = within(book).getByRole("listitem", { name: "Kabir" });
+  expect(within(kabir).getByText(/Kabir played his first full taal/)).toBeTruthy();
 });
 
 test("the notes your agent has made are on the main page", async () => {
@@ -492,17 +495,18 @@ test("memories the agent really keeps come first, can be forgotten, and the plac
     agent("a1", { kind: "memory", memory: { memory_id: "k1", nickname: "Riya", words: "Riya prefers evenings" }, is_used_for_times: true, reminds_at: null, is_changed: false }),
   ];
   open("/memories");
-  const files = await screen.findAllByRole("button", { name: /^Open / });
-  expect(files[0]?.getAttribute("aria-label")).toBe("Open Riya");
+  const book = await screen.findByRole("region", { name: "Because the little things matter." });
+  const pages = within(book).getAllByRole("listitem");
+  expect(pages[0]?.getAttribute("aria-label")).toBe("Riya");
   // The invented ones are still there, after it.
-  expect(screen.getByRole("button", { name: "Open Kabir" })).toBeTruthy();
+  expect(within(book).getByRole("listitem", { name: "Kabir" })).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Forget this: Riya prefers evenings" }));
   await waitFor(() => expect(calls).toContain("DELETE /v1/memories/k1"));
 });
 
 test("only a memory the agent really keeps can be forgotten, not a placeholder one", async () => {
   open("/memories");
-  await userEvent.click(await screen.findByRole("button", { name: "Open Kabir" }));
+  await screen.findByRole("listitem", { name: "Kabir" });
   expect(screen.queryByRole("button", { name: /^Forget this/ })).toBeNull();
 });
 
@@ -536,10 +540,51 @@ test("with samples off, real memories are still shown, and can still be forgotte
       agent("a1", { kind: "memory", memory: { memory_id: "k1", nickname: "Riya", words: "Riya prefers evenings" }, is_used_for_times: false, reminds_at: null, is_changed: false }),
     ];
     open("/memories");
-    expect(await screen.findByRole("button", { name: "Open Riya" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Open Kabir" })).toBeNull();
+    expect(await screen.findByRole("listitem", { name: "Riya" })).toBeTruthy();
+    expect(screen.queryByRole("listitem", { name: "Kabir" })).toBeNull();
     expect(screen.getByRole("button", { name: "Forget this: Riya prefers evenings" })).toBeTruthy();
   } finally {
     vi.unstubAllEnvs();
   }
+});
+
+// The family week: the next seven days, like a calendar on the kitchen wall.
+
+test("the family week starts today and puts each call and reminder on its own day", () => {
+  const now = new Date("2026-12-28T04:30:00Z"); // Monday, 10 am in India
+  render(
+    <WordsProvider value={wordsFor("en")}>
+      <FamilyWeek
+        now={now}
+        friends={[
+          { id: "p1", name: "Riya", nextCall: "2026-12-29T13:30:00Z" },
+          { id: "p2", name: "Dadi", nextCall: null },
+        ]}
+        reminders={[{ id: "r1", title: "Call Nana", at: "2026-12-28T13:30:00Z", repeats: null }]}
+      />
+    </WordsProvider>,
+  );
+  const week = screen.getByRole("region", { name: "This week" });
+  const days = within(week).getAllByRole("listitem", { name: /day/ });
+  expect(days).toHaveLength(7);
+  expect(days[0]?.getAttribute("aria-label")).toBe("Today, Monday 28 December");
+  expect(within(days[0]!).getByText("Call Nana")).toBeTruthy();
+  expect(within(days[1]!).getByText("Riya")).toBeTruthy();
+  // Nothing on the other days, and Dadi has no call yet.
+  expect(within(days[2]!).queryAllByRole("listitem")).toHaveLength(0);
+  expect(within(week).queryByText("Dadi")).toBeNull();
+});
+
+test("a quiet week says so gently, and offers who to talk to", () => {
+  render(
+    <WordsProvider value={wordsFor("en")}>
+      <FamilyWeek now={new Date("2026-12-28T04:30:00Z")} friends={[]} reminders={[]} />
+    </WordsProvider>,
+  );
+  expect(screen.getByText("A quiet week so far. Who would you like to talk to?")).toBeTruthy();
+});
+
+test("the home screen has the family week", async () => {
+  open();
+  expect(await screen.findByRole("region", { name: "This week" })).toBeTruthy();
 });

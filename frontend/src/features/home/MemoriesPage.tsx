@@ -1,13 +1,13 @@
 import { AppNav } from "../../ui/AppNav";
 import { useWords } from "../../voice/words";
 import { forgetMemory } from "../chat/api";
-import { Archive } from "./Archive";
+import { Scrapbook } from "./Scrapbook";
 import { EmptyPage } from "./EmptyPage";
 import { LoadProblem } from "./LoadProblem";
 import { useHome } from "./useHome";
 import "./home.css";
 
-/** What your people have told you, kept in a drawer of files. */
+/** What your people have told you, kept like a family scrapbook. */
 export function MemoriesPage() {
   const words = useWords().home;
   const { home, hasFailed, reload } = useHome();
@@ -18,7 +18,7 @@ export function MemoriesPage() {
         {hasFailed && !home && <LoadProblem onRetry={() => void reload()} />}
         {home &&
           (home.memories.length > 0 ? (
-            <Archive
+            <Scrapbook
               files={home.memories}
               onForget={async (id) => {
                 await forgetMemory(id);

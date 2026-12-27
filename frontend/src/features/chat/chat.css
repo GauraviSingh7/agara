@@ -108,7 +108,7 @@
 
 .bubble {
   padding: 12px 16px;
-  border-radius: var(--radius);
+  border-radius: 20px 20px 6px 20px;
   background: var(--color-ink);
   color: var(--color-paper);
   overflow-wrap: anywhere;

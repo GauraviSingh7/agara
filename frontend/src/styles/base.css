@@ -47,7 +47,7 @@ a {
 }
 
 ::selection {
-  background: var(--color-blue);
+  background: var(--color-orange-soft);
   color: var(--color-ink);
 }
 
@@ -63,27 +63,34 @@ a {
 /* Type */
 
 .display {
-  font: 400 clamp(42px, 5.6vw, 84px) / 1.02 var(--font-serif);
-  letter-spacing: -0.015em;
+  font: 800 clamp(38px, 5vw, 72px) / 1.05 var(--font-serif);
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
 .title {
-  font: 400 clamp(30px, 3.4vw, 44px) / 1.08 var(--font-serif);
-  letter-spacing: -0.01em;
+  font: 800 clamp(28px, 3.2vw, 40px) / 1.12 var(--font-serif);
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
 .lede {
   max-width: var(--measure);
-  font: 400 clamp(21px, 1.9vw, 27px) / 1.25 var(--font-serif);
+  font: 600 clamp(20px, 1.8vw, 25px) / 1.35 var(--font-serif);
   text-wrap: pretty;
 }
 
 .eyebrow {
-  font: 600 var(--text-label) / 1.2 var(--font-sans);
-  letter-spacing: 0.16em;
+  font: 700 var(--text-label) / 1.2 var(--font-sans);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--color-orange);
+}
+
+/* A short handwritten label, like a note stuck on the fridge. */
+.hand {
+  font: 700 clamp(22px, 2vw, 28px) / 1.1 var(--font-hand);
+  color: var(--color-orange);
 }
 
 .note {
@@ -96,13 +103,14 @@ a {
 .note--problem {
   padding: 10px 14px;
   border-left: 4px solid var(--color-red);
+  border-radius: var(--radius-small);
   background: var(--color-raised);
   color: var(--color-ink);
   font-weight: 600;
 }
 
 .wordmark {
-  font: 400 28px / 1 var(--font-serif);
+  font: 800 28px / 1 var(--font-serif);
   letter-spacing: -0.01em;
   text-decoration: none;
 }
