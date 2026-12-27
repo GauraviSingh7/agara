@@ -43,24 +43,79 @@ It runs on a computer with two demo accounts. It has not been tried on a real ph
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/) and Node 22.12 or newer. To understand and translate what people say, it also needs a [Sarvam](https://www.sarvam.ai/) API key.
+![The landing page: "Talk to the people you love"](docs/screenshots/landing.jpg)
+
+You need:
+
+- [uv](https://docs.astral.sh/uv/), which installs the right Python for you
+- [Node](https://nodejs.org/) 22.12 or newer
+- A [Sarvam](https://www.sarvam.ai/) API key, to understand and translate what people say. It runs without one too, see below
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/), only if you want the data kept after a restart
+
+### 1. Get the code and the settings
 
 ```bash
-cp .env.example .env                 # then add your SARVAM_API_KEY
-cd frontend && npm install && npm run build
-cd ../backend && uv sync
+git clone https://github.com/vaishnaviandom/agara.git
+cd agara
+cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
+```
+
+Open `.env` and put your key after `SARVAM_API_KEY=`. Leave `APP_ENV=development` and `SUPABASE_URL` empty: that gives the two demo accounts, Om and Riya.
+
+### 2. Build the screens
+
+```bash
+cd frontend
+npm install
+npm run build
+```
+
+### 3. Start the server
+
+```bash
+cd ../backend
+uv sync
 uv run uvicorn app.main:app
 ```
 
-Open <http://localhost:8000> in two tabs. Choose Om in one and Riya in the other, set up both agents, and ask Riya for a time.
+Wait for `Uvicorn running on http://127.0.0.1:8000`.
 
-- **Without a key** it still runs. Voices play, but nothing is understood or translated, so you tap a name instead.
-- **Without a database** everything is forgotten when the server stops. [Keep it in Postgres](docs/voice-guest.md#keep-thoughts-after-a-restart) with Docker.
-- **On Windows with a database**, add `--loop asyncio:SelectorEventLoop` to the `uvicorn` command. Postgres needs that event loop, and Windows doesn't use it by default.
+### 4. Try it
+
+1. Open <http://localhost:8000> in two browser tabs.
+2. Press **Try it as Om** in one and **Try it as Riya** in the other.
+3. In each, give the agent a name, tick the Sarvam box and press **Start talking**.
+4. In Om's chat, type or say "Riya se is hafte baat karni hai". Om's agent shows what it understood and asks before sending.
+5. Say yes. Riya's tab gets the question with a few times, and she taps one. Both chats show the agreed call.
+
+![Om's home screen: "Who would you like to talk to?" and his people](docs/screenshots/home.png)
+
+To see the page for someone with no app, ask Om's agent for a call with Dadi instead. Dadi only has WhatsApp, so her card gives a link: copy it and open it in a private window.
+
+### Keep the data after a restart
+
+Without a database everything is forgotten when the server stops. With Docker Desktop running:
+
+```bash
+docker compose up -d --wait db                  # from the repo's top folder
+```
+
+In `.env`, set `DATABASE_URL=postgresql://postgres:local@localhost:54329/agara`. Then, in `backend`:
+
+```bash
+uv run python -m app.db.migrate                 # again whenever a migration is added
+uv run uvicorn app.main:app                     # Windows: add --loop asyncio:SelectorEventLoop
+```
+
+On Windows the server stops with that hint if the flag is missing: Postgres needs that event loop, and Windows doesn't use it by default. `docker compose down` stops the database and keeps the data. Adding `-v` deletes it.
+
+### Good to know
+
+- **Without a Sarvam key** it still runs. Voices play, but nothing is understood or translated, so you tap a name instead.
 - **Sarvam costs money.** All calls stop at ₹50 a day, and at ₹15 for one person. Change `SARVAM_DAILY_RUPEES` and `SARVAM_DAILY_RUPEES_EACH` in `.env`.
-- **For a chat that is already under way**, set `DEMO_DATA=true`.
-
-**This demo can't run on a public address.** Anyone could open it as Om or Riya, so the app refuses to start when `PUBLIC_URL` is one. It only runs with `APP_ENV=development` and an empty `SUPABASE_URL`.
+- **For a chat that is already under way**, set `DEMO_DATA=true`. It is free, and added once a day.
+- **While changing the screens**, also run `npm run dev` in `frontend` and open the address it prints. Run `npm run build` again before using port 8000.
+- **This demo can't run on a public address.** Anyone could open it as Om or Riya, so the app refuses to start when `PUBLIC_URL` is one. To put it online, use Google login below and [docs/deploy.md](docs/deploy.md).
 
 ### Use Google login instead
 
