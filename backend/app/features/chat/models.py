@@ -104,6 +104,8 @@ class CallCard(_Kept):
     nudge_id: UUID | None = None
     # The reminder kept for `best_time`, for someone who can only be rung.
     reminder_id: UUID | None = None
+    # They named the time themselves, so it went into their own calendar too.
+    in_calendar: bool = False
 
 
 class MomentCard(_Kept):
@@ -329,6 +331,8 @@ class CallOut(BaseModel):
     reminder_id: UUID | None
     phone: str | None
     best_time: datetime | None
+    # Where `best_time` is kept now. None once it was removed or moved.
+    kept_in: Literal["reminders", "calendar"] | None
     left_out: str | None
     # in_person: ring them to agree on where and when to meet.
     way: Literal["phone", "in_person"]

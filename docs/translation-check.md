@@ -97,6 +97,7 @@ Not checked yet, so people read English.
 | `guest.deletedTitle` | Your answer is deleted | আপনার উত্তর মুছে দেওয়া হয়েছে | |
 | `guest.deletedBody` | Your recordings and words are gone. | আপনার রেকর্ডিং আর কথাগুলো আর নেই। | |
 | `guest.deleteFailed` | It isn't deleted yet. Check your internet and try again. | এখনও মোছা হয়নি। ইন্টারনেট দেখে নিয়ে আবার চেষ্টা করুন। | |
+| `guest.neverAsks` | This page never asks for money, a code or a password. | এই পাতা কখনও টাকা, কোনও কোড বা পাসওয়ার্ড চায় না। | |
 | `guest.closedDelete` | If you answered this letter, you can still delete your answer. | এই চিঠির উত্তর দিয়ে থাকলে, আপনার উত্তর এখনও মুছতে পারেন। | |
 
 Dates and times come from the phone, and may differ a little between phones. In India time:
@@ -194,6 +195,7 @@ Not checked yet, so people read English.
 | `guest.deletedTitle` | Your answer is deleted | તમારો જવાબ કાઢી નાખ્યો છે | |
 | `guest.deletedBody` | Your recordings and words are gone. | તમારાં રેકોર્ડિંગ અને શબ્દો હવે રહ્યાં નથી. | |
 | `guest.deleteFailed` | It isn't deleted yet. Check your internet and try again. | હજી કાઢી શકાયું નથી. ઇન્ટરનેટ તપાસો અને ફરી પ્રયત્ન કરો. | |
+| `guest.neverAsks` | This page never asks for money, a code or a password. | આ પાનું ક્યારેય પૈસા, કોઈ કોડ કે પાસવર્ડ માંગતું નથી. | |
 | `guest.closedDelete` | If you answered this letter, you can still delete your answer. | જો તમે આ પત્રનો જવાબ આપ્યો હોય, તો તમે તે હજી પણ કાઢી શકો છો. | |
 
 Dates and times come from the phone, and may differ a little between phones. In India time:
@@ -291,6 +293,7 @@ Not checked yet, so people read English.
 | `guest.deletedTitle` | Your answer is deleted | ನಿಮ್ಮ ಉತ್ತರ ಅಳಿಸಲಾಗಿದೆ | |
 | `guest.deletedBody` | Your recordings and words are gone. | ನಿಮ್ಮ ರೆಕಾರ್ಡಿಂಗ್‌ಗಳು ಮತ್ತು ಮಾತುಗಳು ಅಳಿದುಹೋಗಿವೆ. | |
 | `guest.deleteFailed` | It isn't deleted yet. Check your internet and try again. | ಇನ್ನೂ ಅಳಿಸಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. | |
+| `guest.neverAsks` | This page never asks for money, a code or a password. | ಈ ಪುಟ ಎಂದಿಗೂ ಹಣ, ಕೋಡ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ಕೇಳುವುದಿಲ್ಲ. | |
 | `guest.closedDelete` | If you answered this letter, you can still delete your answer. | ಈ ಪತ್ರಕ್ಕೆ ನೀವು ಉತ್ತರಿಸಿದ್ದರೆ, ನಿಮ್ಮ ಉತ್ತರವನ್ನು ಈಗಲೂ ಅಳಿಸಬಹುದು. | |
 
 Dates and times come from the phone, and may differ a little between phones. In India time:
@@ -388,6 +391,7 @@ Not checked yet, so people read English.
 | `guest.deletedTitle` | Your answer is deleted | നിങ്ങളുടെ മറുപടി ഇല്ലാതാക്കി | |
 | `guest.deletedBody` | Your recordings and words are gone. | നിങ്ങളുടെ റെക്കോർഡിങ്ങുകളും വാക്കുകളും നീക്കി. | |
 | `guest.deleteFailed` | It isn't deleted yet. Check your internet and try again. | ഇതുവരെ ഇല്ലാതായിട്ടില്ല. ഇന്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കൂ. | |
+| `guest.neverAsks` | This page never asks for money, a code or a password. | ഈ പേജ് ഒരിക്കലും പണമോ കോഡോ പാസ്‌വേഡോ ചോദിക്കില്ല. | |
 | `guest.closedDelete` | If you answered this letter, you can still delete your answer. | ഈ കത്തിന് നിങ്ങൾ മറുപടി അയച്ചിരുന്നെങ്കിൽ, അത് ഇപ്പോഴും ഇല്ലാതാക്കാം. | |
 
 Dates and times come from the phone, and may differ a little between phones. In India time:
@@ -485,6 +489,7 @@ Not checked yet, so people read English.
 | `guest.deletedTitle` | Your answer is deleted | तुमचे उत्तर काढून टाकले आहे | |
 | `guest.deletedBody` | Your recordings and words are gone. | तुमची रेकॉर्डिंग आणि शब्द आता राहिले नाहीत. | |
 | `guest.deleteFailed` | It isn't deleted yet. Check your internet and try again. | ते अजून काढले गेले नाही. इंटरनेट तपासा आणि पुन्हा प्रयत्न करा. | |
+| `guest.neverAsks` | This page never asks for money, a code or a password. | हे पान कधीही पैसे, कोड किंवा पासवर्ड मागत नाही. | |
 | `guest.closedDelete` | If you answered this letter, you can still delete your answer. | तुम्ही या पत्राला उत्तर दिले असेल, तर ते अजूनही काढून टाकू शकता. | |
 
 Dates and times come from the phone, and may differ a little between phones. In India time:
@@ -582,6 +587,7 @@ Not checked yet, so people read English.
 | `guest.deletedTitle` | Your answer is deleted | ଆପଣଙ୍କ ଉତ୍ତର ହଟାଇ ଦିଆଯାଇଛି | |
 | `guest.deletedBody` | Your recordings and words are gone. | ଆପଣଙ୍କ ରେକର୍ଡିଂ ଓ କଥା ଆଉ ନାହିଁ। | |
 | `guest.deleteFailed` | It isn't deleted yet. Check your internet and try again. | ଏହା ଏପର୍ଯ୍ୟନ୍ତ ହଟିନାହିଁ। ଇଣ୍ଟରନେଟ୍ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ। | |
+| `guest.neverAsks` | This page never asks for money, a code or a password. | ଏହି ପୃଷ୍ଠା କେବେ ବି ଟଙ୍କା, କୌଣସି କୋଡ୍ କିମ୍ବା ପାସୱାର୍ଡ ମାଗେ ନାହିଁ। | |
 | `guest.closedDelete` | If you answered this letter, you can still delete your answer. | ଯଦି ଆପଣ ଏହି ଚିଠିର ଉତ୍ତର ଦେଇଥିଲେ, ତେବେ ଏବେ ବି ତାହା ହଟାଇପାରିବେ। | |
 
 Dates and times come from the phone, and may differ a little between phones. In India time:
@@ -679,6 +685,7 @@ Not checked yet, so people read English.
 | `guest.deletedTitle` | Your answer is deleted | ਤੁਹਾਡਾ ਜਵਾਬ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ | |
 | `guest.deletedBody` | Your recordings and words are gone. | ਤੁਹਾਡੀਆਂ ਰਿਕਾਰਡਿੰਗਾਂ ਅਤੇ ਸ਼ਬਦ ਹੁਣ ਨਹੀਂ ਹਨ। | |
 | `guest.deleteFailed` | It isn't deleted yet. Check your internet and try again. | ਇਹ ਹਾਲੇ ਨਹੀਂ ਮਿਟਿਆ। ਇੰਟਰਨੈੱਟ ਵੇਖ ਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ। | |
+| `guest.neverAsks` | This page never asks for money, a code or a password. | ਇਹ ਪੰਨਾ ਕਦੇ ਵੀ ਪੈਸੇ, ਕੋਈ ਕੋਡ ਜਾਂ ਪਾਸਵਰਡ ਨਹੀਂ ਮੰਗਦਾ। | |
 | `guest.closedDelete` | If you answered this letter, you can still delete your answer. | ਜੇ ਤੁਸੀਂ ਇਸ ਚਿੱਠੀ ਦਾ ਜਵਾਬ ਦਿੱਤਾ ਸੀ, ਤਾਂ ਤੁਸੀਂ ਉਹ ਹਾਲੇ ਵੀ ਮਿਟਾ ਸਕਦੇ ਹੋ। | |
 
 Dates and times come from the phone, and may differ a little between phones. In India time:
@@ -776,6 +783,7 @@ Not checked yet, so people read English.
 | `guest.deletedTitle` | Your answer is deleted | உங்கள் பதில் நீக்கப்பட்டது | |
 | `guest.deletedBody` | Your recordings and words are gone. | உங்கள் குரல் பதிவுகளும் சொற்களும் நீக்கப்பட்டுவிட்டன. | |
 | `guest.deleteFailed` | It isn't deleted yet. Check your internet and try again. | இன்னும் நீக்கப்படவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலுங்கள். | |
+| `guest.neverAsks` | This page never asks for money, a code or a password. | இந்தப் பக்கம் ஒருபோதும் பணமோ, குறியீடோ, கடவுச்சொல்லோ கேட்காது. | |
 | `guest.closedDelete` | If you answered this letter, you can still delete your answer. | இந்தக் கடிதத்துக்கு நீங்கள் பதில் அனுப்பியிருந்தால், அதை இப்போதும் நீக்கலாம். | |
 
 Dates and times come from the phone, and may differ a little between phones. In India time:
@@ -873,6 +881,7 @@ Not checked yet, so people read English.
 | `guest.deletedTitle` | Your answer is deleted | మీ జవాబు తొలగించబడింది | |
 | `guest.deletedBody` | Your recordings and words are gone. | మీ రికార్డింగ్‌లు, మాటలు తొలగిపోయాయి. | |
 | `guest.deleteFailed` | It isn't deleted yet. Check your internet and try again. | ఇంకా తొలగలేదు. ఇంటర్నెట్ చూసుకుని మళ్ళీ ప్రయత్నించండి. | |
+| `guest.neverAsks` | This page never asks for money, a code or a password. | ఈ పేజీ ఎప్పుడూ డబ్బు, కోడ్ లేదా పాస్‌వర్డ్ అడగదు. | |
 | `guest.closedDelete` | If you answered this letter, you can still delete your answer. | ఈ ఉత్తరానికి మీరు జవాబు పంపి ఉంటే, దాన్ని ఇప్పటికీ తొలగించవచ్చు. | |
 
 Dates and times come from the phone, and may differ a little between phones. In India time:

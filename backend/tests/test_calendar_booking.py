@@ -43,6 +43,8 @@ class Google:
         if request.method == "GET" and name != "events":
             found = events.get(name)
             return httpx.Response(200 if found else 404, json=found or {})
+        if request.method == "PATCH" and name not in events:
+            return httpx.Response(404)
         if request.method == "PATCH":
             events[name] |= json.loads(request.content)
             return httpx.Response(200, json=events[name])
@@ -319,3 +321,30 @@ def test_putting_back_what_is_still_there_changes_nothing(google):
     before = json.dumps(google.calendars)
     asyncio.run(calendars().put_back(RIYA, call))
     assert json.dumps(google.calendars) == before
+
+
+async def test_a_call_of_your_own_is_added_moved_removed_and_brought_back(google):
+    ours, key = calendars(), UUID(int=77)
+    assert not await ours.keep_own(OM, key, "Call Nana", START, adds=False)
+    assert seen(google, "om") == []
+
+    assert await ours.keep_own(OM, key, "Call Nana", START)
+    later = START + timedelta(hours=2)
+    assert await ours.keep_own(OM, key, "Call Nana", later)
+    [event] = seen(google, "om")
+    assert (event["summary"], event["start"]["dateTime"]) == ("Call Nana", later.isoformat())
+    assert "attendees" not in event and seen(google, "riya") == []
+
+    delete_by_hand(google, "om")
+    assert await ours.keep_own(OM, key, "Call Nana", START, adds=False)
+    assert len(seen(google, "om")) == 1
+    for _ in range(2):  # the second finds nothing, which is fine
+        await ours.remove_own(OM, key)
+    assert seen(google, "om") == []
+
+
+async def test_without_a_calendar_your_own_call_is_not_in_one(google):
+    nobody = calendars(connected={})
+    assert not await nobody.keep_own(OM, UUID(int=77), "Call Nana", START)
+    await nobody.remove_own(OM, UUID(int=77))
+    assert google.calls == []

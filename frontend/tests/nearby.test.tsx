@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { latLngToCell } from "h3-js";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Friend } from "../src/features/home/data";
 import { PeopleBook } from "../src/features/home/PeopleBook";
@@ -50,7 +51,9 @@ function phone(answer: "allowed" | "refused") {
 function open(friend = RIYA, language = "en") {
   render(
     <WordsProvider value={wordsFor(language)}>
-      <PeopleBook name="Om" friends={[friend]} onSchedule={() => {}} onRemind={() => {}} />
+      <MemoryRouter>
+        <PeopleBook name="Om" friends={[friend]} onSchedule={() => {}} onRemind={() => {}} />
+      </MemoryRouter>
     </WordsProvider>,
   );
 }

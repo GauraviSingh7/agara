@@ -98,6 +98,29 @@ def test_the_list_shows_what_is_still_open(om, riya, remind, plan):
     assert len(cards(om)[-1]["reminders"]) == 1
 
 
+def test_a_removed_reminder_can_be_put_back(om, riya, remind, context):
+    said = "Remind me to talk to Riya tomorrow at 7 pm"
+    card = remind(om, said, what="talk to Riya", day="tomorrow", at="19:00")
+    assert card["state"] == "pending"
+    address = f"/v1/reminders/{card['reminder_id']}"
+    om.delete(address)
+    assert cards(om)[-1]["state"] == "cancelled" and om.get("/v1/reminders").json() == []
+
+    assert riya.post(f"{address}/back").status_code == 404
+    for _ in range(2):
+        assert om.post(f"{address}/back").status_code == 204
+    assert cards(om)[-1] == card
+    assert [r["what"] for r in om.get("/v1/reminders").json()] == ["talk to Riya"]
+
+    # Ticked off is not removed, and an hour that has passed cannot come back.
+    om.post(f"{address}/done")
+    om.post(f"{address}/back")
+    assert cards(om)[-1]["state"] == "done"
+    [(key, row)] = context.reminders.rows.items()
+    context.reminders.rows[key] = replace(row, state="cancelled", at=now() - timedelta(hours=1))
+    assert om.post(f"{address}/back").status_code == 422
+
+
 class Calendar:
     def __init__(self, events=None, is_down=False):
         self.found, self.is_down, self.asked = events, is_down, []
@@ -166,6 +189,11 @@ def test_reminders_and_calendars_on_a_real_postgres(database_url):
             assert await store.set_state(OM, someday.id, "done")
             assert not await store.set_state(OM, someday.id, "cancelled")
             assert [r.id for r in await store.open(OM)] == [late.id, soon.id]
+            assert not await store.put_back(OM, someday.id, None)
+            await store.set_state(OM, soon.id, "cancelled")
+            assert not await store.put_back(RIYA, soon.id, soon.at)
+            assert await store.put_back(OM, soon.id, soon.at)
+            assert await store.get(OM, soon.id) == soon
 
             accounts = PostgresCalendarAccounts(pool, Seal(None))
             assert await accounts.get(OM) is None

@@ -170,3 +170,11 @@ def test_a_lunch_has_a_choice_of_times_and_a_call_keeps_them_apart():
     lunch = times_to_offer(hours, 90, [INDIA], is_meeting=True)
     assert [f"{start:%H:%M}" for start in lunch] == ["12:30", "13:00", "13:30"]
     assert len(times_to_offer(hours, 90, [INDIA])) == 1
+
+
+def test_this_week_said_late_on_a_sunday_is_the_coming_one():
+    """The home screen's own button says "this week", on any day and at any hour."""
+    late = datetime(2026, 12, 27, 22, 24, tzinfo=INDIA)
+    windows = windows_for(When("this_week", part="evening"), 20, late)
+    assert [f"{w.start:%a %d}" for w in windows][:2] == ["Mon 28", "Tue 29"]
+    assert windows_for(When("today"), 20, late) == []

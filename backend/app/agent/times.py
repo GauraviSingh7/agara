@@ -4,7 +4,7 @@ The hours below are our guess at what suits most families. Tune them once people
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta, tzinfo
 from typing import Literal
 
@@ -97,6 +97,9 @@ def windows_for(when: When, minutes: int, now: datetime) -> list[Window]:
         start = max(start, now + (timedelta() if when.at else NOTICE))
         if end - start >= length:
             windows.append(Window(start, end))
+    if not windows and when.day == "this_week":
+        # Late on a Sunday nothing is left of it, and nobody means "never".
+        return windows_for(replace(when, day="next_week"), minutes, now)
     return windows
 
 

@@ -1,5 +1,6 @@
 import { request } from "../../voice/http";
 import { listMessages, type Message, type PlaceOut, type Repeats, type Way } from "../chat/api";
+import { listPeople } from "../circle/api";
 import { showSamples } from "./samples";
 
 /** What the home screen shows, and the one place that decides where it comes from. */
@@ -13,6 +14,8 @@ export interface Friend {
   isMeeting?: boolean;
   /** They use the app and are linked with you. */
   hasApp?: boolean;
+  /** You added them yourself, so you can change or remove them. */
+  canEdit?: boolean;
 }
 
 export interface UpcomingCall {
@@ -137,20 +140,24 @@ interface NudgeRow {
  * Only /v1/home is needed. If the nudges or the chat cannot be read, there are just the samples.
  */
 export async function loadHome(): Promise<Home> {
-  const [{ people, next_call, reminders }, nudges, messages] = await Promise.all([
+  const [{ people, next_call, reminders }, nudges, messages, added] = await Promise.all([
     request<HomeRow>("/v1/home"),
     request<NudgeRow[]>("/v1/nudges").catch(() => []),
     listMessages().catch(() => [] as Message[]),
+    // Without it nobody can be edited for now, and everything else still works.
+    listPeople().catch(() => []),
   ]);
   const known = knownFrom(messages);
   const kept = known.memories;
   const samples = showSamples();
+  const own = new Set(added.map((person) => person.id));
   return {
     friends: people.map((row) => ({
       id: row.id,
       name: row.nickname,
       nextCall: row.next_call,
       hasApp: row.has_app,
+      canEdit: own.has(row.id),
       // The people rows do not say how, so the next thing planned and the chat are asked.
       isMeeting:
         row.next_call !== null &&

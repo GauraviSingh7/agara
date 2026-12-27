@@ -26,6 +26,9 @@ class ChatStore(Protocol):
 
     async def get(self, owner_id: UUID, message_id: UUID) -> ChatMessage | None: ...
 
+    async def some(self, owner_id: UUID, message_ids: list[UUID]) -> list[ChatMessage]:
+        """Those of them that are there, in any order."""
+
     async def latest(self, owner_id: UUID, since: datetime | None = None) -> list[ChatMessage]:
         """The newest messages, oldest first. With `since`, only what came after it."""
 
@@ -46,6 +49,10 @@ class MemoryChat:
     async def get(self, owner_id, message_id):
         row = self.rows.get(message_id)
         return row if row and row.owner_id == owner_id else None
+
+    async def some(self, owner_id, message_ids):
+        found = [await self.get(owner_id, message_id) for message_id in message_ids]
+        return [row for row in found if row]
 
     async def latest(self, owner_id, since=None):
         found = [
@@ -88,6 +95,13 @@ class PostgresChat:
             message_id,
         )
         return found[0] if found else None
+
+    async def some(self, owner_id, message_ids):
+        return await self._read(
+            owner_id,
+            "select {} from chat_messages where owner_id = %s and id = any(%s)",
+            message_ids,
+        )
 
     async def latest(self, owner_id, since=None):
         found = await self._read(

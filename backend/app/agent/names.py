@@ -114,6 +114,11 @@ def _in_hindi(form: str) -> str:
     )
 
 
+def _letters(name: str) -> str:
+    """To compare a name in two alphabets of India: "রিয়া" is "रिया"."""
+    return unicodedata.normalize("NFD", _in_hindi(name)).replace(_NUKTA, "")
+
+
 def is_name(form: str, nickname: str) -> bool:
     if form.casefold() == nickname.casefold():
         return True

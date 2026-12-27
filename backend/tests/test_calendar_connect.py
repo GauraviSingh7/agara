@@ -195,3 +195,27 @@ async def test_events_are_read_and_declined_ones_left_out(google, tokens):
     assert (holiday.title, holiday.all_day, holiday.start) == ("Holiday", True, day)
     assert (unnamed.title, unnamed.all_day) == ("", False)
     assert await calendars.events(UUID(int=99), Window(day, day)) is None
+
+
+def test_your_week_is_read_from_your_own_calendar(client, google):
+    week = {"start": "2026-12-27T00:00:00+05:30", "end": "2027-01-03T00:00:00+05:30"}
+    google.items = [
+        {
+            "summary": "Call om",
+            "start": {"dateTime": "2026-12-28T16:00:00+05:30"},
+            "end": {"dateTime": "2026-12-28T16:20:00+05:30"},
+        }
+    ]
+    look = "/v1/calendar/events"
+    assert client.get(look, params=week, headers=HEADERS).json() == []
+    finish(client, start(client))
+    [event] = client.get(look, params=week, headers=HEADERS).json()
+    assert (event["title"], event["all_day"]) == ("Call om", False)
+    assert datetime.fromisoformat(event["start"]) == datetime(2026, 12, 28, 10, 30, tzinfo=UTC)
+    # Someone else sees nothing of it.
+    assert client.get(look, params=week, headers=OTHER).json() == []
+
+    for end in ("2027-02-03T00:00:00+05:30", week["start"]):
+        assert client.get(look, params=week | {"end": end}, headers=HEADERS).status_code == 422
+    google.status, google.problem = 500, "down"
+    assert client.get(look, params=week, headers=HEADERS).status_code == 503

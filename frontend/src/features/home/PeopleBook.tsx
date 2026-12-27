@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Link } from "react-router-dom";
 import { useWords } from "../../voice/words";
 import { dayOf } from "../../voice/when";
 import { Nearby } from "../nearby/Nearby";
@@ -105,6 +106,12 @@ export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookPr
             </div>
             {/* Keyed, so what was opened or said for one person never shows under another. */}
             {friend.hasApp && <Nearby key={friend.id} personId={friend.id} name={friend.name} />}
+            <div className="people__more">
+              {friend.canEdit && (
+                <Link to={`/people/${friend.id}`}>{words.home.editPerson(friend.name)}</Link>
+              )}
+              <Link to="/people/new">{words.home.addSomeone}</Link>
+            </div>
           </div>
 
           <div className="book">
@@ -180,7 +187,14 @@ export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookPr
           </div>
         </>
       ) : (
-        <p className="lede">{words.home.nobodyYet}</p>
+        <div className="people__focus">
+          <p className="lede">{words.home.nobodyYet}</p>
+          <div className="people__actions">
+            <Link to="/people/new" className="button button--main button--inline">
+              {words.home.addSomeone}
+            </Link>
+          </div>
+        </div>
       )}
     </section>
   );

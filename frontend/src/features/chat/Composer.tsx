@@ -1,4 +1,4 @@
-import { useState, type Ref } from "react";
+import { useState, type Dispatch, type Ref, type SetStateAction } from "react";
 import { HttpError } from "../../voice/http";
 import { Recorder } from "../../voice/Recorder";
 import { useWords } from "../../voice/words";
@@ -6,7 +6,7 @@ import type { Chat } from "./useChat";
 
 interface ComposerProps {
   line: string;
-  onLine: (line: string) => void;
+  onLine: Dispatch<SetStateAction<string>>;
   isBusy: boolean;
   onSay: Chat["say"];
   inputRef?: Ref<HTMLInputElement>;
@@ -20,11 +20,14 @@ export function Composer({ line, onLine, isBusy, onSay, inputRef }: ComposerProp
 
   async function say(fields: Record<string, string>, shown: string, file?: Blob) {
     setProblem(null);
+    // It is in the chat from now on, so the box is free for the next thing.
+    if (!file) onLine("");
     try {
       await onSay(fields, shown, file);
-      onLine("");
       setIsSpeaking(false);
     } catch (error) {
+      // Nobody should have to write it again. What they wrote since then stays.
+      if (!file) onLine((now) => now || shown);
       setProblem((error instanceof HttpError && error.message) || words.chat.failed);
     }
   }
@@ -59,7 +62,7 @@ export function Composer({ line, onLine, isBusy, onSay, inputRef }: ComposerProp
           className="composer__line"
           onSubmit={(event) => {
             event.preventDefault();
-            if (line.trim()) void say({ words: line }, line);
+            if (line.trim() && !isBusy) void say({ words: line }, line);
           }}
         >
           <input
@@ -69,7 +72,6 @@ export function Composer({ line, onLine, isBusy, onSay, inputRef }: ComposerProp
             placeholder={words.chat.placeholder}
             value={line}
             maxLength={800}
-            disabled={isBusy}
             onChange={(event) => onLine(event.target.value)}
           />
           {/* One button in one place, as in WhatsApp: speak, or send what is written. */}

@@ -38,6 +38,7 @@ let isDown: boolean;
 let nudges: object[];
 let messages: object[];
 let calendar: object;
+let events: object[] | null;
 
 const agent = (id: string, card: unknown) => ({
   id,
@@ -77,14 +78,19 @@ beforeEach(() => {
   nudges = [];
   messages = [];
   calendar = { is_available: true, is_connected: false, email: null };
+  events = [];
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? "GET"} ${path}`);
     if (init?.method === "DELETE" && /^\/v1\/(moments\/[^/]+\/weekly|memories\/[^/]+)$/.test(path)) {
       return new Response(null, { status: 204 });
     }
+    if (path === "/v1/people") return json([{ id: "p2" }]);
     if (path === "/v1/nudges") return json(nudges);
-    if (path === "/v1/chat/messages") return json(messages);
+    if (path.startsWith("/v1/chat/messages")) return json(messages);
     if (path === "/v1/calendar") return json(calendar);
+    if (path.startsWith("/v1/calendar/events?")) {
+      return events ? json(events) : json({ detail: "down" }, 503);
+    }
     if (path === "/v1/home") return isDown ? json({ detail: "down" }, 500) : json(home);
     if (path === "/v1/reminders/r1/done") {
       home = { ...home, reminders: REMINDERS.slice(1) };
@@ -115,6 +121,14 @@ test("greets you, and shows the people your agent knows", async () => {
   const people = within(screen.getByRole("radiogroup", { name: "Your people" }));
   // Filed A to Z, as an address book is.
   expect(people.getAllByRole("radio").map((entry) => entry.getAttribute("aria-label"))).toEqual(["Dadi", "Nana", "Riya"]);
+});
+
+test("only the people you added yourself can be edited", async () => {
+  open();
+  await userEvent.click(await screen.findByRole("radio", { name: "Dadi" }));
+  expect(screen.getByRole("link", { name: "Edit Dadi" }).getAttribute("href")).toBe("/people/p2");
+  await userEvent.click(screen.getByRole("radio", { name: "Riya" }));
+  expect(screen.queryByRole("link", { name: /^Edit/ })).toBeNull();
 });
 
 test("each letter heads its entries, and the index jumps to them", async () => {
@@ -188,7 +202,8 @@ test("a reminder comes back when ticking it off did not work", async () => {
 test("someone with nobody in the app yet still gets a calm home screen", async () => {
   home = { people: [], next_call: null, reminders: [] };
   open();
-  expect(await screen.findByText(/You haven't added anyone yet/)).toBeTruthy();
+  expect(await screen.findByText(/Start with one person/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Add someone" }).getAttribute("href")).toBe("/people/new");
   expect(screen.getByText("No call is planned. Ask your agent to find a time.")).toBeTruthy();
   // Books, films and memories have pages of their own, not a place on this one.
   for (const title of ["Something to talk about", "Worth remembering"]) {
@@ -279,17 +294,68 @@ test("the main page keeps to calls, your calendar and when people are free", asy
 test("without a linked calendar it says to link one, and the button is there", async () => {
   open();
   expect(await screen.findByText(/^Link your Google Calendar to see/)).toBeTruthy();
-  expect(screen.queryByTitle("Your Google Calendar, this week")).toBeNull();
+  expect(screen.queryByText("Nothing planned")).toBeNull();
   expect(screen.getByRole("button", { name: "Connect Google Calendar" })).toBeTruthy();
 });
 
-test("with a linked calendar the week is shown from Google", async () => {
+const callOm = () => {
+  const start = new Date();
+  start.setDate(start.getDate() + 1);
+  start.setHours(16, 0, 0, 0);
+  const end = new Date(start.getTime() + 20 * 60_000);
+  return { title: "Call Om", start: start.toISOString(), end: end.toISOString(), all_day: false };
+};
+
+test("with a linked calendar your week is shown, each thing under its day", async () => {
   calendar = { is_available: true, is_connected: true, email: "om@example.com" };
+  events = [callOm()];
   open();
-  const frame = (await screen.findByTitle("Your Google Calendar, this week")) as HTMLIFrameElement;
-  expect(frame.src).toContain("calendar.google.com/calendar/embed");
-  expect(frame.src).toContain("src=om%40example.com");
+  const event = await screen.findByText("Call Om");
+  const days = event.closest("ol")!.querySelectorAll(":scope > li");
+  expect(days).toHaveLength(7);
+  expect(days[1]?.contains(event)).toBe(true);
+  expect(within(days[1] as HTMLElement).getByText(/4:00/)).toBeTruthy();
+  expect(screen.getAllByText("Nothing planned")).toHaveLength(6);
   expect(screen.queryByRole("button", { name: "Connect Google Calendar" })).toBeNull();
+});
+
+test("a whole day is shown on that day only", async () => {
+  calendar = { is_available: true, is_connected: true, email: "om@example.com" };
+  const now = new Date();
+  const midnight = (days: number) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + days).toISOString();
+  events = [{ title: "Holiday", start: midnight(2), end: midnight(3), all_day: true }];
+  open();
+  await screen.findByText("Holiday");
+  expect(screen.getAllByText("Holiday")).toHaveLength(1);
+  expect(screen.getByText("All day")).toBeTruthy();
+});
+
+test("a new call shows in the week without loading the page again", async () => {
+  calendar = { is_available: true, is_connected: true, email: "om@example.com" };
+  messages = [agent("a1", { kind: "help", why: "hello" })];
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  open();
+  await waitFor(() => expect(screen.getAllByText("Nothing planned")).toHaveLength(7));
+  await screen.findByText("buy milk");
+
+  events = [callOm()];
+  home = { people: PEOPLE, next_call: CALL, reminders: [...REMINDERS, { id: "r3", what: "Ring", at: SUNDAY }] };
+  messages = [...messages, agent("a2", { kind: "help", why: "hello" })];
+  await vi.advanceTimersByTimeAsync(4100);
+  expect(await screen.findByText("Call Om")).toBeTruthy();
+  vi.useRealTimers();
+});
+
+test("if Google does not answer, the week says so and can be asked again", async () => {
+  calendar = { is_available: true, is_connected: true, email: "om@example.com" };
+  events = null;
+  open();
+  await screen.findByText("We can't reach your calendar right now.");
+  expect(screen.queryByText("Nothing planned")).toBeNull();
+  events = [callOm()];
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("Call Om")).toBeTruthy();
 });
 
 test("where the server cannot link calendars, it says so and offers no button", async () => {

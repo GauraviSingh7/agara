@@ -50,6 +50,12 @@ test("the real voice comes first, then the words in her language", async () => {
   await waitFor(() => expect(document.documentElement.lang).toBe("hi-IN"));
 });
 
+test("the page says what it never asks for, in her language", async () => {
+  serve(() => json(thought()));
+  show();
+  expect(await screen.findByText("यह पेज कभी पैसे, कोई कोड या पासवर्ड नहीं माँगता।")).toBeTruthy();
+});
+
 test("she can call Om in one tap, only when Om shared a number", async () => {
   serve(() => json(thought()));
   const { unmount } = show();

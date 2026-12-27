@@ -20,7 +20,7 @@ from app.voice.context import Person
 from . import outings
 from .in_person import asks_for_call
 from .meeting_times import Meal, meal_in
-from .names import any_of, names_in, one_named
+from .names import any_of, is_name, names_in, one_named
 from .plain_words import (
     LIKING,
     MAX_DAYS_AHEAD,
@@ -34,6 +34,7 @@ from .plain_words import (
     hour_said_after,
     hours_between,
     is_again_and_again,
+    is_only_a_time,
     month_said,
     others_asked,
     part_said,
@@ -133,6 +134,7 @@ async def understand(
     filled, place = await asyncio.gather(
         reader.fill_in(form, instructions, message), outings.hear_place(reader, said)
     )
+    filled = _without_a_time_as_name(filled, people, earlier)
     if earlier and _names_another(said, filled, place, people, earlier):
         # The AI took it for a change to the open request, and would send it to the wrong person.
         return await understand(reader, said, people, now, voice_id=voice_id)
@@ -327,6 +329,17 @@ def as_form(request: Request, people: list[Person]) -> dict[str, Any]:
         "before": clock(when.before),
         "words_to_send": request.words_to_send,
     }
+
+
+def _without_a_time_as_name(
+    filled: dict[str, Any], people: list[Person], earlier: Request | None
+) -> dict[str, Any]:
+    name = text_of(filled.get("name_said"))
+    if not name or not is_only_a_time(name) or any(is_name(name, p.nickname) for p in people):
+        return filled
+    # "5 baje" on its own answers the open request, so it is still about the same person.
+    same = next((p.nickname for p in people if earlier and p.id == earlier.person_id), None)
+    return filled | {"name_said": same, "person": same or NOBODY}
 
 
 def _checked(

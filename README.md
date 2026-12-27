@@ -24,10 +24,7 @@ On the public address, [agara-demo.fly.dev](https://agara-demo.fly.dev):
 
 1. Press **Continue with Google**.
 2. Name your agent, tick the Sarvam box and press **Start talking**.
-3. Add a person you'd like to talk to.
-
-   **Not yet: adding people is being built, so the public path stops at step 3 today. Reminders work already. For a call, use the demo accounts below.**
-
+3. Press **Add someone** and add a person you'd like to talk to, such as Dadi, who has WhatsApp.
 4. Ask for a call, typed or spoken.
 5. Say yes, get the WhatsApp link and open it in a private window, as that person would.
 6. Pick a time there.
@@ -35,7 +32,7 @@ On the public address, [agara-demo.fly.dev](https://agara-demo.fly.dev):
 
 Connecting Google Calendar is optional, in Settings. Google will say "Google hasn't verified this app": press **Advanced**, then **Go to** the app.
 
-**The whole path works today on your own computer.** Follow [Run it](#run-it) with a Sarvam key, and use the two demo accounts, Om and Riya. No Google sign-in is needed. Ask for Dadi to get a guest link, or for Riya to answer from a second tab.
+**To see two people who both have the app**, run it on your own computer. Follow [Run it](#run-it) with a Sarvam key, and use the two demo accounts, Om and Riya. No Google sign-in is needed. Ask for Dadi to get a guest link, or for Riya to answer from a second tab.
 
 In Om's chat, try:
 
@@ -47,7 +44,7 @@ In Om's chat, try:
 
 ### Does it work?
 
-Yes, from asking to an agreed call, between the demo accounts and through the guest link. On the public address it waits for adding people. The paths are tested in [test_chat.py](backend/tests/chat/test_chat.py) and [test_dadi_picks_a_time.py](backend/tests/chat/test_dadi_picks_a_time.py), with a stand-in for Sarvam.
+Yes, from adding a person to an agreed call, through the guest link or between the two demo accounts. The paths are tested in [test_chat.py](backend/tests/chat/test_chat.py) and [test_dadi_picks_a_time.py](backend/tests/chat/test_dadi_picks_a_time.py), with a stand-in for Sarvam.
 
 ### How deeply does it use Sarvam?
 
@@ -74,7 +71,7 @@ Two people's free time is matched by their two agents: each looks after its own 
 |---|---|
 | Agara | The question arrives in their own chat |
 | Only WhatsApp | You send them a link. They hear your voice, read and hear it in their own language, and tap a time |
-| Neither | You get a good time to call them, and a reminder with a Call button |
+| Neither | You get a good time to call them, and a reminder with a Call button. Name the time yourself, and it goes into your Google Calendar too |
 
 ### Is it polished?
 
@@ -139,17 +136,17 @@ Real phones are being tried next.
 | Reminders in the chat, once or every day, week, month or year. Birthdays too. You can put right one you just made | Works |
 | A call every week, such as "Dadi every Sunday at 6". The other person says yes each time | Works |
 | Google Calendar: ask what you have planned, only offer times you are free, and make Meet links | Works between two real accounts. An agreed call goes into both calendars |
-| Who to call next: one suggestion a day, and "Did you two talk?" after a call | Works between the demo accounts. Picks from your whole circle until people have their own rhythm |
+| Who to call next: one suggestion a day, and "Did you two talk?" after a call | Works between the demo accounts. Keeps to how often you'd like to talk to each person, and to your Google Calendar if you connect it |
 | Google login, and setting up your own agent: its name, your language and quiet hours | Works, live |
 | Both agents looking in both calendars until a time suits, and agreeing alone once you allow it | Works between the demo accounts, not tried with two real calendars |
 | A public address, with the data in Postgres on Supabase | Live in Singapore, see [docs/deploy.md](docs/deploy.md) |
+| Adding your own people, changing and removing them: name, language, WhatsApp or only a phone, and how often you'd like to talk | Works, in English and Hindi |
 
 ### Not built yet
 
-- Adding your own people. A new account starts with nobody in it.
 - Linking two accounts.
 - Phone notifications.
-- Meeting in person. Agara plans calls.
+- Places to meet. You can plan to meet in person and name the place, but we have checked no places to suggest yet.
 - The board of what you're watching and reading.
 
 ## Run it
@@ -232,6 +229,8 @@ On Windows the server stops with that hint if the flag is missing: Postgres need
 4. Under JWT Keys, check that the project signs with an asymmetric key (ES256 or RS256). The older shared secret is refused.
 5. Fill in `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_KEY` and `DATABASE_URL` in `.env`, then run `uv run python -m app.db.migrate` in `backend`.
 
+A new account starts with nobody in it. Press **Add someone** on the home screen.
+
 ### Connect Google Calendar
 
 1. In the same Google Cloud project, turn on the **Google Calendar API**.
@@ -276,6 +275,7 @@ backend/
                       install_voice(), which adds every route to an app
     features/
       auth/           your account and how your agent behaves
+      circle/         the people you added, and how often you'd like to talk
       home/           what is around the chat on the home screen
       chat/           the chat, and what appears in it
       moments/        one request to talk, shared by both people

@@ -54,7 +54,7 @@ def _tidy(text: str, longest: int, if_empty: str) -> str:
 
 
 class NoPeople:
-    """Until people can be added. Vaishnavi's circle replaces it in `app/main.py`."""
+    """A real account starts with nobody made up in it."""
 
     async def person(self, owner_id: UUID, person_id: UUID) -> Person | None:
         return None

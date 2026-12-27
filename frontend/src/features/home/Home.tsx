@@ -4,6 +4,7 @@ import { AppNav } from "../../ui/AppNav";
 import { useWords } from "../../voice/words";
 import { CalendarPanel } from "../calendar/CalendarPanel";
 import { ChatScreen, type Draft } from "../chat/ChatScreen";
+import type { Home as HomeData } from "./data";
 import { LoadProblem } from "./LoadProblem";
 import { Notes } from "./Notes";
 import { PeopleBook } from "./PeopleBook";
@@ -17,6 +18,14 @@ interface HomeProps {
   name: string;
   agentName: string;
 }
+
+/** The calls and reminders there are now, in a line that changes when they do. */
+const planned = ({ friends, call, reminders }: HomeData) =>
+  JSON.stringify([
+    call && [call.momentId, call.start, call.minutes],
+    friends.map((friend) => friend.nextCall),
+    reminders.map((reminder) => [reminder.id, reminder.at]),
+  ]);
 
 /** Where you land: who to talk to, what is coming up, your week, and your agent beside it. */
 export function Home({ name, agentName }: HomeProps) {
@@ -85,7 +94,7 @@ export function Home({ name, agentName }: HomeProps) {
           </div>
         </section>
 
-        <CalendarPanel />
+        <CalendarPanel planned={home ? planned(home) : undefined} />
         {home && (
           <>
             <PostIts

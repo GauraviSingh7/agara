@@ -31,6 +31,9 @@ from app.features.calls import talks
 from app.features.calls.api import router as calls_router
 from app.features.chat.demo import add_demo_chat
 from app.features.chat.nearby_card import tell_match
+from app.features.circle.api import router as people_router
+from app.features.circle.queries import MemoryPeople, PostgresPeople
+from app.features.circle.service import Circle
 from app.features.home.api import router as home_router
 from app.features.memories.sealed import Seal
 from app.features.moments.place_out import location_of
@@ -74,9 +77,10 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
     )
     use_store(PostgresNudges(pool) if pool else MemoryNudges())
     talks.use_store(talks.PostgresTalks(pool) if pool else talks.MemoryTalks())
-    circle = DemoDirectory(voice.demo_phone) if settings.has_demo_login else NoPeople()
+    people = PostgresPeople(pool) if pool else MemoryPeople()
+    made_up = DemoDirectory(voice.demo_phone) if settings.has_demo_login else NoPeople()
 
-    context = build_context(voice, AccountDirectory(accounts, circle), pool)
+    context = build_context(voice, AccountDirectory(accounts, Circle(people, made_up)), pool)
     google = google_tokens(settings, voice, pool)
     if google:
         context.calendars = GoogleCalendars(
@@ -125,12 +129,14 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
     app = FastAPI(title="Agara", lifespan=lifespan, **shown)
     app.state.settings = settings
     app.state.accounts = accounts
+    app.state.people = people
     app.state.google = google
     install_error_handlers(app)
     install_voice(app, context, ready_user)
     nearby_api.install(app, nearby)
     app.include_router(account_router)
     app.include_router(home_router)
+    app.include_router(people_router)
     app.include_router(calendar_router)
     app.include_router(actions_router)
     app.include_router(nudges_router)
