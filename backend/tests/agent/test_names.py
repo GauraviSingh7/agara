@@ -97,3 +97,25 @@ def test_names_in_every_language_of_the_app(said, names):
 def test_the_order_is_that_of_the_sentence():
     said = "Tell Riya and Anand, and then मीरा, and Riya again"
     assert [p.nickname for p in in_order(said, PEOPLE)] == ["Riya", "Anand", "Meera"]
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_a_name_kept_in_hindi_is_found_in_english(name):
+    people = [Person(UUID(int=n), hindi, "hi-IN") for n, hindi in enumerate(NAMES.values())]
+    assert one_named(f"{name} se kal baat karni hai", people).nickname == NAMES[name]
+
+
+@pytest.mark.parametrize(
+    ("form", "nickname", "same"),
+    [
+        ("Dadi ji", "दादी", True),
+        ("दादीजी", "दादी", True),
+        ("রিয়া", "रिया", True),
+        ("Dada", "दादी", False),
+        ("Nana", "नानी", False),
+        ("Rina", "रिया", False),
+        ("kal", "कमला", False),
+    ],
+)
+def test_sounds_of_a_name_kept_in_hindi(form, nickname, same):
+    assert is_name(form, nickname) is same

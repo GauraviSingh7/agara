@@ -4,14 +4,17 @@ People and profiles belong to other features, so they are reached through `Direc
 signed-in user comes from the shared login through `signed_in_user`. See docs/voice-guest.md.
 """
 
+import asyncio
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
-from datetime import time, tzinfo
+from dataclasses import dataclass, field, replace
+from datetime import datetime, time, tzinfo
 from typing import TYPE_CHECKING, Annotated, Protocol
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, HTTPException, Request
+
+from app.core.rhythm import Rhythm
 
 from .files import Files
 from .pipeline import Speech
@@ -54,6 +57,8 @@ class Person:
     # The number to call, if it isn't the WhatsApp one.
     phone: str | None = None
     time_zone: tzinfo = INDIA
+    # How often the owner would like to talk to them.
+    rhythm: Rhythm = Rhythm.weekly
 
 
 @dataclass(frozen=True)
@@ -103,6 +108,13 @@ class Calendars(Protocol):
         """What is in this person's own calendar, and only ever shown to them. None if they have
         not connected one."""
 
+    async def keep_own(
+        self, user_id: UUID, key: UUID, title: str, start: datetime, adds: bool = True
+    ) -> bool:
+        """Add, move or bring back an entry for this person alone. True if it is there now."""
+
+    async def remove_own(self, user_id: UUID, key: UUID) -> None: ...
+
 
 class NoCalendars:
     """Until a calendar is connected: everyone is free, and people paste a link themselves."""
@@ -123,6 +135,12 @@ class NoCalendars:
         return None
 
     async def events(self, user_id, span):
+        return None
+
+    async def keep_own(self, user_id, key, title, start, adds=True):
+        return False
+
+    async def remove_own(self, user_id, key):
         return None
 
 
@@ -163,8 +181,44 @@ class VoiceContext:
     on_ask: list[AskHook] = field(default_factory=list)
 
 
+class ReadOnce(Directory):
+    """The same directory, for one request. Many cards name the same few people, and each look at
+    the database is a trip there and back."""
+
+    def __init__(self, directory: Directory):
+        self._directory = directory
+        self._people: dict[UUID, list[Person]] = {}
+        self._others: dict[tuple[UUID, UUID], Person | None] = {}
+        self._profiles: dict[UUID, Profile] = {}
+        # Cards are shown side by side, and only the first of them should ask.
+        self._lock = asyncio.Lock()
+
+    async def person(self, owner_id: UUID, person_id: UUID) -> Person | None:
+        for person in await self.people(owner_id):
+            if person.id == person_id:
+                return person
+        async with self._lock:
+            key = (owner_id, person_id)
+            if key not in self._others:
+                self._others[key] = await self._directory.person(owner_id, person_id)
+            return self._others[key]
+
+    async def people(self, owner_id: UUID) -> list[Person]:
+        async with self._lock:
+            if owner_id not in self._people:
+                self._people[owner_id] = await self._directory.people(owner_id)
+            return list(self._people[owner_id])
+
+    async def profile(self, owner_id: UUID) -> Profile:
+        async with self._lock:
+            if owner_id not in self._profiles:
+                self._profiles[owner_id] = await self._directory.profile(owner_id)
+            return self._profiles[owner_id]
+
+
 def get_context(request: Request) -> VoiceContext:
-    return request.app.state.voice
+    ctx = request.app.state.voice
+    return replace(ctx, directory=ReadOnce(ctx.directory))
 
 
 async def signed_in_user() -> UUID:

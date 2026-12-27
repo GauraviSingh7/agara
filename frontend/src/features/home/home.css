@@ -88,6 +88,20 @@
   margin-top: 18px;
 }
 
+.people__more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 24px;
+  margin-top: 6px;
+}
+
+.people__more a {
+  padding: 12px 4px;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
 /*
  * The address book: a bordered panel like the others on the page, with a slim header on the light blue haze,
  * plain pages filed A to Z, and a small index down the edge. It is a phonebook by what it holds and how

@@ -77,9 +77,10 @@ class MemoryThoughts:
 async def as_user(pool: AsyncConnectionPool, user_id: UUID) -> AsyncIterator[AsyncConnection]:
     """A transaction where Supabase's row rules apply, as if this user had connected."""
     async with pool.connection() as connection, connection.transaction():
-        await connection.execute("set local role authenticated")
+        # Both only for this transaction, and in one trip to the database.
         await connection.execute(
-            "select set_config('request.jwt.claims', %s, true)",
+            "select set_config('request.jwt.claims', %s, true),"
+            " set_config('role', 'authenticated', true)",
             (json.dumps({"sub": str(user_id), "role": "authenticated"}),),
         )
         yield connection

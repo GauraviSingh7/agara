@@ -32,6 +32,7 @@ export function PlanView({ messageId, card, isBusy, run }: PlanViewProps) {
       <h2 className="card__title">
         {minutes ? words.chat.askTitle(nickname, minutes) : words.chat.sendTitle(nickname)}
       </h2>
+      {card.is_in_person && <p className="note">{words.chat.onlyCalls}</p>}
       {options.length > 0 && (
         <div>
           {card.because.map((said) => (

@@ -9,7 +9,7 @@ import { DEMO_PEOPLE } from "./session";
 import { useAuthWords } from "./words";
 
 /** In their own script, so people can find theirs before the app speaks it. */
-const LANGUAGES = {
+export const LANGUAGES = {
   "en-IN": "English",
   "hi-IN": "हिन्दी",
   "bn-IN": "বাংলা",

@@ -163,3 +163,11 @@ def test_which_part_of_the_calendar(when, expected):
 def test_days_that_are_ruled_out_or_named_as_a_stretch(when, days):
     found = [f"{w.start:%d}" for w in windows_for(when, 20, SATURDAY_NOON)]
     assert " ".join(found) == days
+
+
+def test_this_week_said_late_on_a_sunday_is_the_coming_one():
+    """The home screen's own button says "this week", on any day and at any hour."""
+    late = datetime(2026, 12, 27, 22, 24, tzinfo=INDIA)
+    windows = windows_for(When("this_week", part="evening"), 20, late)
+    assert [f"{w.start:%a %d}" for w in windows][:2] == ["Mon 28", "Tue 29"]
+    assert windows_for(When("today"), 20, late) == []

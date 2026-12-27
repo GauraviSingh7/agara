@@ -1,5 +1,6 @@
 import { request } from "../../voice/http";
 import { listMessages, type Message, type Repeats } from "../chat/api";
+import { listPeople } from "../circle/api";
 import { showSamples } from "./samples";
 
 /** What the home screen shows, and the one place that decides where it comes from. */
@@ -9,6 +10,8 @@ export interface Friend {
   name: string;
   /** ISO time of the next call with them, if one is planned. */
   nextCall: string | null;
+  /** You added them yourself, so you can change or remove them. */
+  canEdit?: boolean;
 }
 
 export interface UpcomingCall {
@@ -129,16 +132,19 @@ interface NudgeRow {
  * Only /v1/home is needed. If the nudges or the chat cannot be read, there are just the samples.
  */
 export async function loadHome(): Promise<Home> {
-  const [{ people, next_call, reminders }, nudges, messages] = await Promise.all([
+  const [{ people, next_call, reminders }, nudges, messages, added] = await Promise.all([
     request<HomeRow>("/v1/home"),
     request<NudgeRow[]>("/v1/nudges").catch(() => []),
     listMessages().catch(() => [] as Message[]),
+    // Without it nobody can be edited for now, and everything else still works.
+    listPeople().catch(() => []),
   ]);
   const known = knownFrom(messages);
   const kept = known.memories;
   const samples = showSamples();
+  const own = new Set(added.map((person) => person.id));
   return {
-    friends: people.map((row) => ({ id: row.id, name: row.nickname, nextCall: row.next_call })),
+    friends: people.map((row) => ({ id: row.id, name: row.nickname, nextCall: row.next_call, canEdit: own.has(row.id) })),
     call: next_call && {
       person: next_call.nickname,
       start: next_call.start,

@@ -7,15 +7,16 @@ from uuid import UUID, uuid4
 
 import httpx
 import jwt
-from fastapi import APIRouter, Cookie, Depends, Request, Response
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel
 
-from app.features.moments.models import now
-from app.voice.context import Owner
+from app.features.moments.models import Window, now
+from app.voice.context import Context, Owner
 from app.voice.errors import Refused
 
 from . import google_oauth
+from .events import CalendarEvent
 from .tokens import GoogleTokens
 
 log = logging.getLogger("agara.calendar")
@@ -23,6 +24,8 @@ router = APIRouter(prefix="/v1/calendar", tags=["calendar"])
 
 COOKIE = "agara_calendar"
 LASTS = timedelta(minutes=10)
+# A week, and the hour more that it has when the clocks change.
+LONGEST_LOOK = timedelta(days=7, hours=1)
 
 
 class CalendarOut(BaseModel):
@@ -51,6 +54,20 @@ async def show(owner: Owner, tokens: Tokens) -> CalendarOut:
         is_connected=account is not None,
         email=account.email if account else None,
     )
+
+
+@router.get("/events")
+async def events(
+    ctx: Context, owner: Owner, start: AwareDatetime, end: AwareDatetime
+) -> list[CalendarEvent]:
+    """What is in your own calendar, for up to a week. Nothing of it is kept here."""
+    if not timedelta(0) < end - start <= LONGEST_LOOK:
+        raise Refused("Choose up to a week.")
+    try:
+        return await ctx.calendars.events(owner, Window(start, end)) or []
+    except Exception as error:  # noqa: BLE001
+        log.error("calendar read failed: %s", type(error).__name__)
+        raise HTTPException(503, "We can't reach your calendar right now.") from None
 
 
 @router.post("/connect")

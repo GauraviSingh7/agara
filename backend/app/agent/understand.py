@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.voice.context import Person
 
+from .names import is_name
 from .plain_words import (
     LIKING,
     MAX_DAYS_AHEAD,
@@ -27,8 +28,10 @@ from .plain_words import (
     hour_said_after,
     hours_between,
     is_again_and_again,
+    is_only_a_time,
     others_asked,
     split_words,
+    wants_to_meet,
     week_of_month,
     without_words,
     words_for_one,
@@ -74,6 +77,8 @@ class Request(BaseModel):
     is_apart: bool = False
     # They asked for it every week or every day, and this is only the next time.
     is_only_once: bool = False
+    # They asked to see each other. Only a call can be planned, and they hear so.
+    is_in_person: bool = False
     # How often it comes back, where that can be done.
     repeats: Repeats | None = None
     # What to remind them of, in their words.
@@ -117,6 +122,7 @@ async def understand(
         form["required"].append("points_back")
         instructions += _POINTS_BACK
     filled = await reader.fill_in(form, instructions, message)
+    filled = _without_a_time_as_name(filled, people, earlier)
     if assumed and filled.get("intent") == "something_else":
         filled = filled | {"intent": assumed}
     if earlier and filled.get("is_new_request") is False:
@@ -132,6 +138,7 @@ async def understand(
                     "when": _still_meant(changed.when, earlier.when),
                     "is_only_once": how_often.is_only_once,
                     "repeats": how_often.repeats,
+                    "is_in_person": earlier.is_in_person or changed.is_in_person,
                 }
             )
     request = _checked(filled, said, people, now).model_copy(update={"voice_id": voice_id})
@@ -279,6 +286,17 @@ def as_form(request: Request, people: list[Person]) -> dict[str, Any]:
     }
 
 
+def _without_a_time_as_name(
+    filled: dict[str, Any], people: list[Person], earlier: Request | None
+) -> dict[str, Any]:
+    name = text_of(filled.get("name_said"))
+    if not name or not is_only_a_time(name) or any(is_name(name, p.nickname) for p in people):
+        return filled
+    # "5 baje" on its own answers the open request, so it is still about the same person.
+    same = next((p.nickname for p in people if earlier and p.id == earlier.person_id), None)
+    return filled | {"name_said": same, "person": same or NOBODY}
+
+
 def _checked(filled: dict[str, Any], said: str, people: list[Person], now: datetime) -> Request:
     """Keep only what can be true. A field that makes no sense is left empty, never repaired."""
     name_said = text_of(filled.get("name_said"))
@@ -316,6 +334,7 @@ def _checked(filled: dict[str, Any], said: str, people: list[Person], now: datet
         # A call can come back every week. For anything else, this is only the next one.
         is_only_once=intent == "find_moment" and is_again_and_again(said) and repeats != "weekly",
         repeats="weekly" if intent == "find_moment" and repeats == "weekly" else None,
+        is_in_person=intent == "find_moment" and wants_to_meet(asked),
         minutes=_minutes(filled.get("minutes")),
         by=one_of_kind(By, filled.get("by"), None),
         when=when,
