@@ -128,8 +128,7 @@ def test_supabase_being_down_does_not_sign_anyone_out(real, monkeypatch):
 def test_real_accounts_start_without_the_made_up_people(real):
     headers = token(sub=OM)
     assert real.put("/v1/me", json=SETUP, headers=headers).status_code == 200
-    circle = real.app.state.voice.directory._circle
-    assert type(circle).__name__ == "NoPeople"
+    assert real.get("/v1/home", headers=headers).json()["people"] == []
 
 
 def test_login_never_shows_the_service_key(make, monkeypatch):

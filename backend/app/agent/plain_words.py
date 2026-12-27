@@ -303,6 +303,35 @@ def others_asked(
     return list(others.values())
 
 
+_ONLY_A_TIME = re.compile(
+    r"(?:\s|\d|[:.,]|am\b|pm\b|o'?clock\b|at\b|ko\b|ke\b|baad\b|pehle\b|baje\b|"
+    r"aaj\b|kal\b|parso\b|subah\b|dopahar\b|shaam\b|raat\b|today\b|tomorrow\b|tonight\b|"
+    r"morning\b|afternoon\b|evening\b|night\b|"
+    r"बजे|को|के|बाद|पहले|आज|कल|परसों|सुबह|दोपहर|शाम|रात)+",
+    re.IGNORECASE,
+)
+
+
+def is_only_a_time(name: str) -> bool:
+    """The AI sometimes takes "5 baje" or "kal shaam" for somebody's name."""
+    return _ONLY_A_TIME.fullmatch(name) is not None
+
+
+# "Meet Riya at a cafe". Google Meet, "a meet at 6" and "a meet link" are calls.
+_IN_PERSON = re.compile(
+    r"\b(?:in[- ]person|face to face|caf[eé]s?|restaurants?|coffee shop|"
+    r"(?:milna|milte|milenge|milne))\b"
+    r"|(?<!google )(?<!\ba )(?<!\bon )\bmeet (?!link|call|par\b|pe\b|at \d|on \d)(?:up\b|\w)"
+    r"|मिलना|मिलते|मिलेंगे|मिलने|कैफ़े|कैफे|रेस्टोरेंट",
+    re.IGNORECASE,
+)
+
+
+def wants_to_meet(said: str) -> bool:
+    """They asked to see each other, and only calls can be planned."""
+    return _IN_PERSON.search(said) is not None
+
+
 def split_words(text: str) -> set[str]:
     # Split at spaces and punctuation. "\w" would break Hindi words at their vowel signs.
     return set(re.split(r"[\s.,!?;:'\"“”‘’()।…-]+", text.casefold())) - {""}

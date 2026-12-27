@@ -10,7 +10,7 @@ from app.voice.context import Context, Owner
 
 from . import service
 from .models import DroppedIn, MessageOut, PersonIn, TalkedIn, YesIn
-from .show import show
+from .show import show, show_all
 
 router = APIRouter(prefix="/v1/chat/messages", tags=["chat"])
 
@@ -32,7 +32,7 @@ async def say(
     mine, answers, thought = await service.say(ctx, owner, new)
     if thought:
         jobs.add_task(thoughts.write_words, ctx, owner, thought.id)
-    return [await show(ctx, message) for message in (mine, *answers)]
+    return await show_all(ctx, [mine, *answers])
 
 
 @router.get("")
@@ -40,7 +40,7 @@ async def latest(
     ctx: Context, owner: Owner, since: AwareDatetime | None = None
 ) -> list[MessageOut]:
     """Oldest first. With `since`, only what came after it."""
-    return [await show(ctx, message) for message in await ctx.chat.latest(owner, since)]
+    return await show_all(ctx, await ctx.chat.latest(owner, since))
 
 
 @router.get("/{message_id}")

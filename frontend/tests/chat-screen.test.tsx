@@ -23,6 +23,7 @@ const plan = (changes: Partial<PlanCard> = {}): PlanCard => ({
   left_out: null,
   is_apart: false,
   is_only_once: false,
+  is_in_person: false,
   repeats: null,
   is_again_this_week: false,
   because: [],
@@ -406,6 +407,7 @@ test("a call card rings the number, or says one is missing", async () => {
       nudge_id: null,
       phone: "+919876543210",
       best_time: SUNDAY,
+      kept_in: "calendar",
       left_out: "Riya",
     }),
     agent(
@@ -422,6 +424,7 @@ test("a call card rings the number, or says one is missing", async () => {
     ),
   ]);
   render(<ChatScreen />);
+  expect(await screen.findByText("Added to your calendar and reminders.")).toBeTruthy();
   expect(await screen.findByRole("link", { name: "Call Nana" })).toHaveProperty(
     "href",
     "tel:+919876543210",
@@ -435,6 +438,12 @@ test("a plan says what it leaves out", async () => {
   render(<ChatScreen />);
   expect(await screen.findByText(/Tell me about Dadi next/)).toBeTruthy();
   expect(screen.getByText(/just the next one/)).toBeTruthy();
+});
+
+test("asking to meet in person says that it is a call", async () => {
+  serve([agent(plan({ is_in_person: true }))]);
+  render(<ChatScreen />);
+  expect(await screen.findByText(/I can only plan calls for now/)).toBeTruthy();
 });
 
 test("what you just said is shown once, however long the agent thinks", async () => {
@@ -455,10 +464,60 @@ test("what you just said is shown once, however long the agent thinks", async ()
   await screen.findByText("Thinking…");
   await act(() => vi.advanceTimersByTimeAsync(9000));
   expect(screen.getAllByText("hello there")).toHaveLength(1);
+  // The box is empty at once, and ready for the next thing.
+  expect(screen.getByLabelText("Your message")).toHaveProperty("value", "");
+  expect(screen.getByLabelText("Your message")).toHaveProperty("disabled", false);
   answer(json([], 201));
   await waitFor(() => expect(screen.queryByText("Thinking…")).toBeNull());
   expect(screen.getAllByText("hello there")).toHaveLength(1);
   vi.useRealTimers();
+});
+
+test("words that were refused come back to the box", async () => {
+  serve([], { "POST /v1/chat/messages": () => json({ detail: "That is too long." }, 422) });
+  render(<ChatScreen />);
+  fireEvent.change(await screen.findByLabelText("Your message"), { target: { value: "call om" } });
+  fireEvent.click(button("Send"));
+  await screen.findByText("That is too long.");
+  expect(screen.getByLabelText("Your message")).toHaveProperty("value", "call om");
+});
+
+test("words that were refused never replace what was written since", async () => {
+  let answer: (response: Response) => void = () => undefined;
+  serve([]);
+  const quick = globalThis.fetch;
+  vi.stubGlobal("fetch", (path: string, init?: RequestInit) =>
+    init?.method === "POST"
+      ? new Promise<Response>((resolve) => (answer = resolve))
+      : quick(path, init),
+  );
+  render(<ChatScreen />);
+  const box = await screen.findByLabelText("Your message");
+  fireEvent.change(box, { target: { value: "call om" } });
+  fireEvent.click(button("Send"));
+  await screen.findByText("Thinking…");
+  fireEvent.change(box, { target: { value: "and dadi" } });
+  await waitFor(() => {
+    answer(json({ detail: "That is too long." }, 422));
+    expect(screen.getByText("That is too long.")).toBeTruthy();
+  });
+  expect(box).toHaveProperty("value", "and dadi");
+});
+
+test("the answer is shown at once, without waiting for the whole chat again", async () => {
+  const chat = serve([], {
+    "POST /v1/chat/messages": () => json([me("call om"), agent(plan())], 201),
+  });
+  render(<ChatScreen />);
+  fireEvent.change(await screen.findByLabelText("Your message"), { target: { value: "call om" } });
+  await waitFor(() => expect(chat.calls).toContain("GET /v1/chat/messages"));
+  const quick = globalThis.fetch;
+  vi.stubGlobal("fetch", (path: string, init?: RequestInit) =>
+    init?.method === "POST" ? quick(path, init) : new Promise<Response>(() => undefined),
+  );
+  fireEvent.click(button("Send"));
+  expect(await screen.findByText("call om")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByText("Thinking…")).toBeNull());
 });
 
 test("a reminder shows when it will come, and can be removed", async () => {
@@ -477,14 +536,23 @@ test("a reminder shows when it will come, and can be removed", async () => {
       chat.messages = [agent({ ...kept, state: "cancelled" })];
       return new Response(null, { status: 204 });
     },
+    "POST /v1/reminders/r1/back": () => {
+      chat.messages = [agent(kept)];
+      return new Response(null, { status: 204 });
+    },
   });
   render(<ChatScreen />);
   await screen.findByText("buy medicine");
   expect(screen.getByText(/remind you only this once/)).toBeTruthy();
   expect(screen.getByText(/Sunday.*7:00/)).toBeTruthy();
-  fireEvent.click(button("Remove"));
+  // Not the big button, which looks like "OK".
+  expect(button("Remove this reminder").className).toContain("button--plain");
+  fireEvent.click(button("Remove this reminder"));
   expect(await screen.findByRole("heading", { name: "Reminder removed" })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Remove this reminder" })).toBeNull();
+  // One tap undoes it.
+  fireEvent.click(button("Put it back"));
+  expect(await screen.findByRole("heading", { name: "I'll remind you" })).toBeTruthy();
 });
 
 test("a due reminder and the list can both be ticked off", async () => {

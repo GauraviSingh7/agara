@@ -69,7 +69,9 @@ fly deploy --ha=false
 5. `fly status` shows one machine in `sin`, and it is still running after a night.
 6. Sign in on a phone with a Google account that was never a test user.
 
-Two accounts can't ask each other for a time yet: adding people and linking accounts is not built.
+Then add someone with **Add someone**, ask for a call, open the link in a private window and pick a time.
+
+Two accounts can't ask each other for a time yet, as linking accounts is not built. Everyone you add gets a link.
 
 ## What protects it
 

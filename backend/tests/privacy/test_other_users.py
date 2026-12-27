@@ -57,6 +57,7 @@ WITH_AN_ID = {
     "PUT /v1/moments/{moment_id}/meet-link": {"url": "https://meet.google.com/abc-defg-hij"},
     "POST /v1/reminders/{reminder_id}/done": None,
     "DELETE /v1/reminders/{reminder_id}": None,
+    "POST /v1/reminders/{reminder_id}/back": None,
     "GET /v1/thoughts/{thought_id}": None,
     "PATCH /v1/thoughts/{thought_id}": {"words": "changed"},
     "DELETE /v1/thoughts/{thought_id}": None,
@@ -69,6 +70,8 @@ WITH_AN_ID = {
     "POST /v1/actions/{action_id}/confirm": None,
     "POST /v1/actions/{action_id}/reject": None,
     "GET /v1/nudges/{nudge_id}": None,
+    "PUT /v1/people/{added_id}": {"nickname": "changed", "language": "en-IN"},
+    "DELETE /v1/people/{added_id}": None,
 }
 # Deleting what isn't there is fine, so this says yes to anyone, and changes nothing.
 SAYS_NOTHING = ["DELETE /v1/memories/{fact_id}"]
@@ -79,15 +82,22 @@ THEIR_OWN = [
     "GET /v1/reminders",
     "GET /v1/nudges",
     "GET /v1/home",
+    "GET /v1/people",
     "GET /v1/me",
     "GET /v1/calendar",
+    "GET /v1/calendar/events",
 ]
+# What some of them cannot be asked without.
+ASKED_WITH = {
+    "GET /v1/calendar/events": "?start=2026-12-27T00:00:00Z&end=2026-12-28T00:00:00Z",
+}
 # These add something of their own, or change only their own settings.
 FOR_THEMSELVES = [
     "POST /v1/chat/messages",
     "POST /v1/thoughts",
     "POST /v1/reminders",
     "POST /v1/calls",
+    "POST /v1/people",
     "PUT /v1/me",
     "POST /v1/calendar/connect",
     "DELETE /v1/calendar",
@@ -162,6 +172,8 @@ def ids(client) -> dict[str, UUID]:
         await weekly.start(ctx, moment)
 
     client.portal.call(add)
+    person = {"nickname": SECRET, "language": "en-IN"}
+    added = client.post("/v1/people", json=person, headers={"X-Demo-User": str(OM)}).json()
     call = calls.put(
         CallLog(owner_id=OM, person_id=DADI, person_name=SECRET, channel="phone", started_at=now())
     )
@@ -173,6 +185,7 @@ def ids(client) -> dict[str, UUID]:
         "nudge_id": nudge.id,
         "fact_id": fact.id,
         "call_id": call.id,
+        "added_id": UUID(added["id"]),
         "action_id": propose_action(OM, "send_thought", {"words": SECRET}, SECRET),
     }
 
@@ -196,6 +209,7 @@ def everything_of_oms(client, ids) -> list:
             await ctx.memories.get(OM, ids["fact_id"]),
             await ctx.weekly.get(OM, DADI),
             await talks.store().last_talked(OM, DADI),
+            await ctx.directory.person(OM, ids["added_id"]),
         ]
 
     return [*client.portal.call(read), calls.get(ids["call_id"])]
@@ -213,7 +227,7 @@ def test_nothing_of_anothers_can_be_read_or_changed(client, ids):
 
 def test_lists_only_show_your_own(client, ids):
     for address in THEIR_OWN:
-        answer = ask(client, address, ids, STRANGER)
+        answer = ask(client, address + ASKED_WITH.get(address, ""), ids, STRANGER)
         assert answer.status_code == 200 and SECRET not in answer.text, address
     # Om does see it, so the test would notice.
     assert SECRET in ask(client, "GET /v1/home", ids, OM).text
@@ -261,6 +275,7 @@ def test_nothing_opens_without_signing_in(tmp_path, monkeypatch):
             "call_id",
             "fact_id",
             "action_id",
+            "added_id",
         ),
         uuid4(),
     )

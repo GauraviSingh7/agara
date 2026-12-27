@@ -40,11 +40,17 @@ class ReminderStore(Protocol):
 
     async def get(self, owner_id: UUID, reminder_id: UUID) -> Reminder | None: ...
 
+    async def some(self, owner_id: UUID, reminder_ids: list[UUID]) -> list[Reminder]:
+        """Those of them that are there, in any order."""
+
     async def open(self, owner_id: UUID) -> list[Reminder]:
         """Everything not done yet: by time, then the ones without a time."""
 
     async def set_state(self, owner_id: UUID, reminder_id: UUID, state: State) -> bool:
         """Only an open one changes. False if there is none."""
+
+    async def put_back(self, owner_id: UUID, reminder_id: UUID, at: datetime | None) -> bool:
+        """Undo a removal, for this time. False if it was not removed."""
 
     async def due(self) -> list[Reminder]:
         """Everyone's reminders whose time has come. Only for the server's own use."""
@@ -71,6 +77,10 @@ class MemoryReminders:
         row = self.rows.get(reminder_id)
         return row if row and row.owner_id == owner_id else None
 
+    async def some(self, owner_id, reminder_ids):
+        found = [await self.get(owner_id, reminder_id) for reminder_id in reminder_ids]
+        return [row for row in found if row]
+
     async def open(self, owner_id):
         found = [r for r in self.rows.values() if r.owner_id == owner_id and r.state in OPEN]
         found.sort(key=lambda r: (r.at is None, r.at or r.created_at))
@@ -81,6 +91,13 @@ class MemoryReminders:
         if row is None or row.state not in OPEN:
             return False
         self.rows[reminder_id] = replace(row, state=state)
+        return True
+
+    async def put_back(self, owner_id, reminder_id, at):
+        row = await self.get(owner_id, reminder_id)
+        if row is None or row.state != "cancelled":
+            return False
+        self.rows[reminder_id] = replace(row, state="pending", at=at)
         return True
 
     async def due(self):
@@ -125,6 +142,9 @@ class PostgresReminders:
         found = await self._read(owner_id, "id = %s", reminder_id)
         return found[0] if found else None
 
+    async def some(self, owner_id, reminder_ids):
+        return await self._read(owner_id, "id = any(%s)", reminder_ids)
+
     async def open(self, owner_id):
         return await self._read(
             owner_id,
@@ -139,6 +159,15 @@ class PostgresReminders:
                 "update reminders set state = %s, updated_at = now()"
                 " where owner_id = %s and id = %s and state = any(%s)",
                 (state, owner_id, reminder_id, list(OPEN)),
+            )
+            return changed.rowcount == 1
+
+    async def put_back(self, owner_id, reminder_id, at):
+        async with self._pool.connection() as db:
+            changed = await db.execute(
+                "update reminders set state = 'pending', at = %s, updated_at = now()"
+                " where owner_id = %s and id = %s and state = 'cancelled'",
+                (at, owner_id, reminder_id),
             )
             return changed.rowcount == 1
 

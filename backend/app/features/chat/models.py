@@ -100,6 +100,8 @@ class CallCard(_Kept):
     nudge_id: UUID | None = None
     # The reminder kept for `best_time`, for someone who can only be rung.
     reminder_id: UUID | None = None
+    # They named the time themselves, so it went into their own calendar too.
+    in_calendar: bool = False
 
 
 class MomentCard(_Kept):
@@ -281,6 +283,8 @@ class PlanOut(BaseModel):
     # They asked for one call with several people, and get one with each.
     is_apart: bool
     is_only_once: bool
+    # They asked to see each other, and this is a call.
+    is_in_person: bool
     repeats: Repeats | None
     is_again_this_week: bool
     because: list[str]
@@ -300,6 +304,8 @@ class CallOut(BaseModel):
     reminder_id: UUID | None
     phone: str | None
     best_time: datetime | None
+    # Where `best_time` is kept now. None once it was removed or moved.
+    kept_in: Literal["reminders", "calendar"] | None
     left_out: str | None
 
 

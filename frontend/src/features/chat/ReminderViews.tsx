@@ -7,6 +7,8 @@ import type { ReminderCard, ReminderLine, Repeats } from "./api";
 const finish = (id: string) => request<void>(`/v1/reminders/${id}/done`, { method: "POST" });
 const remove = (id: string) => request<void>(`/v1/reminders/${id}`, { method: "DELETE" });
 
+const putBack = (id: string) => request<void>(`/v1/reminders/${id}/back`, { method: "POST" });
+
 interface Doing {
   isBusy: boolean;
   run: Run;
@@ -57,7 +59,8 @@ export function ReminderView({ card, isBusy, run }: Doing & { card: ReminderCard
       {!isOver && (
         <button
           type="button"
-          className={`button ${card.is_due ? "button--main" : "button--quiet"}`}
+          // Removing is never the big button: it is easily taken for "OK".
+          className={`button ${card.is_due ? "button--main" : "button--plain"}`}
           disabled={isBusy}
           onClick={() => run(() => (card.is_due ? finish : remove)(card.reminder_id))}
         >
@@ -72,6 +75,16 @@ export function ReminderView({ card, isBusy, run }: Doing & { card: ReminderCard
           onClick={() => run(() => remove(card.reminder_id))}
         >
           {chat.stopReminder}
+        </button>
+      )}
+      {card.state === "cancelled" && (
+        <button
+          type="button"
+          className="button button--quiet"
+          disabled={isBusy}
+          onClick={() => run(() => putBack(card.reminder_id))}
+        >
+          {chat.putBackReminder}
         </button>
       )}
     </>

@@ -4,6 +4,7 @@ import { useAccount, type SignedIn } from "./features/auth/useAccount";
 import { SetupScreen } from "./features/auth/SetupScreen";
 import { SignInScreen } from "./features/auth/SignInScreen";
 import { useAuthWords } from "./features/auth/words";
+import { PersonPage } from "./features/circle/PersonPage";
 import { LeaveNote } from "./features/calls/LeaveNote";
 import { ExplorePage } from "./features/home/ExplorePage";
 import { Home } from "./features/home/Home";
@@ -14,13 +15,15 @@ import { useWords, WordsProvider, wordsFor } from "./voice/words";
 export function App() {
   const account = useAccount();
   const { pathname } = useLocation();
+  const isSetUp = account.step === "signedIn" && account.me.account !== null;
 
   // A new screen or page starts at its top. Otherwise the landing's scroll carries over, and signing
-  // in from the bottom of it opens the setup halfway down. It jumps rather than glides, because the
+  // in from the bottom of it opens the setup halfway down, and finishing the setup opens home the same
+  // way. It jumps rather than glides, because the
   // page it leaves is already gone.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [pathname, account.step]);
+  }, [pathname, account.step, isSetUp]);
 
   const words = wordsFor(
     account.step === "signedIn" && account.me.account
@@ -55,6 +58,8 @@ function Inside({ account }: { account: SignedIn }) {
         path="/"
         element={<Home name={me.account.name} agentName={me.account.agent_name} />}
       />
+      <Route path="/people/new" element={<PersonPage />} />
+      <Route path="/people/:id" element={<PersonPage />} />
       <Route path="/explore" element={<ExplorePage />} />
       <Route path="/memories" element={<MemoriesPage />} />
       <Route

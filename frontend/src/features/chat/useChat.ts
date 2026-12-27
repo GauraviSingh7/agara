@@ -17,6 +17,9 @@ export interface Chat {
   reload: () => Promise<void>;
 }
 
+const isSame = (before: Message[] | null, fresh: Message[]) =>
+  JSON.stringify(before) === JSON.stringify(fresh);
+
 export function useChat(): Chat {
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [sending, setSending] = useState<string | null>(null);
@@ -29,7 +32,8 @@ export function useChat(): Chat {
     try {
       const fresh = await listMessages();
       newest.current = fresh.at(-1)?.created_at;
-      setMessages(fresh);
+      // The same list again is no news, and what is around the chat need not load again.
+      setMessages((before) => (isSame(before, fresh) ? before : fresh));
       setHasFailed(false);
     } catch {
       setHasFailed(true);
@@ -60,8 +64,14 @@ export function useChat(): Chat {
       isSending.current = true;
       try {
         const answer = await sendOrKeep<Message[]>({ path: CHAT_PATH, fields, file });
-        if (answer === "kept") setIsKept(true);
-        else await reload();
+        if (answer === "kept") {
+          setIsKept(true);
+          return;
+        }
+        // Show the answer at once. It can also change an earlier card, so the rest follows.
+        const ids = new Set(answer.map((message) => message.id));
+        setMessages((before) => [...(before ?? []).filter(({ id }) => !ids.has(id)), ...answer]);
+        void reload();
       } finally {
         isSending.current = false;
         setSending(null);

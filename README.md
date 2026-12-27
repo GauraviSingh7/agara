@@ -66,7 +66,7 @@ Nobody else sees your calendar: the other person only gets the times on offer. M
 |---|---|
 | Agara | The question arrives in their own chat |
 | Only WhatsApp | You send them a link. They hear your voice, read and hear it in their own language, and tap a time. No account needed |
-| Neither | You get a good time to call them, and a reminder with a Call button |
+| Neither | You get a good time to call them, and a reminder with a Call button. Name the time yourself, and it goes into your Google Calendar too |
 
 ## What works today
 
@@ -82,11 +82,11 @@ The app is live at [agara-demo.fly.dev](https://agara-demo.fly.dev), with Google
 | Reminders in the chat, once or every day, week, month or year. Birthdays too | Works. No phone notifications yet |
 | A call every week, such as "Dadi every Sunday at 6". The other person says yes each time | Works |
 | Google Calendar: ask what you have planned, only offer times you are free, and make Meet links | Works between two real accounts. An agreed call goes into both calendars |
-| Who to call next: one suggestion a day, and "Did you two talk?" after a call | Works between the demo accounts. Picks from your whole circle until people have their own rhythm |
+| Who to call next: one suggestion a day, and "Did you two talk?" after a call | Works between the demo accounts. Keeps to how often you'd like to talk to each person, and to your Google Calendar if you connect it |
 | Google login, and setting up your own agent: its name, your language and quiet hours | Works, live |
 | Both agents looking in both calendars until a time suits, and agreeing alone once you allow it | Works between the demo accounts, not tried with two real calendars |
 | A public address, with the data in Postgres on Supabase | Live in Singapore, see [docs/deploy.md](docs/deploy.md) |
-| Adding your own people | Being built. A new account starts with nobody in it yet |
+| Adding your own people, changing and removing them: name, language, WhatsApp or only a phone, and how often you'd like to talk | Works, in English and Hindi |
 | Linking two accounts, and the board of what you're watching and reading | Later |
 
 ## Run it
@@ -169,7 +169,7 @@ On Windows the server stops with that hint if the flag is missing: Postgres need
 4. Under JWT Keys, check that the project signs with an asymmetric key (ES256 or RS256). The older shared secret is refused.
 5. Fill in `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_KEY` and `DATABASE_URL` in `.env`, then run `uv run python -m app.db.migrate` in `backend`.
 
-A new account has nobody in it yet, because adding people is not built.
+A new account starts with nobody in it. Press **Add someone** on the home screen.
 
 ### Connect Google Calendar
 
@@ -217,6 +217,7 @@ backend/
                       install_voice(), which adds every route to an app
     features/
       auth/           your account and how your agent behaves
+      circle/         the people you added, and how often you'd like to talk
       home/           what is around the chat on the home screen
       chat/           the chat, and what appears in it
       moments/        one request to talk, shared by both people

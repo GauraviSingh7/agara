@@ -31,6 +31,8 @@ export interface PlanCard {
   is_apart: boolean;
   /** They asked for it every week, and this is only the next call. */
   is_only_once: boolean;
+  /** They asked to see each other, and only a call can be planned. */
+  is_in_person: boolean;
   /** Asked for again each week, after a yes. */
   repeats: Repeats | null;
   /** The agent brought this up by itself, for a call that is every week. */
@@ -47,6 +49,8 @@ export interface CallCard {
   nudge_id: string | null;
   phone: string | null;
   best_time: string | null;
+  /** Where that time is kept now. Null once it was removed or moved. */
+  kept_in?: "reminders" | "calendar" | null;
   left_out: string | null;
 }
 

@@ -19,7 +19,7 @@ from app.agent.times import When, time_to_remind
 from app.agent.understand import LONGEST, SHORTEST, Request
 from app.features.moments import agents, weekly
 from app.features.moments.models import Moment, now
-from app.features.reminders.mine import remove
+from app.features.reminders.mine import put_in_calendar, remove
 from app.features.reminders.store import Reminder
 from app.features.thoughts.models import Thought
 from app.voice.context import Person, VoiceContext
@@ -135,6 +135,7 @@ async def _change_reminder(
         )
         await ctx.reminders.set_state(mine.owner_id, found.id, "done")
     await ctx.reminders.save(moved)
+    await put_in_calendar(ctx, moved)
     return ReminderCard(reminder_id=moved.id)
 
 
