@@ -29,6 +29,7 @@ for _ in $(seq 1 30); do
 done
 curl -sf "$url/healthz"
 curl -sf "$url/" | grep -q '<div id="root">'
+curl -sf "$url/privacy.html" | grep -q 'Privacy · Agara'
 curl -sf "$url/g/not-a-link" -o /dev/null || [ $? -eq 22 ]
 [ "$(docker exec "$id" id -un)" = agara ]
 if docker exec "$id" sh -c 'ls -a /app /app/backend | grep -q "^\.env"'; then
