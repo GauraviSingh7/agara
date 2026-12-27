@@ -32,6 +32,8 @@ from app.features.calls.api import router as calls_router
 from app.features.chat.demo import add_demo_chat
 from app.features.chat.nearby_card import tell_match
 from app.features.circle.api import router as people_router
+from app.features.circle.links_api import router as links_router
+from app.features.circle.links_store import MemoryLinks, PostgresLinks
 from app.features.circle.queries import MemoryPeople, PostgresPeople
 from app.features.circle.service import Circle
 from app.features.home.api import router as home_router
@@ -130,6 +132,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
     app.state.settings = settings
     app.state.accounts = accounts
     app.state.people = people
+    app.state.links = PostgresLinks(pool) if pool else MemoryLinks(people)
     app.state.google = google
     install_error_handlers(app)
     install_voice(app, context, ready_user)
@@ -137,6 +140,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
     app.include_router(account_router)
     app.include_router(home_router)
     app.include_router(people_router)
+    app.include_router(links_router)
     app.include_router(calendar_router)
     app.include_router(actions_router)
     app.include_router(nudges_router)

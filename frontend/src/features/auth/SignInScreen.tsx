@@ -3,6 +3,7 @@ import { Artwork } from "../../ui/Artwork";
 import { Tile, type TileKind } from "../../ui/Tile";
 import { useScrollProgress } from "../../ui/useScrollProgress";
 import "./auth.css";
+import { useLinkWords } from "../linking/words";
 import { DEMO_PEOPLE } from "./session";
 import { useAuthWords } from "./words";
 
@@ -24,18 +25,18 @@ interface Scattered {
 
 /**
  * One picture in each of the eight places round the central image: the four corners, and the
- * middle of each side. Sizes, tilts and nearness differ, and a few sit over the image's edge at rest,
+ * middle of each side. The bottom one stands aside for the sign-in button. Sizes, tilts and nearness differ, and a few sit over the image's edge at rest,
  * so it reads as scattered while no part of the screen is bare or crowded. As soon as you scroll,
  * every one flies away from the middle, so none stays over the image.
  */
 const TILES: Scattered[] = [
   { kind: "spiral", x: 14, y: 18, width: 11, tilt: -6, depth: 1.1, narrow: { x: 20, y: 14, width: 26 } },
-  { kind: "haze", x: 52, y: 10, width: 14, tilt: 3, depth: 0.8, narrow: { x: 62, y: 91, width: 16 } },
+  { kind: "haze", x: 52, y: 10, width: 14, tilt: 3, depth: 0.8 },
   { kind: "rings", x: 86, y: 17, width: 13, tilt: 5, depth: 1.25, narrow: { x: 76, y: 19, width: 28 } },
   { kind: "avatar", x: 15, y: 51, width: 13, tilt: -5, depth: 1 },
   { kind: "note", x: 84, y: 52, width: 12, tilt: 6, depth: 1.05 },
   { kind: "leaf", x: 10, y: 84, width: 9, tilt: -4, depth: 0.9, narrow: { x: 50, y: 8, width: 14 } },
-  { kind: "envelope", x: 46, y: 90, width: 18, tilt: -3, depth: 0.95, narrow: { x: 30, y: 78, width: 44 } },
+  { kind: "envelope", x: 28, y: 88, width: 18, tilt: -3, depth: 0.95, narrow: { x: 30, y: 78, width: 44 } },
   { kind: "cover", x: 86, y: 82, width: 9, tilt: 7, depth: 1.2, narrow: { x: 80, y: 79, width: 20 } },
 ];
 
@@ -89,11 +90,14 @@ function fly(flyers: Flyer[], progress: number, isNarrow: boolean): void {
 interface Props {
   isDemo: boolean;
   hasFailed: boolean;
+  /** They came from someone's invite, and see it once they are signed in. */
+  isInvited?: boolean;
   onSignIn: (person?: string) => Promise<void>;
 }
 
-export function SignInScreen({ isDemo, hasFailed, onSignIn }: Props) {
+export function SignInScreen({ isDemo, hasFailed, isInvited = false, onSignIn }: Props) {
   const words = useAuthWords();
+  const { signInFirst } = useLinkWords();
   const [isBusy, setIsBusy] = useState(false);
   const [failedNow, setFailedNow] = useState(false);
 
@@ -113,6 +117,19 @@ export function SignInScreen({ isDemo, hasFailed, onSignIn }: Props) {
     if (flyers.current.length === 0) flyers.current = collectFlyers(root);
     fly(flyers.current, progress, window.matchMedia?.("(max-width: 799px)").matches ?? false);
   });
+
+  const hasProblem = (failedNow || hasFailed) && !isBusy;
+  // On the first screen, and again at the end for those who scroll.
+  const google = (
+    <button
+      type="button"
+      className="button button--light button--inline"
+      disabled={isBusy}
+      onClick={() => void signIn()}
+    >
+      {words.google}
+    </button>
+  );
 
   return (
     <main className="sign-in">
@@ -162,17 +179,31 @@ export function SignInScreen({ isDemo, hasFailed, onSignIn }: Props) {
             </p>
             <h1 className="landing__title">{words.welcome}</h1>
           </div>
-          <a className="landing__cue" href="#sign-in">
-            {words.begin} <span aria-hidden="true">↓</span>
-          </a>
+          <div className="landing__foot">
+            {isInvited && <p>{signInFirst}</p>}
+            {!isDemo && (
+              <>
+                {hasProblem && (
+                  <p className="note note--problem" role="alert">
+                    {words.signInFailed}
+                  </p>
+                )}
+                {google}
+              </>
+            )}
+            <a className="landing__cue" href="#sign-in">
+              {words.begin} <span aria-hidden="true">↓</span>
+            </a>
+          </div>
         </div>
       </section>
 
       <section id="sign-in" className="start">
         <div className="start__body">
           <p className="lede">{words.welcomeBody}</p>
-          {(failedNow || hasFailed) && !isBusy && (
-            <p className="note note--problem" role="alert">
+          {hasProblem && (
+            // The landing already says it out loud, except in the demo.
+            <p className="note note--problem" role={isDemo ? "alert" : undefined}>
               {words.signInFailed}
             </p>
           )}
@@ -201,14 +232,7 @@ export function SignInScreen({ isDemo, hasFailed, onSignIn }: Props) {
               <p className="note">{words.demoNote}</p>
             </>
           ) : (
-            <button
-              type="button"
-              className="button button--light button--inline"
-              disabled={isBusy}
-              onClick={() => void signIn()}
-            >
-              {words.google}
-            </button>
+            google
           )}
         </div>
       </section>

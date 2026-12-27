@@ -50,17 +50,23 @@ async def add(ctx: VoiceContext, store: PeopleStore, owner_id: UUID, new: Person
 async def change(
     ctx: VoiceContext, store: PeopleStore, owner_id: UUID, person_id: UUID, new: PersonIn
 ) -> Added:
-    before = await _own(store, owner_id, person_id)
+    before = await own(store, owner_id, person_id)
     person = replace(before, **await _checked(ctx, owner_id, new, person_id))
     await store.save(person)
     return person
 
 
-async def remove(ctx: VoiceContext, store: PeopleStore, owner_id: UUID, person_id: UUID) -> None:
-    """Take them out, with what the agent remembers about them."""
-    person = await _own(store, owner_id, person_id)
+async def check_no_call(
+    ctx: VoiceContext, store: PeopleStore, owner_id: UUID, person_id: UUID
+) -> None:
+    person = await own(store, owner_id, person_id)
     if person_id in await with_a_call(ctx, owner_id):
         raise Refused(f"You have a call with {person.nickname}. Cancel it first.")
+
+
+async def remove(ctx: VoiceContext, store: PeopleStore, owner_id: UUID, person_id: UUID) -> None:
+    """Take them out, with what the agent remembers about them."""
+    await check_no_call(ctx, store, owner_id, person_id)
     await ctx.weekly.delete(owner_id, person_id)
     for fact in await ctx.memories.about(owner_id, person_id) if ctx.memories else []:
         await memories.forget(ctx, owner_id, fact.id)
@@ -70,7 +76,8 @@ async def remove(ctx: VoiceContext, store: PeopleStore, owner_id: UUID, person_i
     await store.delete(owner_id, person_id)
 
 
-async def _own(store: PeopleStore, owner_id: UUID, person_id: UUID) -> Added:
+async def own(store: PeopleStore, owner_id: UUID, person_id: UUID) -> Added:
+    """Someone in this owner's circle, and nobody else's."""
     person = await store.get(owner_id, person_id)
     if person is None:
         raise NotFound("We can't find that person.")

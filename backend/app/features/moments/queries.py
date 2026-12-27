@@ -28,6 +28,12 @@ class MomentStore(Protocol):
         """What this person has agreed to, with either of the two asking: what is still ahead,
         and what started not long ago, which `Moment.is_ahead` tells apart."""
 
+    async def between(self, one_id: UUID, other_id: UUID) -> list[Moment]:
+        """What is agreed or asked between two accounts, with either of them asking."""
+
+    async def shut_between(self, one_id: UUID, other_id: UUID) -> None:
+        """Call off whatever is not agreed between them, also what could still be asked again."""
+
     async def upcoming(self) -> list[Moment]:
         """Every agreed call that is still ahead, for everyone. Only for the server's own rounds."""
 
@@ -79,6 +85,19 @@ class MemoryMoments:
             and row.chosen_start > now() - LISTED_FOR
         ]
 
+    async def between(self, one_id, other_id):
+        pair = {one_id, other_id}
+        return [
+            row
+            for row in self.rows.values()
+            if {row.asker_id, row.other_id} == pair and row.state in _LIVE
+        ]
+
+    async def shut_between(self, one_id, other_id):
+        for row in list(self.rows.values()):
+            if {row.asker_id, row.other_id} == {one_id, other_id}:
+                self._change(row.id, (*_OPEN, "closed"), state="withdrawn")
+
     async def upcoming(self):
         return [r for r in self.rows.values() if r.state == "agreed" and r.chosen_start > now()]
 
@@ -120,6 +139,8 @@ class MemoryMoments:
 
 _OPEN = ("looking", "asking", "suggesting")
 _LIVE = (*_OPEN, "agreed")
+# Nobody asks themselves, so these are the two of them, either way round.
+_PAIR = "asker_id = any(%s) and other_id = any(%s) and asker_id <> other_id"
 # What a new round may change.
 _ROUND = ("state", "minutes", "windows", "options", "refused", "expires_at")
 
@@ -150,6 +171,22 @@ class PostgresMoments:
             user_id,
             now() - LISTED_FOR,
         )
+
+    async def between(self, one_id, other_id):
+        return await self._all(
+            f"select {{}} from moments where {_PAIR} and state = any(%s)",
+            [one_id, other_id],
+            [one_id, other_id],
+            list(_LIVE),
+        )
+
+    async def shut_between(self, one_id, other_id):
+        async with self._pool.connection() as db:
+            await db.execute(
+                f"update moments set state = 'withdrawn', updated_at = now()"
+                f" where {_PAIR} and state = any(%s)",
+                ([one_id, other_id], [one_id, other_id], [*_OPEN, "closed"]),
+            )
 
     async def upcoming(self):
         return await self._all(

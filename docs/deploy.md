@@ -71,7 +71,7 @@ fly deploy --ha=false
 
 Then add someone with **Add someone**, ask for a call, open the link in a private window and pick a time.
 
-Two accounts can't ask each other for a time yet, as linking accounts is not built. Everyone you add gets a link.
+To have two accounts ask each other in the app, link them: on the first phone open the person with **Edit**, tap **Invite**, and send the link to the second phone. Answer it there, then say yes on the first phone. Until then, everyone you add gets a link for each request.
 
 ## What protects it
 

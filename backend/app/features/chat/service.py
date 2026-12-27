@@ -30,6 +30,7 @@ from app.features.memories.service import about_times, best_first
 from app.features.moments import agents, weekly
 from app.features.moments import service as moments
 from app.features.moments.models import TRAVEL, Moment, expiry_of, now
+from app.features.nearby.consent import is_still_linked
 from app.features.reminders.mine import put_in_calendar
 from app.features.reminders.mine import remove as remove_reminder
 from app.features.reminders.store import Reminder
@@ -906,6 +907,10 @@ async def _do_change(ctx: VoiceContext, me: UUID, card: MoveCard | CancelCard) -
         options = [start for start in card.options if start > now()]
         if not options:
             raise Refused("Those times have passed. Please ask for new ones.")
+        if moment.other_id and not await is_still_linked(
+            ctx.directory, moment.asker_id, moment.person_id, moment.other_id
+        ):
+            raise Refused("You two are not linked any more.")
         draft = replace(
             moment,
             options=options,

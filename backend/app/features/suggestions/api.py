@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.features.chat.models import SuggestionsOut
 from app.features.chat.suggestion_card import suggestion_card
+from app.features.nearby.consent import is_still_linked
 from app.features.places.search import area_names
 from app.voice.context import Context, Owner, VoiceContext
 from app.voice.errors import NotFound, Refused
@@ -81,6 +82,13 @@ async def send(
     ctx: Context, kept: Kept, owner: Owner, set_id: UUID, body: SendIn
 ) -> SuggestionsOut:
     """Your yes, with one place crossed out or none. Only now is anything sent."""
+    one = await kept.sets.get(set_id)
+    if (
+        one
+        and one.asker_id == owner
+        and not await is_still_linked(ctx.directory, owner, one.person_id, one.other_id)
+    ):
+        raise Refused("You two are not linked any more.")
     await service.send(
         ctx.directory,
         kept.tastes,

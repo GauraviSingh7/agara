@@ -32,7 +32,7 @@ On the public address, [agara-demo.fly.dev](https://agara-demo.fly.dev):
 
 Connecting Google Calendar is optional, in Settings. Google will say "Google hasn't verified this app": press **Advanced**, then **Go to** the app.
 
-**To see two people who both have the app**, run it on your own computer. Follow [Run it](#run-it) with a Sarvam key, and use the two demo accounts, Om and Riya. No Google sign-in is needed. Ask for Dadi to get a guest link, or for Riya to answer from a second tab.
+**To see two people who both have the app**, run it on your own computer. Follow [Run it](#run-it) with a Sarvam key, and use the two demo accounts, Om and Riya. No Google sign-in is needed. Ask for Dadi to get a guest link, or for Riya to answer from a second tab. On the deployed app, two people can link their own accounts: open someone with **Edit** and tap **Invite**.
 
 In Om's chat, try:
 
@@ -140,6 +140,7 @@ Real phones are being tried next.
 | Google login, and setting up your own agent: its name, your language and quiet hours | Works, live |
 | Both agents looking in both calendars until a time suits, and agreeing alone once you allow it | Works between the demo accounts, not tried with two real calendars |
 | A public address, with the data in Postgres on Supabase | Live in Singapore, see [docs/deploy.md](docs/deploy.md) |
+| Linking two accounts: an invite that works once, a yes from both, and unlinking at any time | Works, in English and Hindi. Tried with two new accounts on one computer, not yet with two Google sign-ins |
 | Adding your own people, changing and removing them: name, language, WhatsApp or only a phone, and how often you'd like to talk | Works, in English and Hindi |
 
 ### Not built yet
@@ -275,7 +276,7 @@ backend/
                       install_voice(), which adds every route to an app
     features/
       auth/           your account and how your agent behaves
-      circle/         the people you added, and how often you'd like to talk
+      circle/         the people you added, how often you'd like to talk, and linking
       home/           what is around the chat on the home screen
       chat/           the chat, and what appears in it
       moments/        one request to talk, shared by both people
