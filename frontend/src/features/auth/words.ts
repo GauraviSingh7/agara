@@ -6,6 +6,16 @@ const en = {
   welcomeBody: "Your own agent finds a time that suits you both. You just turn up and talk.",
   begin: "Begin",
   heroTitle: "A little help remembering. A little more time together.",
+  /** The same title, in pieces: the marked ones get a colour, like words on a note. */
+  heroTitleParts: [
+    ["A little ", null],
+    ["help", "orange"],
+    [" ", null],
+    ["remembering.", "sage"],
+    [" A little more ", null],
+    ["time together.", "rose"],
+  ] as [string, "orange" | "sage" | "rose" | null][],
+  photoCaptions: ["Ma & me", "Sunday at home", "Family hugs", "Dadi ❤️", "Nani's stories", "Amma"],
   heroBody:
     "Agara helps your family stay connected, remember important moments and make plans without the back-and-forth.",
   getStarted: "Get started with Agara",
@@ -19,6 +29,7 @@ const en = {
     dinnerTime: "8 pm",
     mom: "Eaten yet? Call when you're free 💛",
     momSign: "— Mom",
+    nani: "Video call with Nani, Saturday 🌼",
     plansTitle: "Coming up",
     plans: ["Nana, Sunday 6 pm", "Riya, Tuesday evening"],
   },
@@ -71,6 +82,15 @@ const hi: typeof en = {
   welcomeBody: "आपका एजेंट दोनों के लिए सही समय ढूँढता है। आपको बस बात करनी है।",
   begin: "शुरू करें",
   heroTitle: "याद रखने में थोड़ी मदद। साथ के लिए थोड़ा और समय।",
+  heroTitleParts: [
+    ["याद रखने में थोड़ी ", null],
+    ["मदद।", "orange"],
+    [" ", null],
+    ["साथ", "sage"],
+    [" के लिए थोड़ा और ", null],
+    ["समय।", "rose"],
+  ],
+  photoCaptions: ["माँ और मैं", "घर पर रविवार", "परिवार", "दादी ❤️", "नानी की कहानियाँ", "अम्मा"],
   heroBody:
     "Agara आपके परिवार को जुड़े रहने, ज़रूरी पल याद रखने और बिना बार-बार पूछे मिलने की योजना बनाने में मदद करता है।",
   getStarted: "Agara के साथ शुरू करें",
@@ -84,6 +104,7 @@ const hi: typeof en = {
     dinnerTime: "रात 8",
     mom: "खाना खाया? फ़ुर्सत में फ़ोन करना 💛",
     momSign: "— माँ",
+    nani: "शनिवार को नानी से वीडियो कॉल 🌼",
     plansTitle: "आगे",
     plans: ["नाना, रविवार शाम 6 बजे", "रिया, मंगलवार शाम"],
   },

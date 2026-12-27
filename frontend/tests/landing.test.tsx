@@ -54,3 +54,28 @@ test("the little things it remembers are shown as a scrapbook", () => {
     expect(within(book).getByText(thing)).toBeTruthy();
   }
 });
+
+test("the title is colourful: a few words are marked like on a note", () => {
+  landing(false);
+  const marked = screen.getByRole("heading", { level: 1 }).querySelectorAll("[data-tone]");
+  expect([...marked].map((word) => word.textContent)).toEqual(["help", "remembering.", "time together."]);
+});
+
+test("real family photos are pinned round the title, with nothing for a screen reader to trip on", () => {
+  landing(false);
+  const board = screen.getByRole("region", { name: "Family noticeboard" });
+  const photos = board.querySelectorAll("img");
+  expect(photos.length).toBeGreaterThanOrEqual(5);
+  for (const photo of photos) {
+    expect(photo.getAttribute("src")).toMatch(/^\/photos\/.+\.jpg$/);
+    expect(photo.getAttribute("alt")).toBe("");
+  }
+});
+
+test("getting started sits right under the title", () => {
+  landing(false);
+  const title = screen.getByRole("heading", { level: 1 });
+  const start = screen.getByRole("button", { name: "Get started with Agara" });
+  expect(title.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(title.parentElement?.contains(start)).toBe(true);
+});

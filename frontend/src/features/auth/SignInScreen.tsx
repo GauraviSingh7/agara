@@ -12,6 +12,27 @@ const LITTLE: { doodle: DoodleKind; tilt: number }[] = [
   { doodle: "plate", tilt: 2 },
 ];
 
+/** Where something rests on the board, as a share of it, with its width in vw and its lean. */
+interface Place {
+  x: number;
+  y: number;
+  w: number;
+  tilt: number;
+}
+
+const placed = ({ x, y, w, tilt }: Place) =>
+  ({ "--x": `${x}%`, "--y": `${y}%`, "--w": `${w}vw`, "--tilt": `${tilt}deg` }) as CSSProperties;
+
+/** Free photos from Unsplash (see public/photos/CREDITS.md), pinned round the title. */
+const PHOTOS: (Place & { src: string; width: number; height: number })[] = [
+  { src: "/photos/mother-and-daughter.jpg", width: 520, height: 327, x: 13, y: 21, w: 15, tilt: -6 },
+  { src: "/photos/family-red-wall.jpg", width: 520, height: 347, x: 14, y: 79, w: 16, tilt: 4 },
+  { src: "/photos/family-hug.jpg", width: 520, height: 347, x: 86, y: 82, w: 15, tilt: -4 },
+  { src: "/photos/grandmother-and-grandchild.jpg", width: 520, height: 779, x: 88, y: 27, w: 10, tilt: 5 },
+  { src: "/photos/grandmother-reading.jpg", width: 520, height: 923, x: 76, y: 15, w: 7, tilt: 3 },
+  { src: "/photos/grandmother-sari.jpg", width: 520, height: 347, x: 25, y: 11, w: 9, tilt: -3 },
+];
+
 interface Props {
   isDemo: boolean;
   hasFailed: boolean;
@@ -42,13 +63,23 @@ export function SignInScreen({ isDemo, hasFailed, onSignIn }: Props) {
 
   return (
     <main className="sign-in welcome">
-      <section className="hero">
+      <section className="hero" aria-label={words.boardTitle}>
         <span className="wordmark hero__brand">agara</span>
         <div className="hero__copy">
-          <h1 className="display hero__title">{words.heroTitle}</h1>
+          <h1 className="display hero__title">
+            {words.heroTitleParts.map(([text, tone], index) =>
+              tone ? (
+                <span key={index} className="hero__mark" data-tone={tone}>
+                  {text}
+                </span>
+              ) : (
+                text
+              ),
+            )}
+          </h1>
           <p className="lede hero__body">{words.heroBody}</p>
           {problem}
-          {/* On the first screen, so nobody has to scroll to begin. */}
+          {/* Right under the title, so nobody has to scroll to begin. */}
           {isDemo ? (
             <a className="button button--warm button--inline hero__start" href="#sign-in">
               {words.getStarted}
@@ -64,7 +95,14 @@ export function SignInScreen({ isDemo, hasFailed, onSignIn }: Props) {
             </button>
           )}
         </div>
-        <Noticeboard />
+        {PHOTOS.map((photo, index) => (
+          <figure key={photo.src} className="polaroid pinned-at" style={placed(photo)}>
+            <span className="polaroid__tape" aria-hidden="true" />
+            <img src={photo.src} alt="" width={photo.width} height={photo.height} />
+            <figcaption className="polaroid__caption">{words.photoCaptions[index]}</figcaption>
+          </figure>
+        ))}
+        <Notes />
       </section>
 
       <section className="little" aria-labelledby="little-title">
@@ -131,33 +169,43 @@ export function SignInScreen({ isDemo, hasFailed, onSignIn }: Props) {
   );
 }
 
-/** A cork board with the kind of notes a family leaves for each other. Only an example. */
-function Noticeboard() {
-  const { boardTitle, board } = useAuthWords();
+/** The kind of notes a family leaves for each other, pinned round the title. Only an example. */
+function Notes() {
+  const { board } = useAuthWords();
   return (
-    <section className="board" aria-label={boardTitle}>
-      <div className="pinned pinned--yellow" style={{ "--tilt": "-3deg" } as CSSProperties}>
+    <>
+      <div className="pinned pinned--yellow pinned-at" style={placed({ x: 16, y: 49, w: 11, tilt: -4 })}>
         <span className="pin" aria-hidden="true" />
         <p className="pinned__hand">{board.call}</p>
       </div>
-      <div className="pinned pinned--rose" style={{ "--tilt": "2deg" } as CSSProperties}>
+      <div className="pinned pinned--rose pinned-at" style={placed({ x: 80, y: 55, w: 11, tilt: 3 })}>
         <span className="pin" aria-hidden="true" />
         <Doodle kind="cake" className="pinned__doodle" />
         <p className="pinned__title">{board.birthday}</p>
         <p className="pinned__hand">{board.birthdayWhen}</p>
       </div>
-      <div className="pinned pinned--paper pinned--calendar" style={{ "--tilt": "1deg" } as CSSProperties}>
+      <div className="pinned pinned--paper pinned--calendar pinned-at" style={placed({ x: 54, y: 86, w: 9, tilt: 2 })}>
         <span className="pin" aria-hidden="true" />
         <p className="pinned__month">{board.dinnerDay}</p>
         <p className="pinned__day">{board.dinnerTime}</p>
         <p className="pinned__title">{board.dinner}</p>
       </div>
-      <div className="pinned pinned--sage" style={{ "--tilt": "-1.5deg" } as CSSProperties}>
+      <div className="pinned pinned--sage pinned-at" style={placed({ x: 39, y: 86, w: 12, tilt: -2 })}>
         <span className="pin" aria-hidden="true" />
         <p className="pinned__text">{board.mom}</p>
         <p className="pinned__hand">{board.momSign}</p>
       </div>
-      <div className="pinned pinned--paper" style={{ "--tilt": "2.5deg" } as CSSProperties}>
+      <div className="pinned pinned--blue pinned-at" style={placed({ x: 93, y: 58, w: 8, tilt: -3 })}>
+        <span className="pin" aria-hidden="true" />
+        <p className="pinned__hand">{board.nani}</p>
+      </div>
+      <span className="sticker pinned-at" style={placed({ x: 27, y: 66, w: 4, tilt: -10 })} aria-hidden="true">
+        <Doodle kind="heart" />
+      </span>
+      <span className="sticker pinned-at" style={placed({ x: 73, y: 73, w: 4, tilt: 8 })} aria-hidden="true">
+        <Doodle kind="sun" />
+      </span>
+      <div className="pinned pinned--paper pinned-at" style={placed({ x: 69, y: 86, w: 11, tilt: 2.5 })}>
         <span className="pin" aria-hidden="true" />
         <Doodle kind="house" className="pinned__doodle" />
         <p className="pinned__title">{board.plansTitle}</p>
@@ -167,6 +215,6 @@ function Noticeboard() {
           ))}
         </ul>
       </div>
-    </section>
+    </>
   );
 }
