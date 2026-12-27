@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Literal
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel
@@ -21,6 +22,8 @@ class Added:
     phone: str | None
     has_whatsapp: bool
     rhythm: Rhythm
+    # Their account, once both have agreed to be linked. Only `links_store` changes it.
+    linked_id: UUID | None = None
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=now)
 
@@ -31,6 +34,7 @@ class Added:
             nickname=self.nickname,
             language=self.language,
             gender=self.gender,
+            user_id=self.linked_id,
             whatsapp_phone=self.phone if self.has_whatsapp else None,
             has_whatsapp=self.has_whatsapp,
             phone=self.phone,
@@ -49,3 +53,26 @@ class PersonIn(BaseModel):
 
 class PersonOut(PersonIn):
     id: UUID
+
+
+class InviteOut(BaseModel):
+    """Shown once. Only a hash of it is kept."""
+
+    url: str
+    whatsapp_url: str
+    expires_at: datetime
+
+
+class InvitedBy(BaseModel):
+    name: str
+
+
+class LinkOut(BaseModel):
+    person_id: UUID
+    nickname: str
+    # invited: nobody has answered yet. answered: somebody did, and you say whether it is them.
+    # waiting: you answered theirs, and they have not confirmed yet.
+    state: Literal["invited", "answered", "waiting", "linked"]
+    # Who answered, by the name of their account, and what to confirm.
+    answered_name: str | None = None
+    invite_id: UUID | None = None

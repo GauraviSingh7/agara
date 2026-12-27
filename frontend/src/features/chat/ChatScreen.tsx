@@ -18,36 +18,51 @@ interface ChatScreenProps {
   title?: string;
   corner?: ReactNode;
   draft?: Draft;
-  /** One of their people, whose name the examples can use. */
-  person?: string;
+  /** Who the examples can name. The made-up people of the demo, unless it is told. */
+  people?: string[];
   /** Something in the chat is new or changed, such as a call that is agreed. */
   onNews?: () => void;
 }
 
+// Pixels left above an answer, so that it does not touch the edge.
+const ROOM_ABOVE = 16;
+const DEMO_NAMES = ["Riya", "Dadi"];
+
 /** The chat with your agent. It fills the space it is given, and keeps the message box in reach. */
-export function ChatScreen({ title, corner, draft, person, onNews }: ChatScreenProps) {
+export function ChatScreen({ title, corner, draft, people = DEMO_NAMES, onNews }: ChatScreenProps) {
   const allWords = useWords();
   const words = allWords.chat;
   const chat = useChat();
   const [line, setLine] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLOListElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const count = chat.messages?.length;
+  const lastId = chat.messages?.at(-1)?.id;
+  const lastSeen = useRef<string | undefined>(undefined);
 
   // Keep the newest message in view by moving the chat's own scroller. scrollIntoView would also move
-  // the page, which is not wanted when the chat sits among other things. A message taller than the
-  // chat, such as a plan with its times and its words, is shown from its top: from its bottom, the
-  // times would be scrolled past on the way to the buttons.
+  // the page, which is not wanted when the chat sits among other things. An answer that is taller
+  // than the chat starts at its top, so nobody meets "Yes" before the times above it.
   useEffect(() => {
-    const list = scroller.current;
-    if (!list) return;
-    const newest = list.querySelector<HTMLElement>(".chat__list > li:last-child");
-    const isTall = newest !== null && newest.offsetHeight > list.clientHeight;
-    list.scrollTop =
-      newest && isTall
-        ? newest.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop
-        : list.scrollHeight;
-  }, [count, chat.sending]);
+    const box = scroller.current;
+    if (!box) return;
+    const messages = chat.messages ?? [];
+    const isNew = lastId !== lastSeen.current;
+    const seen = messages.findIndex((message) => message.id === lastSeen.current);
+    lastSeen.current = lastId;
+    if (chat.sending || !isNew) {
+      box.scrollTop = box.scrollHeight;
+      return;
+    }
+    // The first answer that was not here before, or only the last message when the chat opens.
+    const from = seen < 0 ? messages.length - 1 : seen + 1;
+    const place = messages.findIndex((message, index) => index >= from && message.author === "agent");
+    const card = list.current?.children[place];
+    box.scrollTop =
+      card instanceof HTMLElement ? card.offsetTop - box.offsetTop - ROOM_ABOVE : box.scrollHeight;
+    // Only when something was added. A card that changes in place should not move the chat.
+  }, [lastId, chat.sending]);
 
   useEffect(() => {
     if (chat.messages) onNews?.();
@@ -77,9 +92,9 @@ export function ChatScreen({ title, corner, draft, person, onNews }: ChatScreenP
             </button>
           </div>
         )}
-        {count === 0 && !chat.sending && <Hello person={person ?? null} onExample={setLine} />}
+        {count === 0 && !chat.sending && <Hello people={people} onExample={setLine} />}
 
-        <ol className="chat__list" role="log">
+        <ol ref={list} className="chat__list" role="log">
           {chat.messages?.map((message, place, all) => (
             <li key={message.id} className={`chat__message chat__message--${message.author}`}>
               {message.author === "me" ? (
@@ -126,14 +141,19 @@ export function ChatScreen({ title, corner, draft, person, onNews }: ChatScreenP
   );
 }
 
-function Hello({ person, onExample }: { person: string | null; onExample: (line: string) => void }) {
+function Hello({ people, onExample }: { people: string[]; onExample: (line: string) => void }) {
   const words = useWords().chat;
+  const [first, second = first] = people;
+  const examples = [
+    ...(first && second ? words.examplesWith(first, second) : []),
+    ...words.examplesAlone,
+  ];
   return (
     <section className="chat__hello">
       <p className="title">{words.hello}</p>
       <p className="note">{words.helloBody}</p>
       <div className="chat__examples">
-        {words.examples(person).map((example) => (
+        {examples.map((example) => (
           <button key={example} type="button" className="chip" onClick={() => onExample(example)}>
             {example}
           </button>

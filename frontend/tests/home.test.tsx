@@ -420,13 +420,13 @@ test("if the other person stopped sharing, a stale match cannot start a call", a
   expect(screen.getByRole("button", { name: "Stop sharing with Riya" })).toBeTruthy();
 });
 
-test("a typed answer is called a message, and a picture a photo, never a voice note", async () => {
+test("a typed answer is not called a voice note, and a picture is a photo", async () => {
   messages = [
     agent("a1", { kind: "thought", nickname: "Dadi", is_mine: false, has_app: true, thought: { kind: "text" }, thought_id: null }),
     agent("a2", { kind: "thought", nickname: "Riya", is_mine: false, has_app: true, thought: { kind: "photo" }, thought_id: null }),
   ];
   open();
-  expect(await screen.findByText("Dadi sent you a message")).toBeTruthy();
+  expect(await screen.findByText("Dadi wrote to you")).toBeTruthy();
   expect(screen.getByText("Riya sent you a photo")).toBeTruthy();
 });
 
@@ -453,6 +453,27 @@ test("updates show what came in from others, newest first, and a nudge can start
   expect((screen.getByLabelText("Your message") as HTMLTextAreaElement).value).toBe(
     "I want to talk to Dadi this week",
   );
+});
+
+test("something written is not called a voice note", async () => {
+  messages = [
+    agent("a1", { kind: "thought", nickname: "Nana", is_mine: false, has_app: true, thought: { kind: "text" }, thought_id: null }),
+  ];
+  open();
+  expect(await screen.findByText("Nana wrote to you")).toBeTruthy();
+});
+
+test("the examples only name people who are there", async () => {
+  home = { people: [], next_call: null, reminders: [] };
+  open();
+  expect(await screen.findByRole("button", { name: /^Remind me to buy medicine/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^I want to talk to/ })).toBeNull();
+  cleanup();
+
+  home = { people: [{ id: "p7", nickname: "Ammi", next_call: null }], next_call: null, reminders: [] };
+  open();
+  expect(await screen.findByRole("button", { name: "I want to talk to Ammi this week" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Ammi se Sunday ko baat karni hai" })).toBeTruthy();
 });
 
 test("a call that was cancelled or moved is shown once, as its latest state", async () => {
@@ -633,8 +654,8 @@ test("with samples off, nothing invented is shown anywhere", async () => {
     const updates = (await screen.findByRole("heading", { name: /^Updates/ })).closest("section") as HTMLElement;
     expect(within(updates).getByText("Nothing new right now.")).toBeTruthy();
     expect(screen.getByText("Link with someone to share when you’re free.")).toBeTruthy();
-    // And no link to a page that has only samples.
-    expect(within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", { name: "Explore" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Explore" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Memories" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Notes" })).toBeNull();
     cleanup();
 

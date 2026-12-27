@@ -85,6 +85,9 @@ WITH_AN_ID = {
     "DELETE /v1/nearby/{person_id}/press": None,
     "PUT /v1/people/{added_id}": {"nickname": "changed", "language": "en-IN"},
     "DELETE /v1/people/{added_id}": None,
+    "POST /v1/people/{added_id}/invite": None,
+    "POST /v1/people/{added_id}/link": {"invite_id": str(uuid4())},
+    "DELETE /v1/people/{added_id}/link": None,
 }
 # Deleting what isn't there is fine, so this says yes to anyone, and changes nothing.
 SAYS_NOTHING = ["DELETE /v1/memories/{fact_id}"]
@@ -97,6 +100,7 @@ THEIR_OWN = [
     "GET /v1/home",
     "GET /v1/home/free-now",
     "GET /v1/people",
+    "GET /v1/links",
     "GET /v1/me",
     "GET /v1/calendar",
     "GET /v1/calls/free-until",
@@ -115,6 +119,9 @@ FOR_THEMSELVES = [
     "POST /v1/reminders",
     "POST /v1/calls",
     "POST /v1/people",
+    # The invite itself is the key, and is tested in tests/test_links.py.
+    "POST /v1/links/look",
+    "POST /v1/links/answer",
     "PUT /v1/me",
     "PUT /v1/tastes",
     "PATCH /v1/tastes/area",

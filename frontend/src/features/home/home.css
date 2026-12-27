@@ -699,7 +699,7 @@
 .bundle {
   width: min(100%, 640px);
   /* Room above the stack for a note to rise into. */
-  padding-top: 200px;
+  padding-top: 280px;
 }
 
 .envelopes {
@@ -780,8 +780,7 @@
   z-index: 1;
   width: 64%;
   min-height: 230px;
-  /* Room below the words for the envelope's tab, which is drawn over the note's lower corner. */
-  padding: 16px 18px 40px;
+  padding: 16px 18px;
   background: #1c1c1c;
   color: var(--color-paper);
   font: 400 13px / 1.65 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -794,10 +793,14 @@
   --lift: -30px;
 }
 
-/* Lifted by its own height, so that a long note is read in full, whatever the width of the screen
-   makes of its lines. It starts 18px down, so this leaves only 12px of its empty bottom edge tucked in. */
+/* It rises by its own height, so that a long note shows to its last line. */
 .envelope.is-open {
-  --lift: calc(-100% - 6px);
+  --lift: calc(-100% - 4px);
+}
+
+/* Its last line stays clear of the tab with the name. */
+.envelope.is-open .note-card {
+  padding-bottom: 46px;
 }
 
 .note-card__head {

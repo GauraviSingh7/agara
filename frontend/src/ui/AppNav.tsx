@@ -18,7 +18,7 @@ const LINKS = [
 export function AppNav() {
   const words = useWords().home;
   const { pathname } = useLocation();
-  // Explore has only samples until real suggestions exist, and an empty page is not worth a link.
+  // Everything in Explore is a sample for now, so without samples there is nothing to go to.
   const links = LINKS.filter(({ key }) => key !== "explore" || showSamples());
   const label = (key: (typeof LINKS)[number]["key"]) => (key === "settings" ? words.settings : words.nav[key]);
 

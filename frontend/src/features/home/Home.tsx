@@ -5,6 +5,7 @@ import { useWords } from "../../voice/words";
 import { CalendarPanel } from "../calendar/CalendarPanel";
 import { ChatScreen, type Draft } from "../chat/ChatScreen";
 import type { Home as HomeData } from "./data";
+import { LinkAnswers } from "../linking/LinkAnswers";
 import { LoadProblem } from "./LoadProblem";
 import { Notes } from "./Notes";
 import { PeopleBook } from "./PeopleBook";
@@ -53,6 +54,7 @@ export function Home({ name, agentName }: HomeProps) {
     <>
       <AppNav />
       <main className="home">
+        <LinkAnswers />
         {home && (
           <PeopleBook
             name={name}
@@ -80,7 +82,7 @@ export function Home({ name, agentName }: HomeProps) {
             <ChatScreen
               title={agentName}
               draft={draft}
-              person={home?.friends[0]?.name}
+              people={home?.friends.map((friend) => friend.name) ?? []}
               onNews={reload}
               corner={
                 <button

@@ -163,8 +163,11 @@ export const hi: Words = {
     updates: "अपडेट",
     noUpdates: "अभी कुछ नया नहीं है।",
     updateRequest: (name, minutes) => `${name} आपसे ${minutes} मिनट बात करना चाहते हैं`,
-    updateThought: (name, sent) =>
-      `${name} ने आपको ${{ voice: "आवाज़ का संदेश", photo: "एक तस्वीर", text: "एक संदेश" }[sent]} भेजा`,
+    updateThought: {
+      voice: (name) => `${name} ने आपको आवाज़ का संदेश भेजा`,
+      photo: (name) => `${name} ने आपको फ़ोटो भेजी`,
+      text: (name) => `${name} ने आपको संदेश लिखा`,
+    },
     updateMoved: (name, when) =>
       when ? `${name} ने ${when} की कॉल बदलने को कहा` : `${name} ने कॉल बदलने को कहा`,
     updateCancelled: (name, when) =>
@@ -203,10 +206,8 @@ export const hi: Words = {
     title: "आपका एजेंट",
     hello: "किससे बात करनी है?",
     helloBody: "यहाँ से याद भी दिलाया जा सकता है, और आपका कैलेंडर भी देखा जा सकता है। लिखिए या बोलिए, किसी भी भाषा में। जैसे:",
-    examples: (person) =>
-      person
-        ? [`${person} से इस हफ़्ते बात करनी है`, `${person} se Sunday ko baat karni hai`, `कल शाम 6 बजे ${person} को फ़ोन करने की याद दिलाना`, "कल मेरा क्या प्लान है?"]
-        : ["कल शाम 6 बजे माँ को फ़ोन करने की याद दिलाना", "कल मेरा क्या प्लान है?"],
+    examplesWith: (first, second) => [`${first} से इस हफ़्ते बात करनी है`, `${second} se Sunday ko baat karni hai`],
+    examplesAlone: ["कल शाम 6 बजे दवाई लेने की याद दिलाना", "कल मेरा क्या प्लान है?"],
     placeholder: "लिखिए या बोलिए…",
     message: "आपका संदेश",
     send: "भेजें",

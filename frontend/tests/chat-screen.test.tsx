@@ -102,7 +102,7 @@ test("a sentence becomes a plan, and nothing is sent before the yes", async () =
       return json(chat.messages[1]);
     },
   });
-  render(<ChatScreen person="Dadi" />);
+  render(<ChatScreen people={["Dadi"]} />);
   fireEvent.click(await screen.findByRole("button", { name: "Dadi se Sunday ko baat karni hai" }));
   expect(screen.getByLabelText("Your message")).toHaveProperty(
     "value",
@@ -142,7 +142,7 @@ test("Enter sends the message, and Shift and Enter start a new line", async () =
 
 test("someone with nobody yet is not offered examples about people they do not have", async () => {
   serve([]);
-  render(<ChatScreen />);
+  render(<ChatScreen people={[]} />);
   await screen.findByRole("button", { name: "What's on my calendar tomorrow?" });
   expect(screen.queryByRole("button", { name: /Riya|Dadi/ })).toBeNull();
 });
@@ -499,6 +499,42 @@ test("what you just said is shown once, however long the agent thinks", async ()
   await waitFor(() => expect(screen.queryByText("Thinking…")).toBeNull());
   expect(screen.getAllByText("hello there")).toHaveLength(1);
   vi.useRealTimers();
+});
+
+test("a new answer is shown from its top, and what you say from the bottom", async () => {
+  const chat = serve([me("hello"), agent({ kind: "help", why: "hello" })]);
+  const tops: Record<string, number> = { a1: 300, a2: 900, a3: 1400 };
+  const top = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+    const place = this.tagName === "LI" ? [...(this.parentElement?.children ?? [])].indexOf(this) : -1;
+    return tops[chat.messages[place]?.id ?? ""] ?? 0;
+  });
+  const height = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(2000);
+  let answer: (response: Response) => void = () => undefined;
+  try {
+    const { container } = render(<ChatScreen />);
+    const box = container.querySelector(".chat__scroll") as HTMLElement;
+    await waitFor(() => expect(box.scrollTop).toBe(300 - 16));
+
+    const quick = globalThis.fetch;
+    vi.stubGlobal("fetch", (path: string, init?: RequestInit) =>
+      init?.method === "POST" ? new Promise<Response>((resolve) => (answer = resolve)) : quick(path, init),
+    );
+    fireEvent.change(screen.getByLabelText("Your message"), { target: { value: "Riya and Dadi" } });
+    fireEvent.click(button("Send"));
+    await screen.findByText("Thinking…");
+    expect(box.scrollTop).toBe(2000);
+
+    // One card for each of the two. It starts at the first.
+    const added = [{ ...me("Riya and Dadi"), id: "u2" }, agent(plan(), "a2"), agent(plan({ nickname: "Dadi" }), "a3")];
+    chat.messages = [...chat.messages, ...added];
+    await waitFor(() => {
+      answer(json(added, 201));
+      expect(box.scrollTop).toBe(900 - 16);
+    });
+  } finally {
+    top.mockRestore();
+    height.mockRestore();
+  }
 });
 
 test("words that were refused come back to the box", async () => {

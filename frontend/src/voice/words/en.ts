@@ -169,8 +169,11 @@ export const en = {
     updates: "Updates",
     noUpdates: "Nothing new right now.",
     updateRequest: (name: string, minutes: number) => `${name} would like to talk for ${minutes} minutes`,
-    updateThought: (name: string, sent: "voice" | "photo" | "text") =>
-      `${name} sent you ${{ voice: "a voice note", photo: "a photo", text: "a message" }[sent]}`,
+    updateThought: {
+      voice: (name: string) => `${name} sent you a voice note`,
+      photo: (name: string) => `${name} sent you a photo`,
+      text: (name: string) => `${name} wrote to you`,
+    },
     updateMoved: (name: string, when: string) =>
       when ? `${name} asked to move your call on ${when}` : `${name} asked to move your call`,
     updateCancelled: (name: string, when: string) =>
@@ -213,11 +216,8 @@ export const en = {
     title: "Your agent",
     hello: "Who would you like to talk to?",
     helloBody: "I can also remind you of things, and check your calendar. Type it or say it, in any language. For example:",
-    // Names are the person's own, and without anyone yet there are only things that need nobody's name.
-    examples: (person: string | null) =>
-      person
-        ? [`I want to talk to ${person} this week`, `${person} se Sunday ko baat karni hai`, `Remind me to call ${person} tomorrow at 6 pm`, "What's on my calendar tomorrow?"]
-        : ["Remind me to call my mother tomorrow at 6 pm", "What's on my calendar tomorrow?"],
+    examplesWith: (first: string, second: string) => [`I want to talk to ${first} this week`, `${second} se Sunday ko baat karni hai`],
+    examplesAlone: ["Remind me to buy medicine tomorrow at 6 pm", "What's on my calendar tomorrow?"],
     placeholder: "Type or speak…",
     message: "Your message",
     send: "Send",

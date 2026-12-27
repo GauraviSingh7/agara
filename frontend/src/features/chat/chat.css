@@ -154,6 +154,8 @@
 
 .card__line {
   min-height: 84px;
+  /* As tall as the message, so that nothing of it is hidden before the yes. */
+  field-sizing: content;
 }
 
 .composer {

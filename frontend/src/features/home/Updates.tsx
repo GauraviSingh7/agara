@@ -53,7 +53,7 @@ export function Updates({ updates, reminders, onCall, onChanged }: UpdatesProps)
           ? words.meet.updateRequest(update.person)
           : words.updateRequest(update.person, update.minutes);
       case "thought":
-        return words.updateThought(update.person, update.sent);
+        return words.updateThought[update.what](update.person);
       case "moved":
         return said.updateMoved(update.person, when(update.start));
       case "cancelled":

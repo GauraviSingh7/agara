@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAccount, type SignedIn } from "./features/auth/useAccount";
 import { SetupScreen } from "./features/auth/SetupScreen";
@@ -9,10 +9,14 @@ import { LeaveNote } from "./features/calls/LeaveNote";
 import { ExplorePage } from "./features/home/ExplorePage";
 import { Home } from "./features/home/Home";
 import { MemoriesPage } from "./features/home/MemoriesPage";
+import { forgetInvite, takeInvite } from "./features/linking/invite";
+import { LinkPage } from "./features/linking/LinkPage";
 import { useWords, WordsProvider, wordsFor } from "./voice/words";
 
 /** Sign in, then set up your agent, then talk to it. */
 export function App() {
+  // Before the sign-in looks at the address, as the invite is in it.
+  const [invite, setInvite] = useState(takeInvite);
   const account = useAccount();
   const { pathname } = useLocation();
   const isSetUp = account.step === "signedIn" && account.me.account !== null;
@@ -39,19 +43,48 @@ export function App() {
         <SignInScreen
           isDemo={account.isDemo}
           hasFailed={account.hasFailed}
+          isInvited={invite !== null}
           onSignIn={account.signIn}
         />
       )}
       {/* The key drops everything on screen when someone else signs in. */}
-      {account.step === "signedIn" && <Inside key={account.me.user_id} account={account} />}
+      {account.step === "signedIn" && (
+        <Inside
+          key={account.me.user_id}
+          account={account}
+          invite={invite}
+          onInviteClosed={() => {
+            forgetInvite();
+            setInvite(null);
+          }}
+        />
+      )}
     </WordsProvider>
   );
 }
 
-function Inside({ account }: { account: SignedIn }) {
+interface InsideProps {
+  account: SignedIn;
+  /** An invite to link with someone, that waits for an answer. */
+  invite: string | null;
+  onInviteClosed: () => void;
+}
+
+function Inside({ account, invite, onInviteClosed }: InsideProps) {
   const navigate = useNavigate();
   const { me } = account;
   if (!me.account) return <SetupScreen me={me} onSave={account.save} onSignOut={account.signOut} />;
+  if (invite) {
+    return (
+      <LinkPage
+        token={invite}
+        onClose={() => {
+          navigate("/", { replace: true });
+          onInviteClosed();
+        }}
+      />
+    );
+  }
   return (
     <Routes>
       <Route

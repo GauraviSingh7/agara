@@ -27,3 +27,11 @@ async def account_to_switch_on(directory: Directory, owner_id: UUID, person_id: 
 async def has_linked_back(directory: Directory, owner_id: UUID, other_id: UUID) -> bool:
     """Whether the other has the owner in their circle too. Only ever used to decide a match."""
     return any(person.user_id == owner_id for person in await directory.people(other_id))
+
+
+async def is_still_linked(
+    directory: Directory, owner_id: UUID, person_id: UUID, other_id: UUID
+) -> bool:
+    """Whether someone in the owner's circle is still linked to the account they had before."""
+    person = await directory.person(owner_id, person_id)
+    return person is not None and person.user_id == other_id
