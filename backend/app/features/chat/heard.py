@@ -9,7 +9,7 @@ from app.features.moments.models import Moment, now
 from app.features.thoughts.models import Thought
 from app.voice.budget import spending_for
 from app.voice.context import Person, VoiceContext
-from app.voice.sarvam import SpeechError
+from app.voice.sarvam import SpeechError, nobody_waiting
 
 from .inbox import tell
 from .models import USUAL_MINUTES, MoveCard, PlanCard
@@ -25,7 +25,7 @@ async def offer_heard_time(ctx: VoiceContext, reply: Thought) -> None:
         return
     here = now().astimezone(person.time_zone)
     try:
-        with spending_for(reply.owner_id):
+        with spending_for(reply.owner_id), nobody_waiting():
             heard = await hear_time(ctx.reader, reply.words, here)
     except SpeechError:
         # The answer is in the chat, and says the same.

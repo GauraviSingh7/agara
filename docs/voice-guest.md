@@ -227,6 +227,15 @@ app.mount("/mcp/connect", connect_app(server, public_url))   # and run server.se
 
 [Prices](https://docs.sarvam.ai/api/pricing) are before GST, from 25 December 2026. `SARVAM_DAILY_RUPEES` stops all calls for the day once it is reached, and `SARVAM_DAILY_RUPEES_EACH` those of one person. A guest's answer counts for whoever sent the link. The count is ours, made before each call, so Sarvam's own bill can differ slightly.
 
+### A busy minute, and a slow model
+
+Sarvam [limits calls a minute](https://docs.sarvam.ai/api/getting-started/rate-limits) for each account, and each API has a limit of its own. So `voice/queue.py` keeps a line for each, in the one process that runs the app. In any 60 seconds it starts at most 55 to understand, 55 to translate, 140 to write words down and 140 to read aloud, a little under pay as you go. On a higher plan, `SARVAM_CALLS_A_MINUTE` replaces all four.
+
+- Someone speaking in the chat is written down before notes that are already sent, which still get at least one turn in five.
+- Nobody waits in line longer than 6 seconds to be understood, or 20 for the rest. Then it is "busy", shown like any other time Sarvam did not answer.
+- After a 429, everyone using that API holds back briefly, for as long as `Retry-After` says, up to 10 seconds.
+- `SARVAM_BACKUP_MODEL` is asked once, for up to 4 seconds, when Sarvam-105B times out or has a server error. Only Sarvam's own models are accepted. It is empty by default: the smaller `sarvam-30b` has been removed.
+
 ## Where this differs from the documents
 
 | Document | Here | Why |

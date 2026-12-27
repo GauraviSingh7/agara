@@ -34,6 +34,7 @@ from .context import Directory, VoiceContext, signed_in_user
 from .errors import NotFound, install_errors
 from .files import Files, LocalFiles, SupabaseFiles, mime_of
 from .logs import install_log_filter
+from .queue import one_for_each_api
 from .sarvam import Sarvam
 from .settings import VoiceSettings
 
@@ -99,6 +100,8 @@ def _sarvam(settings: VoiceSettings, pool: AsyncConnectionPool | None) -> Sarvam
             settings.sarvam_daily_rupees,
             settings.sarvam_daily_rupees_each,
         ),
+        queues=one_for_each_api(settings.sarvam_calls_a_minute),
+        backup_model=settings.sarvam_backup_model,
     )
 
 
