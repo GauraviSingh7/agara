@@ -6,6 +6,8 @@ import { whenOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
 import { startCall } from "../calls/api";
 import { TalkedView } from "../calls/TalkedView";
+import { NearbyCardView } from "../nearby/NearbyCard";
+import { SuggestionsView } from "../suggestions/SuggestionsView";
 import { DeleteThought } from "../thoughts/DeleteThought";
 import { ShareLink } from "../thoughts/ShareLink";
 import {
@@ -20,6 +22,7 @@ import { CalendarView } from "./CalendarView";
 import { CancelView, DroppedView, MoveView } from "./ChangeViews";
 import { MemoryList, MemoryView } from "./MemoryViews";
 import { MomentView } from "./MomentView";
+import { Place } from "./Place";
 import { PlanView } from "./PlanView";
 import { ReminderList, ReminderView } from "./ReminderViews";
 
@@ -28,10 +31,12 @@ interface AgentCardProps {
   /** A later card shows how this request ended, so this one is kept short. */
   isSettledLater: boolean;
   onChanged: () => Promise<void>;
+  /** Puts a line in the message box, for them to send. */
+  onDraft: (line: string) => void;
 }
 
 /** What the agent answers with. Every kind of card has its own buttons, and no typing is needed. */
-export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps) {
+export function AgentCard({ message, isSettledLater, onChanged, onDraft }: AgentCardProps) {
   const words = useWords().chat;
   const { run, isBusy, problem } = useAction(onChanged);
   const { card } = message;
@@ -51,7 +56,7 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
         return <PlanView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
       case "moment":
         return isSettledLater ? (
-          <p>{words.earlier(shown.nickname)}</p>
+          <p>{(shown.way === "in_person" ? words.meet : words).earlier(shown.nickname)}</p>
         ) : (
           <MomentView messageId={message.id} card={shown} isBusy={isBusy} run={run} />
         );
@@ -69,10 +74,7 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
         return <TalkedView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
       case "no_times":
         return (
-          <>
-            {shown.is_in_person && <p>{words.callNotMeeting}</p>}
-            <p>{words.noTimes(shown.nickname)}</p>
-          </>
+          <p>{(shown.way === "in_person" ? words.meet : words).noTimes(shown.nickname)}</p>
         );
       case "help":
         return <p>{words.helpFor[shown.why]}</p>;
@@ -86,6 +88,10 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
         return <MemoryList card={shown} isBusy={isBusy} run={run} />;
       case "calendar":
         return <CalendarView card={shown} />;
+      case "suggestions":
+        return <SuggestionsView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
+      case "nearby":
+        return <NearbyCardView card={shown} onDraft={onDraft} />;
     }
   }
 
@@ -162,12 +168,18 @@ function WhoView({ card, isBusy, onChoose }: WhoViewProps) {
 
 function CallView({ card }: { card: CallCard }) {
   const words = useWords();
+  // Someone who can only be rung is rung now, to agree on the meeting by voice.
+  const isMeeting = card.way === "in_person";
   return (
     <>
       <h2 className="card__title">
-        {card.best_time ? words.chat.callAt(card.nickname) : words.chat.callNow(card.nickname)}
+        {isMeeting
+          ? words.chat.meet.callToAgree(card.nickname)
+          : card.best_time
+            ? words.chat.callAt(card.nickname)
+            : words.chat.callNow(card.nickname)}
       </h2>
-      {card.is_in_person && <p>{words.chat.callNotMeeting}</p>}
+      {isMeeting && <Place place={card.place} nickname={card.nickname} />}
       {card.best_time && (
         <p className="agreed__time">{whenOf(card.best_time, words.locale)}</p>
       )}

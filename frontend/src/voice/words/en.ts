@@ -165,6 +165,20 @@ export const en = {
       `Your call with ${name} on ${when} was deleted from Google Calendar`,
     updateTalked: (name: string) => `Did you and ${name} talk? Tell your agent in the chat.`,
     updateWeekly: (name: string) => `Your weekly call with ${name} is up again this week`,
+    meet: {
+      with: (name: string, time: string) => `Meeting with ${name} at ${time}`,
+      on: (when: string) => `Meeting on ${when}`,
+      updateRequest: (name: string) => `${name} wants to meet you`,
+      updateMoved: (name: string, when: string) =>
+        when ? `${name} asked to move your meeting on ${when}` : `${name} asked to move your meeting`,
+      updateCancelled: (name: string, when: string) =>
+        when
+          ? `Your meeting with ${name} on ${when} was cancelled`
+          : `Your meeting with ${name} was cancelled`,
+      updateDropped: (name: string, when: string) =>
+        `Your meeting with ${name} on ${when} was deleted from Google Calendar`,
+      updateTalked: (name: string) => `Did you and ${name} meet? Tell your agent in the chat.`,
+    },
     freeTimes: "When people are free",
     freeTimesBody: "A glance before you ask. Tap a time to ask for it.",
     noFreeTimes: "Nobody has shared their free times yet.",
@@ -209,7 +223,6 @@ export const en = {
     yesSend: (name: string) => `Yes, send it to ${name}`,
     yesLink: (name: string) => `Yes, make a link for ${name}`,
     change: "To change something, just tell me.",
-    callNotMeeting: "I can only plan calls for now, so this would be a call, not a meeting in person.",
     leftOut: (name: string) => `I can only do this for one person at a time. Tell me about ${name} next.`,
     oneEach: "I can't set up one call for everyone, so I'll set up one with each of them.",
     onlyNextCall: "I can only repeat a call every week, so this is just the next one.",
@@ -293,6 +306,54 @@ export const en = {
     leaveNote: (name: string) => `Leave ${name} a note`,
     noTimes: (name: string) =>
       `I couldn't find a time with ${name} then. I only offer times between 8 am and 10 pm, outside your quiet hours. Try another day or hour.`,
+    /** Meeting in person. Where a line above speaks of a call or of talking, its twin is here. */
+    meet: {
+      askTitle: (name: string) => `Ask ${name} to meet?`,
+      line: "When can we meet? Pick a time that suits you.",
+      at: (place: string) => `At ${place}`,
+      yourHome: "At your home",
+      theirHome: (name: string) => `At ${name}'s home`,
+      noPlace: "Place not decided yet",
+      map: "Open in Maps",
+      mapOf: (place: string) => `Open in Maps: ${place}`,
+      addPlace: "Type a place",
+      changePlace: "Change the place",
+      placeLabel: "Where will you meet?",
+      placeHint: "Leave it empty to decide later.",
+      keepPlace: "Keep it as it was",
+      cantCheck: "I can't check if it's open, or book a table.",
+      linkShowsPlace: (name: string) =>
+        `${name} doesn't have the app, so this goes as a link. Anyone with the link can see the place.`,
+      asCall: "Make it a call instead",
+      wantsToMeet: (name: string) => `${name} wants to meet you`,
+      otherTimes: (name: string) => `Other times to meet ${name}`,
+      elsewhere: (name: string) =>
+        `Somewhere else? Tell your agent, for example: Tell ${name}, can we go to Third Wave?`,
+      agreed: (name: string) => `You and ${name} will meet`,
+      earlier: (name: string) => `Your request to meet ${name}`,
+      fromAnswer: (name: string) => `${name} said when they are free, so I looked for a time then.`,
+      onlyNext: "I can't repeat a meeting every week, so this is just the next one.",
+      oneEach: "I can't set up one meeting for everyone, so I'll ask each of them.",
+      notThisTime: (name: string) => `${name} can't meet this time`,
+      youDeclined: (name: string) => `You told ${name} that this isn't a good time`,
+      isOff: (when: string) => `The meeting on ${when} is off.`,
+      cancelled: (name: string) => `Your meeting with ${name} is cancelled`,
+      moveTitle: (name: string) => `Move your meeting with ${name}?`,
+      lengthTitle: (name: string, minutes: number) => `Make your meeting with ${name} ${minutes} minutes?`,
+      stillOn: (when: string) => `Your meeting on ${when} is still on. Tell me another day or time to try.`,
+      cancelTitle: (name: string) => `Cancel your meeting with ${name}?`,
+      droppedTitle: (name: string) => `You deleted your meeting with ${name} from Google Calendar`,
+      droppedBody: (name: string) => `${name} still expects it. What would you like to do?`,
+      droppedCancel: "Cancel the meeting",
+      droppedKeep: "Keep it, and put it back",
+      noTimes: (name: string) =>
+        `I couldn't find a time to meet ${name} then. I only offer times between 8 am and 10 pm, outside your quiet hours. Try another day or hour.`,
+      callToAgree: (name: string) => `Call ${name} to agree on when to meet`,
+      talkedTitle: (name: string) => `Did you and ${name} meet?`,
+      talkedYes: "Yes, we met",
+      talkedNo: "Not this time",
+      notMet: "Okay. Maybe another time.",
+    },
     helpFor: {
       not_understood:
         "I didn't get that. I can find a time to talk to someone, send them a thought, set a reminder, check your calendar, or remember something about them.",

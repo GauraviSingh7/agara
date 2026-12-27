@@ -43,21 +43,25 @@ export function Updates({ updates, reminders, onCall, onChanged }: UpdatesProps)
   const when = (start: string | null) => (start ? whenOf(start, allWords.locale) : "");
 
   const line = (update: Update): string => {
+    // The lines that would otherwise speak of a call, or of talking.
+    const said = update.isMeeting ? words.meet : words;
     switch (update.kind) {
       case "nudge":
         return update.reason;
       case "request":
-        return words.updateRequest(update.person, update.minutes);
+        return update.isMeeting
+          ? words.meet.updateRequest(update.person)
+          : words.updateRequest(update.person, update.minutes);
       case "voice":
         return words.updateVoice(update.person);
       case "moved":
-        return words.updateMoved(update.person, when(update.start));
+        return said.updateMoved(update.person, when(update.start));
       case "cancelled":
-        return words.updateCancelled(update.person, when(update.start));
+        return said.updateCancelled(update.person, when(update.start));
       case "dropped":
-        return words.updateDropped(update.person, when(update.start));
+        return said.updateDropped(update.person, when(update.start));
       case "talked":
-        return words.updateTalked(update.person);
+        return said.updateTalked(update.person);
       case "weekly":
         return words.updateWeekly(update.person);
     }

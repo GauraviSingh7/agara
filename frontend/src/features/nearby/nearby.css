@@ -1,0 +1,19 @@
+/* "Up for a plan?" under a person in the people book. */
+
+.nearby {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.nearby__panel {
+  width: min(100%, 26rem);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.nearby__points {
+  margin: 0;
+  padding-left: 22px;
+}

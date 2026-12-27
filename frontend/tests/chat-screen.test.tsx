@@ -26,7 +26,8 @@ const plan = (changes: Partial<PlanCard> = {}): PlanCard => ({
   repeats: null,
   is_again_this_week: false,
   because: [],
-  is_in_person: false,
+  way: "meet",
+  place: null,
   ...changes,
 });
 
@@ -38,6 +39,7 @@ const moment = (changes: Partial<MomentCard> = {}): MomentCard => ({
   has_app: true,
   minutes: 20,
   way: "meet",
+  place: null,
   state: "asking",
   round: 1,
   is_again: false,
@@ -115,21 +117,6 @@ test("a sentence becomes a plan, and nothing is sent before the yes", async () =
   fireEvent.click(button("Yes, ask Riya"));
   await screen.findByText("Riya has your question");
   expect(chat.bodies).toEqual([{ words: "When can we talk? Pick a time that suits you." }]);
-});
-
-test("a wish to meet in person is answered before the times", async () => {
-  serve([agent(plan({ is_in_person: true }))]);
-  render(<ChatScreen />);
-  const sentence = await screen.findByText(/I can only plan calls for now/);
-  const times = screen.getByRole("list");
-  expect(sentence.compareDocumentPosition(times)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-});
-
-test("a plan for a call says nothing about meeting", async () => {
-  serve([agent(plan())]);
-  render(<ChatScreen />);
-  await screen.findByText("Ask Riya for 20 minutes?");
-  expect(screen.queryByText(/I can only plan calls/)).toBeNull();
 });
 
 test("a voice note is sent as it is, unless they choose to write", async () => {
@@ -283,7 +270,7 @@ test("the asker sees new times, and can look later when none are left", async ()
 });
 
 test("moving a call shows the new times, and changes it only after a yes", async () => {
-  const chat = serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [MONDAY], from_answer: false, minutes: null })], {
+  const chat = serve([agent({ kind: "move", way: "meet", place: null, nickname: "Riya", start: SUNDAY, options: [MONDAY], from_answer: false, minutes: null })], {
     "POST /v1/chat/messages/a1/yes": () => {
       chat.messages = [agent(moment({ round: 2, is_again: true, moved_from: SUNDAY }))];
       return json(chat.messages[0]);
@@ -298,7 +285,7 @@ test("moving a call shows the new times, and changes it only after a yes", async
 });
 
 test("cancelling asks first, and says so afterwards", async () => {
-  const chat = serve([agent({ kind: "cancel", nickname: "Dadi", has_app: false, start: SUNDAY })], {
+  const chat = serve([agent({ kind: "cancel", way: "meet", place: null, nickname: "Dadi", has_app: false, start: SUNDAY })], {
     "POST /v1/chat/messages/a1/yes": () => {
       chat.messages = [
         agent(moment({ nickname: "Dadi", state: "cancelled", moved_from: SUNDAY, options: [] })),
@@ -314,14 +301,14 @@ test("cancelling asks first, and says so afterwards", async () => {
 });
 
 test("when no other time fits, the agreed one stands", async () => {
-  serve([agent({ kind: "move", nickname: "Riya", start: SUNDAY, options: [], from_answer: false, minutes: null })]);
+  serve([agent({ kind: "move", way: "meet", place: null, nickname: "Riya", start: SUNDAY, options: [], from_answer: false, minutes: null })]);
   render(<ChatScreen />);
   await screen.findByText(/is still on/);
   expect(screen.queryByRole("button", { name: "Yes, change it" })).toBeNull();
 });
 
 test("a call deleted in Google can be moved, cancelled or kept", async () => {
-  const dropped = { kind: "dropped", nickname: "Om", has_app: true, start: SUNDAY } as const;
+  const dropped = { kind: "dropped", way: "meet", place: null, nickname: "Om", has_app: true, start: SUNDAY } as const;
   const chat = serve([agent(dropped)], {
     "POST /v1/chat/messages/a1/dropped": () => {
       chat.messages = [agent(moment({ nickname: "Om", state: "agreed", chosen_start: SUNDAY }))];
@@ -362,7 +349,7 @@ test("someone else's thought has nothing to delete", async () => {
 });
 
 test("a time that Dadi named in her answer says where it is from", async () => {
-  serve([agent({ kind: "move", nickname: "Dadi", start: null, options: [MONDAY], from_answer: true, minutes: null })]);
+  serve([agent({ kind: "move", way: "meet", place: null, nickname: "Dadi", start: null, options: [MONDAY], from_answer: true, minutes: null })]);
   render(<ChatScreen />);
   await screen.findByText("Dadi said when they can talk, so I looked for a time then.");
   expect(screen.getByText("Offer Dadi other times?")).toBeTruthy();
@@ -423,7 +410,8 @@ test("a call card rings the number, or says one is missing", async () => {
       phone: "+919876543210",
       best_time: SUNDAY,
       left_out: "Riya",
-      is_in_person: false,
+      way: "phone",
+      place: null,
     }),
     agent(
       {
@@ -434,7 +422,8 @@ test("a call card rings the number, or says one is missing", async () => {
         phone: null,
         best_time: null,
         left_out: null,
-        is_in_person: false,
+        way: "phone",
+        place: null,
       },
       "a2",
     ),
@@ -573,7 +562,7 @@ test("what the agent remembers can be forgotten, from its card and from the list
 });
 
 test("a longer call says that its time stays", async () => {
-  const card = { kind: "move" as const, nickname: "Riya", from_answer: false, minutes: 45 };
+  const card = { kind: "move" as const, nickname: "Riya", from_answer: false, minutes: 45, way: "meet" as const, place: null };
   serve([agent({ ...card, start: SUNDAY, options: [SUNDAY] })]);
   render(<ChatScreen />);
   expect(await screen.findByText("Make your call with Riya 45 minutes?")).toBeTruthy();

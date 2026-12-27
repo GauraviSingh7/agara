@@ -140,6 +140,18 @@
   font-weight: 600;
 }
 
+/* A place is whatever was typed, so a long one wraps instead of pushing the card wide. */
+.place {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.place__map {
+  display: inline-block;
+  margin-left: 12px;
+  padding: 8px 0;
+}
+
 .card__line {
   min-height: 84px;
 }
