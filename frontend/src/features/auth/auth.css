@@ -112,6 +112,11 @@
   background: var(--color-raised);
 }
 
+/* Five notes on a two-column board: the last one runs along the bottom, so no corner is bare. */
+.pinned:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .pin {
   position: absolute;
   top: 8px;

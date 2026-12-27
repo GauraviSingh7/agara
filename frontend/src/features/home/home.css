@@ -1120,6 +1120,9 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* Never wider than the screen: on a phone the days scroll inside it instead. */
+  min-width: 0;
+  width: 100%;
   max-width: var(--page);
   margin: 0 auto;
   padding: 8px var(--gutter) 28px;
@@ -1208,6 +1211,8 @@
 /* On a phone the week scrolls sideways, one easy swipe, today at the left. */
 @media (max-width: 799px) {
   .family-week__days {
+    max-width: 100%;
+    min-width: 0;
     grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: minmax(118px, 38%);
