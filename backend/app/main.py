@@ -17,6 +17,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from app.calendar.api import router as calendar_router
 from app.calendar.calendars import GoogleCalendars
+from app.calendar.titles import title_of
 from app.calendar.tokens import GoogleTokens, MemoryCalendarAccounts, PostgresCalendarAccounts
 from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
@@ -89,6 +90,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         context.calendars = GoogleCalendars(
             google.access_token, google.email, partial(location_of, context), google.drop_key
         )
+        context.calendars.title_lookup = partial(title_of, context)
 
     nearby = nearby_service.build(context.directory, pool)
     nearby.on_match.append(partial(tell_match, context))
