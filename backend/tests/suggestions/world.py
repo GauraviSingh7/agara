@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 from app.features.suggestions import service
 from app.features.suggestions.store import MemorySets
 from app.features.suggestions.taste_store import MemoryTastes
+from app.features.suggestions.tastes import Tastes
 from app.voice.context import Person, Profile
 from app.voice.errors import Refused
 
@@ -59,6 +60,9 @@ class World:
         self.directory, self.moments = Circles(), Moments()
         self.sets = MemorySets() if sets is None else sets
         self.tastes = MemoryTastes() if tastes is None else tastes
+        if tastes is None:
+            for user in (OM, RIYA):
+                self.tastes.rows[user] = Tastes(home_area="Indiranagar", city="Bengaluru")
         self.places = places
         self.now = at(10)
 
@@ -81,7 +85,6 @@ class World:
             self.tastes,
             self.sets,
             self.moments,
-            self.places,
             user,
             set_id,
             cross_out,
@@ -97,7 +100,6 @@ class World:
             self.tastes,
             self.sets,
             self.moments,
-            self.places,
             user,
             view.id,
             place_id or time.place_ids[0],

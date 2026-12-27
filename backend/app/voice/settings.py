@@ -30,6 +30,9 @@ class VoiceSettings(BaseSettings):
     sarvam_calls_a_minute: int | None = Field(None, ge=1)
     # Asked once when sarvam-105b is too slow or broken. Empty means no backup.
     sarvam_backup_model: str | None = None
+    # The ID of our agent that searches the web for places, from features/places/setup_agent.py.
+    # Empty means places are not suggested.
+    sarvam_places_agent: str | None = None
 
     database_url: SecretStr | None = None
     supabase_url: str | None = None

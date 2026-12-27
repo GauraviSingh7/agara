@@ -8,7 +8,7 @@ _MAPS = "https://www.google.com/maps/search/"
 DISTRICT_WEEKEND = "https://www.district.in/events/events-this-weekend-in-bengaluru"
 
 
-def maps_link(name: str, area: str | None = None, city: str = "Bengaluru") -> str:
+def maps_link(name: str, area: str | None = None, city: str = "") -> str:
     """A Google Maps search for a named place. It needs no key."""
     query = ", ".join(part for part in (name.strip(), area, city) if part)
     return f"{_MAPS}?{urlencode({'api': 1, 'query': query})}"

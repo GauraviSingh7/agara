@@ -3,10 +3,9 @@
 from datetime import datetime, time, timedelta
 
 from app.features.moments.models import Window
-from app.features.places.hours import read_week
 from app.features.places.models import INDIA
 from app.features.suggestions.tastes import Tastes
-from tests.places.made_up import TODAY, made_up
+from tests.places.made_up import TODAY, every_day, made_up
 
 
 def at(hour, minute=0, days=0) -> datetime:
@@ -23,7 +22,7 @@ def place(id, kind, moods, price=2, hours="daily 09-22", visit=90, **facts):
         kind=kind,
         moods=moods,
         price=price,
-        hours=read_week(hours),
+        hours=every_day(hours),
         visit_minutes=visit,
         **{"veg": "yes"} | facts,
     )
@@ -43,12 +42,4 @@ PLACES = [
     place("show-1", "museum_or_show", ("quiet", "new"), hours="daily 10-18"),
     place("film-1", "film", ("lively", "new"), visit=150),
     place("market-1", "market", ("lively", "outdoors"), 1),
-    made_up(
-        "old-1",
-        kind="cafe",
-        moods=("quiet", "outdoors"),
-        price=2,
-        visit_minutes=90,
-        checked_on=TODAY - timedelta(days=80),
-    ),
 ]

@@ -24,11 +24,13 @@ from app.features.moments import api as moments_api
 from app.features.moments.allowed import MemoryAllowed, PostgresAllowed
 from app.features.moments.queries import MemoryMoments, PostgresMoments
 from app.features.moments.weekly_store import MemoryWeekly, PostgresWeekly
-from app.features.places.data import load as load_places
+from app.features.places.agent import SarvamAgent
+from app.features.places.finder import Finder
 from app.features.reminders import mine_api as reminders_api
 from app.features.reminders.store import MemoryReminders, PostgresReminders
 from app.features.suggestions import api as suggestions_api
 from app.features.suggestions.context import Suggestions
+from app.features.suggestions.searches import MemorySearches, PostgresSearches
 from app.features.suggestions.store import MemorySets, PostgresSets
 from app.features.suggestions.taste_store import MemoryTastes, PostgresTastes
 from app.features.thoughts import api as thoughts_api
@@ -52,7 +54,13 @@ def build_context(
     """Real services where they are set up. Development may run without them."""
     if pool is None and not settings.is_development:
         raise RuntimeError("Voice needs a database pool outside development.")
-    sarvam = _sarvam(settings, pool)
+    # One count of what is spent, whatever it is spent on.
+    limit = DailyLimit(
+        PostgresSpend(pool) if pool else MemorySpend(),
+        settings.sarvam_daily_rupees,
+        settings.sarvam_daily_rupees_each,
+    )
+    sarvam = _sarvam(settings, limit)
     return VoiceContext(
         settings=settings,
         speech=sarvam,
@@ -68,7 +76,7 @@ def build_context(
         directory=directory,
         weekly=PostgresWeekly(pool) if pool else MemoryWeekly(),
         memories=_memories(settings, pool),
-        suggestions=_suggestions(settings, pool),
+        suggestions=_suggestions(settings, pool, limit),
     )
 
 
@@ -95,18 +103,14 @@ def install_voice(
         _serve_local_files(app, context.files)
 
 
-def _sarvam(settings: VoiceSettings, pool: AsyncConnectionPool | None) -> Sarvam | None:
+def _sarvam(settings: VoiceSettings, limit: DailyLimit) -> Sarvam | None:
     if not settings.sarvam_api_key:
         return None
     return Sarvam(
         settings.sarvam_api_key.get_secret_value(),
         settings.sarvam_base_url,
         settings.sarvam_voice,
-        DailyLimit(
-            PostgresSpend(pool) if pool else MemorySpend(),
-            settings.sarvam_daily_rupees,
-            settings.sarvam_daily_rupees_each,
-        ),
+        limit,
         queues=one_for_each_api(settings.sarvam_calls_a_minute),
         backup_model=settings.sarvam_backup_model,
     )
@@ -122,14 +126,31 @@ def _memories(settings: VoiceSettings, pool: AsyncConnectionPool | None) -> Memo
     return PostgresMemories(pool, Seal(key))
 
 
-def _suggestions(settings: VoiceSettings, pool: AsyncConnectionPool | None) -> Suggestions | None:
+def _suggestions(
+    settings: VoiceSettings,
+    pool: AsyncConnectionPool | None,
+    limit: DailyLimit | None = None,
+) -> Suggestions | None:
     key = settings.encryption_key and settings.encryption_key.get_secret_value()
     if pool is None:
-        return Suggestions(MemoryTastes(), MemorySets(), load_places())
+        finder = _finder(settings, limit)
+        return Suggestions(MemoryTastes(), MemorySets(), MemorySearches(), finder)
     if not key and not settings.is_development:
         log.warning("ENCRYPTION_KEY is not set, so no places are suggested and no tastes kept")
         return None
-    return Suggestions(PostgresTastes(pool, Seal(key)), PostgresSets(pool), load_places())
+    return Suggestions(
+        PostgresTastes(pool, Seal(key)),
+        PostgresSets(pool),
+        PostgresSearches(pool),
+        _finder(settings, limit),
+    )
+
+
+def _finder(settings: VoiceSettings, limit: DailyLimit | None) -> Finder | None:
+    if not (settings.sarvam_api_key and settings.sarvam_places_agent):
+        return None
+    key = settings.sarvam_api_key.get_secret_value()
+    return Finder(SarvamAgent(key, settings.sarvam_places_agent), limit)
 
 
 def _files(settings: VoiceSettings) -> Files:

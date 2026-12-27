@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Card, Message, PlanCard } from "../src/features/chat/api";
@@ -15,9 +15,14 @@ const MONDAY = "2026-12-28T13:30:00Z";
 const place = (id: string, name: string, kind: "cafe" | "park_walk" | "meal") => ({
   place_id: id,
   name,
+  area: "Indiranagar",
   kind,
   reasons: ["YOU_LIKE_KIND" as const, "QUIET" as const, "TIME_FITS" as const],
   map_url: `https://maps.example/${id}`,
+  source_url: `https://lbb.example/${id}`,
+  source: "lbb.example",
+  hours_listed: "9 AM - 9 PM" as string | null,
+  check_first: false,
 });
 
 const suggestions = (changes: Partial<SuggestionsCard> = {}): SuggestionsCard => ({
@@ -62,7 +67,7 @@ let tastes: object;
 
 beforeEach(async () => {
   posts = [];
-  tastes = { set: false, favourites: [], crossed: null, needs: [], price_ceiling: 3, areas: [] };
+  tastes = { set: false, favourites: [], crossed: null, needs: [], price_ceiling: 3, home_area: null, city: null };
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     if (method !== "GET") {
@@ -71,7 +76,6 @@ beforeEach(async () => {
     }
     if (path === "/v1/chat/messages") return json([agent(card)]);
     if (path === "/v1/tastes") return json(tastes);
-    if (path === "/v1/places/areas") return json([{ id: "indiranagar", name: "Indiranagar" }]);
     return json([]);
   });
   await flush("/v1/chat/messages");
@@ -114,6 +118,8 @@ const plan: PlanCard = {
   way: "in_person",
   place: { kind: "open", words: null, map_url: null },
   can_suggest: true,
+  needs_area: false,
+  places: null,
 };
 
 test("a plan with the place open can ask for one, and only then", async () => {
@@ -127,13 +133,96 @@ test("no button where the server can't suggest", async () => {
   expect(screen.queryByRole("button", { name: "Find us a place" })).toBeNull();
 });
 
-test("the asker sees three places, two reasons each, a map and the credit", async () => {
+const fill = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+test("with no area yet it asks for one, saves it, then searches", async () => {
+  await show({ ...plan, needs_area: true });
+  fireEvent.click(button("Find us a place"));
+  expect(screen.getByText("Which area are you usually in?")).toBeTruthy();
+  expect(screen.getByText(/The other person never sees it/)).toBeTruthy();
+  fireEvent.click(button("Find places"));
+  expect(posts).toEqual([]);
+  fill("Area", " Indiranagar ");
+  fill("City", "Bengaluru");
+  fireEvent.click(button("Find places"));
+  await waitFor(() => expect(posts).toHaveLength(2));
+  expect(posts).toMatchObject([
+    {
+      path: "/v1/tastes/area",
+      method: "PATCH",
+      body: { home_area: "Indiranagar", city: "Bengaluru" },
+    },
+    { path: "/v1/chat/messages/a1/suggest", method: "POST" },
+  ]);
+});
+
+test.each([
+  ["इंदिरानगर", true],
+  ["HSR Layout, Sector-2.", true],
+  ["<b>here</b>", false],
+  ["   ", false],
+])("an area typed as %j", async (typed, isTaken) => {
+  await show({ ...plan, needs_area: true });
+  fireEvent.click(button("Find us a place"));
+  fill("Area", typed);
+  expect((screen.getByLabelText("Area") as HTMLInputElement).validity.valid).toBe(isTaken);
+});
+
+test("while it looks, the rest of the card works, and the answer arrives by itself", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  await show({ ...plan, places: "looking" });
+  const looking = screen.getByText("Looking for places. This takes up to a minute.");
+  expect(looking.getAttribute("role")).toBe("status");
+  expect(screen.queryByRole("button", { name: "Find us a place" })).toBeNull();
+  expect(button("Yes, ask Riya")).toHaveProperty("disabled", false);
+  // The same message changes, and no new one arrives to say so.
+  card = suggestions();
+  await act(() => vi.advanceTimersByTimeAsync(4100));
+  expect(await screen.findByText("Places for you and Riya")).toBeTruthy();
+  vi.useRealTimers();
+});
+
+test("a search that found nothing says so", async () => {
+  await show({ ...plan, places: "none" });
+  expect(screen.getByText(/I found nothing I'm sure of/).getAttribute("role")).toBe("status");
+  expect(button("Look again")).toBeTruthy();
+});
+
+test("nothing more to try once the day's searches are used up", async () => {
+  await show({ ...plan, places: "none", can_suggest: false });
+  expect(screen.getByText(/I found nothing I'm sure of/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Look again" })).toBeNull();
+});
+
+test("each place says where it is, when it is listed as open and where that was seen", async () => {
+  const unsure = {
+    ...place("b", "<img src=x>", "park_walk"),
+    hours_listed: null,
+    check_first: true,
+    source_url: "javascript:alert(1)",
+  };
+  const shown = await show(suggestions({ cards: [place("a", "Third Wave", "cafe"), unsure] }));
+  expect(within(shown).getByText("Café · Indiranagar")).toBeTruthy();
+  expect(within(shown).getByText("Listed as open: 9 AM - 9 PM")).toBeTruthy();
+  expect(within(shown).getAllByText("Check that it's open before you go.")).toHaveLength(1);
+  const source = within(shown).getByRole("link", { name: "Seen on lbb.example: Third Wave" });
+  expect(source.getAttribute("href")).toBe("https://lbb.example/a");
+  expect(source.getAttribute("rel")).toBe("noreferrer nofollow");
+  expect(source.getAttribute("target")).toBe("_blank");
+  // Only a secure page is linked, and what the web says stays text.
+  expect(within(shown).queryByRole("link", { name: /Seen on .*img/ })).toBeNull();
+  expect(within(shown).getByText("<img src=x>")).toBeTruthy();
+  expect(shown.querySelector("img")).toBeNull();
+});
+
+test("the asker sees three places, two reasons each, a map and who found them", async () => {
   const shown = await show(suggestions());
   expect(within(shown).getAllByRole("listitem")).toHaveLength(3);
   expect(within(shown).getByText("You said you like cafés.")).toBeTruthy();
   expect(within(shown).queryByText("It fits the time you are both free.")).toBeNull();
   expect(within(shown).getByRole("link", { name: "Open in Maps: Lalbagh" })).toBeTruthy();
-  expect(within(shown).getByRole("link", { name: "OpenStreetMap" })).toBeTruthy();
+  expect(within(shown).getByText("Found on the web by Sarvam AI. Check before you go.")).toBeTruthy();
   fireEvent.click(button("Why not another place?"));
   expect(screen.getByText("It wasn't one of the best fits for this plan.")).toBeTruthy();
   expect(posts).toEqual([]);
@@ -240,10 +329,11 @@ test("a nearby match only fills the message box", async () => {
   expect(posts).toEqual([]);
 });
 
-test("tastes: two to enjoy, one crossed out, needs, price and areas are saved", async () => {
+test("tastes: two to enjoy, one crossed out, needs, price and area are saved", async () => {
   render(<TastesSection />);
   await screen.findByText("What you like");
   expect(screen.getByText(/Nobody else sees this/)).toBeTruthy();
+  expect(screen.getByText(/may hint at your part of the city/)).toBeTruthy();
   fireEvent.click(button("Enjoy: Café"));
   fireEvent.click(button("Enjoy: Film"));
   expect(button("Enjoy: Market")).toHaveProperty("disabled", true);
@@ -252,7 +342,11 @@ test("tastes: two to enjoy, one crossed out, needs, price and areas are saved", 
   fireEvent.click(button("Cross out: Market"));
   fireEvent.click(screen.getByLabelText("Vegetarian food"));
   fireEvent.change(screen.getByLabelText("Price for one person"), { target: { value: "1" } });
-  fireEvent.click(screen.getByLabelText("Indiranagar"));
+  // One without the other finds nothing, so both are asked for.
+  fill("Area", "Indiranagar");
+  fireEvent.click(button("Save what I like"));
+  expect(posts).toEqual([]);
+  fill("City", "Bengaluru");
   fireEvent.click(button("Save what I like"));
   await screen.findByText("Saved.");
   expect(posts[0]).toEqual({
@@ -263,7 +357,21 @@ test("tastes: two to enjoy, one crossed out, needs, price and areas are saved", 
       crossed: "market",
       needs: ["veg"],
       price_ceiling: 1,
-      areas: ["indiranagar"],
+      home_area: "Indiranagar",
+      city: "Bengaluru",
     },
   });
+});
+
+test("tastes: the area can be cleared, and nothing else is saved with it", async () => {
+  tastes = { ...tastes, home_area: "Indiranagar", city: "Bengaluru" };
+  render(<TastesSection />);
+  await screen.findByText("What you like");
+  fireEvent.click(button("Clear my area"));
+  await screen.findByText("Cleared.");
+  expect(posts).toEqual([
+    { path: "/v1/tastes/area", method: "PATCH", body: { home_area: null, city: null } },
+  ]);
+  expect(screen.getByLabelText("Area")).toHaveProperty("value", "");
+  expect(screen.queryByRole("button", { name: "Clear my area" })).toBeNull();
 });

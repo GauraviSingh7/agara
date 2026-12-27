@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { Run } from "../chat/AgentCard";
 import { sendSuggestions, type SuggestionsCard } from "./api";
-import { MapLink, SuggestedDetails } from "./Place";
+import { FoundBy } from "./FoundBy";
+import { PlaceLinks, SuggestedDetails } from "./Place";
 import { useSuggestionWords } from "./words";
 
 interface AskerViewProps {
@@ -30,7 +31,7 @@ export function AskerView({ card, isBusy, run }: AskerViewProps) {
                 <SuggestedDetails place={place} />
               </div>
               <div className="suggestion__actions">
-                <MapLink place={place} />
+                <PlaceLinks place={place} />
                 {canCross && (
                   // One button that changes what it says, so the keyboard stays where it was.
                   <button
@@ -48,6 +49,7 @@ export function AskerView({ card, isBusy, run }: AskerViewProps) {
           );
         })}
       </ul>
+      <FoundBy />
       {canCross && (
         // A line through the name says nothing to a screen reader, so it is also said.
         <p className="sr-only" role="status">

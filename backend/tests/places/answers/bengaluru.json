@@ -1,0 +1,308 @@
+{
+ "status": "completed",
+ "output": [
+  {
+   "role": "assistant",
+   "parts": [
+    {
+     "type": "dynamic-tool",
+     "toolName": "web_search",
+     "state": "output-available",
+     "input": {
+      "query": "cafe in Bengaluru accessible from Indiranagar and Jayanagar meeting place"
+     },
+     "output": {
+      "results": [
+       {
+        "title": "cafe in Bengaluru accessible from Indiranagar and Jayanagar meeting place",
+        "url": "https://exa.ai/library/places?ids=33t1d87fp70%2Cj8t08yfp60m%2Cnmv47bq6km7%2Cgcggshj5dbn%2Ckscvw5sm3sc%2C0w1nt37lqrz%2Crlwhjl0bm6d%2Cr8615twh28n%2Cn69w8pbmz3b%2Chl3ry92dvy9",
+        "highlights": [
+         ", south end circle, 16-25, Pattalamma Temple Rd, 2nd Block, Jayanagar · Café · rated 4.7 (846)\n2. KAHALE - Filter Kaapi Bar — 731, 10th Main Rd, near Corner House, 4th Block, Jayanagar · Café · rated 4.1 (454)\n3. Tea Max Cafe — 1583, East End Main Road, South, Jayanagara 9th Block, Jayanagar · Café · rated 4.9 (140)\n4. Third Wav",
+         "nmaya Mission Hospital Rd, Indira Nagar 1st Stage, Stage 1, Indiranagar · Café · rated 4.4 (3836)\n5. Big bean cafe — 2984/2, 12th Main Rd, HAL 2nd Stage, Indiranagar · Coffee Shop · rated 4.6 (197)\n6. Blue Tokai Coffee Roasters | Indiranagar, Domlur — 24, 1st Main, 3rd Cross Road Defence Colony, Indi"
+        ]
+       },
+       {
+        "title": "Beanlore — Specialty Coffee & Gourmet Food Café | HSR Layout, Indiranagar, Jayanagar",
+        "url": "https://www.beanlore.com/",
+        "highlights": [
+         "Beanlore is Bangalore's neighbourhood coffee café — where specialty ",
+         "fee meets food worth staying for.\n\n...\n\n## Where are we ?\n\n HSR LAYOUT \n\nKORAMANGALA\n\n INDIRANAGAR \n\nSARJAPUR ROAD\n\n JAYANAGAR \n\nBeanlore - HSR Beanlore, No 450, 17th Cross, Sector 4, HSR Layout, Bengaluru -\n\n560 102\n\n080 6945 1516 \n\nBeanlore, Ground floor 503, CMH Road, Indiranagar 1st stage , Bengaluru - 560 003\n\n080 4736 0546\n\nBeanlore - Jayanagar Beanlore, 85 ,5th Main Road Jayanagar Bengaluru - 560 041\n\n080 4736 2636\n\nBeanlore - Koramangala "
+        ]
+       },
+       {
+        "title": "Café in Jayanagar | Iris Café & Kitchen 36th Cross Rd Bengaluru | Iris Café & Kitchen",
+        "url": "https://iriscafe.in/locations/jayanagar/",
+        "highlights": [
+         "# Iris Café & Kitchen Jayanagar\n\nA warm and vibrant café in Jayanagar, perfect for casual dining, work meetups and special celebrations.\n\n## A Cozy Escape in Jayanagar\n\nLocated on 36th Cross Road between 4th and 5th Block in Ja"
+        ]
+       },
+       {
+        "title": "Big Bean Cafe Jayanagar | Coffee, Breakfast & Brunch",
+        "url": "https://www.bigbeancafe.in/outlets/jayanagar",
+        "highlights": [
+         "Big Bean Café – Jayanagar\n\n# Big Bean Cafe - Jayanagar\n\n43/1 (Old No : 54 ). 2nd Main Road, 40th Cross Rd, 8th Block, Jayanagar Bangalore, Karnataka 560082\n\n Bengaluru Monday - Sunday: 7:"
+        ]
+       },
+       {
+        "title": "Best cafes in Bangalore (2026): 85 ranked with prices",
+        "url": "https://bestindianspots.com/bangalore/cafes/",
+        "highlights": [
+         "### The Studio Cafe\n\n4.7 · 1,055 reviews\n\nJayanagar · Cafe\n\nSave\n\n...\n\n- Rank 8\n\n### TrueBrew Cafe & Restaurant\n\n4.6 · 1,109 reviews\n\nIndiranagar · Cafe\n\nSave TrueBrew Cafe & Restaurant\n\n...\n\n### Paper & Pie\n\n4.2 · 2,229 reviews\n\nIndiranagar · Coffee shop"
+        ]
+       },
+       {
+        "title": "Beanlore, Jayanagar · Somewhere",
+        "url": "https://somewhereblr.com/venues/beanlore-jayanagar",
+        "highlights": [
+         "Beanlore, Jayanagar · Somewhere\n\n# Beanlore\n\nA neighbourhood café on 5th Main Road with indoor and outd",
+         "the hazelnut latte and the grilled paneer sandwich.\n\nHours\n\nDaily, 8am–10pm"
+        ]
+       },
+       {
+        "title": "Tea Villa Cafe Jayanagar",
+        "url": "https://exa.ai/library/place/4zvrvjj5ksq",
+        "highlights": [
+         "# Tea Villa Cafe Jayanagar\n\nTea Villa Cafe Jayanagar is a café in 4th Block, Jayanagar, State of Karnataka, India.\n\n## Overview\n\nThis vegetarian c"
+        ]
+       },
+       {
+        "title": "Kura Indiranagar",
+        "url": "https://www.kuracafe.in/",
+        "highlights": [
+         "# Kura — specialty coffee and all-day dining in Indiranagar, Bengaluru\n\nIndiranagar / India 12.9690° N, 77.6362° E\n\nA reserve of the handmade\n\n",
+         "n Craig Park Layout, 26, Paramahansa Yogananda Rd, Stage 3, Indiranagar, Bengaluru 560008\n\nMonday–Sunday · 9:00 AM – 11:00 PM\n\n+91 "
+        ]
+       },
+       {
+        "title": "Top Cafes in Bangalore to Work, Relax, or Recharge (2025 Guide)",
+        "url": "https://beegru.com/blog/aisha-khan/bangalore-s-best-cafes-to-work-relax-and-recharge-in-2025",
+        "highlights": [
+         "## Top Work-Friendly Cafes in Bangalore\n\n### Paper and Pie (Indiranagar)\n\nPerfect for: Serious work sessions, professional meetings",
+         "or: Extended work sessions requiring privacy and focus\n\n### Beanlore (HSR Layout)\n\nPerfect for: Productive deep work, client meetings, colla",
+         "orative sessions\n\nFunctioning as both a cafe and workspace, Beanlore offers an environment that seamlessly blends productivity w",
+         "essional setting with cafe comforts\n\n### The Caffeine Baar (Jayanagar)\n\nPerfect for: Creative work, casual meetings, coffee appre",
+         " and small collaborative sessions.\n\nLocations: Koramangala, Indiranagar, HSR Layout and several other areas\n\nBest for: Reliable workspaces acro"
+        ]
+       },
+       {
+        "title": "Laptop Friendly Cafe - Beanlore - Jayanagar, Bengaluru",
+        "url": "https://laptopfriendlycafe.com/cafes/bengaluru/beanlore-jayanagar",
+        "highlights": [
+         "# Beanlore - Jayanagar \n\n 4.0 - 814 reviews \n\n## Laptop-Friendly Haven in Jayanagar \n\n Escape to Beanlore, where modern minimalist chic meets cozy comfort. Enjoy gre",
+         "smooth and enjoyable, even on busy days.\n\n...\n\n## What does Beanlore - Jayanagar have to offer? \n\n### Ambient Seating \n\nEnjoy comfortable seating in a calm and cozy atmosphere, perfect for working, reading or simply unwinding.\n\n...\n\n### Peaceful Outdoor Seating \n\nRelax in our serene outdoor seating area, surrounded by n",
+         "designed specifically for laptop users.\n\n## Cafe Features\n\n Wheelchair-accessible seating\n\n Outdoor seating\n\n Kerbside pickup\n\n No-contact delivery\n\n",
+         "nataka 560041, India\n\n...\n\n368, 100 Feet Rd, HAL 2nd Stage, Indiranagar, Bengaluru, Karnataka 560008, India"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "type": "dynamic-tool",
+     "toolName": "web_search",
+     "state": "output-available",
+     "input": {
+      "query": "park walk in Bengaluru accessible from Indiranagar and Jayanagar Cubbon Park Lalbagh"
+     },
+     "output": {
+      "results": [
+       {
+        "title": "Morning Walks in Bangalore: Best Routes by Area, Distances and Timings",
+        "url": "https://thecity247.com/city-guide/morning-walks-in-bangalore/",
+        "highlights": [
+         "Central\n\nCubbon Park. 2 to 5 km loops, free, 6 AM. The best in the city\n\nSouth\n\nLalbagh. Free bef",
+         "tiful\n\n...\n\n## What Is the Best Morning Walk in Bangalore?\n\nCubbon Park, for the combination of size, tree cover, central location ",
+         " substantial section of its roads closes to vehicles, it is the best public space in the city by a wide margin.\n\n- Distance. Loops of two to five kilometres depending on ",
+         "real shade from mature rain trees and gulmohars.\n- Timings. From about 6 AM. Free, always, no ticket.\n- The Sunday advantage. Car-free ",
+         "remember: Sankey Tank shuts on Mondays and second Tuesdays. Cubbon Park and Lalbagh do not close, which makes them the safe default",
+         ", quiet, and the city's best community restoration story.\n- Jayanagar and Basavanagudi streets. The residential grids here are tr",
+         "ake. Smaller and quieter than the other two in that belt.\n- Indiranagar streets. The residential grid is walkable and pleasant befo"
+        ]
+       },
+       {
+        "title": "Cubbon Park Bangalore – Timings, Entry Fee & Activities",
+        "url": "https://karnatakatourism.org/en/attractions/cubbon-park/",
+        "highlights": [
+         "| Official Name | Sri Chamarajendra Park |\n| Popular Name | Cubbon Park |\n| Location | Ambedkar Veedhi, Shivaji Nagar, Bengaluru – ",
+         "tractions have nominal charges) |\n| Nearest Metro Station | Cubbon Park Metro Station (Purple Line) – ~450 m |\n| Trees / Species | Over 6,000 trees; ~68 genera, 96 species |\n\n## Cubbon Park Timings & Entry Details\n\n| Attraction / Area | Opening Time"
+        ]
+       },
+       {
+        "title": "Best Parks in Bangalore for a Morning Walk, With Homes Nearby",
+        "url": "https://mypropertypoint.com/blog/best-parks-in-bangalore-for-morning-walk-homes-nearby",
+        "highlights": [
+         "rs and entry | For about 4 km |\n| --- | --- | --- | --- |\n| Cubbon Park | Path 5 to 7 km of routes inside | Hours and entry Free; w",
+         "ate | For about 4 km Out and back, plus a little |\n\n...\n\n## Cubbon Park and Lalbagh: the two big mornings\n\nCubbon Park covers about 300 acres and has over 6,000 trees. Select roa",
+         " Handover | RERA |\n| --- | --- | --- | --- | --- |\n| Bodhi, Jayanagar (new launch) | Nearest walk Lalbagh, 3.3 km from the metro-"
+        ]
+       },
+       {
+        "title": "Top 10 Best Parks & Gardens in Bengaluru | TopCity Articles",
+        "url": "https://topcity.in/articles/top-10-best-parks-recreational-gardens-bengaluru",
+        "highlights": [
+         "\n\n- The Grand Heritage Parks: Centrally located spaces like Cubbon Park and Lalbagh are massive botanical reserves containing herit",
+         "orhood Parks: Almost every residential layout in Bengaluru (Jayanagar, Malleshwaram, Indiranagar) features well-maintained sector parks with walking tracks "
+        ]
+       },
+       {
+        "title": "45 Best Parks & Gardens in Bangalore — Ranked Guide",
+        "url": "https://www.explorebangalore.com/gardens-parks",
+        "highlights": [
+         "rcial photo shoots, no plastic, no outside food\n\n2 Free\n\n## Cubbon Park\n\nPublic Park Central Bangalore\n\n300-acre urban forest with ",
+         "001\n\n24/7 (vehicle restrictions apply)\n\nMaximum on Sundays\n\nCubbon Park (Purple Line) — 0.1 km\n\nNo professional shoots, leash requi",
+         "ging Pet Friendly Heritage\n\n...\n\n## Jinke Park\n\nPublic Park Jayanagar\n\nDinosaur-themed play structures, lakeside views, and open spaces popular with kids and walkers\n\nJayanagar, Bengaluru 560041\n\n6 AM – 8 PM\n\nLow"
+        ]
+       },
+       {
+        "title": "Best Parks and Gardens in Bangalore 2026: Timings, Fees and Which One",
+        "url": "https://thecity247.com/lifestyle/best-parks-and-gardens-in-bangalore/",
+        "highlights": [
+         "## What Makes Cubbon Park Worth Visiting?\n\nNearly three hundred acres of mature trees"
+        ]
+       },
+       {
+        "title": "11 Best Parks In Bangalore You Should Visit For Fresh Air | RentoMojo",
+        "url": "https://www.rentomojo.com/blog/parks-in-bangalore/",
+        "highlights": [
+         "d in one of the best localities in Bangalore, Jinke Park in Jayanagar is a serene and maintained green space covering 10 acres. T"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "type": "dynamic-tool",
+     "toolName": "web_search",
+     "state": "output-available",
+     "input": {
+      "query": "museum in Bengaluru accessible from Indiranagar and Jayanagar meeting place"
+     },
+     "output": {
+      "results": [
+       {
+        "title": "museum in Bengaluru accessible from Indiranagar and Jayanagar meeting place",
+        "url": "https://exa.ai/library/places?ids=z9t8ny7b6ts%2C3vkhpb7qq25%2Cbdv34m9403c%2Cd979fr0l47c%2Czvb7xdm88nh%2Ck45nz1962kn%2Cnhkshfv9w67%2C98kx35xq2c9%2C8dkmxhvb1js%2C7f1x5qxyxlg",
+        "highlights": [
+         "1. Param Science Centre (Parsec Jayanagar) — 27, 32nd Cross Rd, 7th Block, Jayanagar · Science Museum · rated 4.3 (1125)\n2. Sir M Visvesvaraya R",
+         "sting Theme Park — 8th Main Road, 40th Cross Rd, 5th Block, Jayanagar · Government Building · rated 4.5 (265)\n3. Visvesvaraya Ind"
+        ]
+       },
+       {
+        "title": "ParSEC Jayanagar | Where Science Comes Alive",
+        "url": "https://paramfoundation.org/parsec-jayanagar/",
+        "highlights": [
+         "e education meets entertainment. Located just 300m from the Jayanagar Metro, ParSEC is not just a museum; it is a spark for curio",
+         "way Operating hours Visitor Services Ticket Info FAQ’S \n\n## Jayanagar, Bengaluru\n\n## Public Transport\n\nBus: – Nearest bus stop: Jayanagar 4th Block, Bengaluru. – From KR Market: Take bus 219-A . -F"
+        ]
+       },
+       {
+        "title": "Param Science Centre (Parsec Jayanagar)",
+        "url": "https://exa.ai/library/place/z9t8ny7b6ts",
+        "highlights": [
+         "# Param Science Centre (Parsec Jayanagar)\n\nParam Science Centre (Parsec Jayanagar) is a science museum in 7th Block, Jayanagar, State of Karnataka, India.\n\n## Overview\n\nThis science cent",
+         "d Cross Rd, 7th Block, Jayanagar, 560082, India\n- **Area:** Jayanagar 7th Block, State of Karnataka, India\n- **Coordinates:** 12.927438, 77"
+        ]
+       },
+       {
+        "title": "Top 10 Underrated Museums and Galleries in Bangalore You Must Explore",
+        "url": "https://www.bangalorebeat.com/post/top-10-underrated-museums-and-galleries-in-bangalore-you-must-explore",
+        "highlights": [
+         "ro: Depending on the location of the event, near MG Road or Indiranagar stations\n- Cab/Auto: Easily accessible by road\n\n...\n\n- Onli",
+         "zone and miniature planetarium\n\n### How to Reach:\n\n- Metro: Indiranagar (Purple Line) is the closest station; it takes 8 to 10 minu",
+         " monthly calendars.\n\nAddress: 27, 32nd Cross Rd, 7th Block, Jayanagar, Bengaluru, Karnataka 560082"
+        ]
+       },
+       {
+        "title": "PARSEC Jayanagar: Ticket Price, Booking Link, Timings, Venue, Activities, How to Reach",
+        "url": "https://www.thedilli.in/2024/04/parsec-jayanagar-ticket-price-booking.html",
+        "highlights": [
+         "ter | 1-1.5 hours |\n| Venue | 27, 32nd Cross Rd, 7th Block, Jayanagar, Bengaluru, Karnataka 560082 |\n| Nearest metro | Jayanagar metro station (300m away) |\n| Age groups | Kids to adults |",
+         "0625752/ 08431266867 |\n| Socials | Instagram |\n\n...\n\nPARSEC Jayanagar offers only pre-booking and no walk-ins."
+        ]
+       },
+       {
+        "title": "Bengaluru/South – Travel guide at Wikivoyage",
+        "url": "https://en.wikivoyage.org/wiki/Bengaluru/South",
+        "highlights": [
+         "e Experience Centre (ParSEC), 27, 32nd Cross Rd, 7th Block, Jayanagar (metro: Jayanagar 2 ), ☏+91 99806 25752 (+919980625752). 10AM–6PM, Sat–Sun 11"
+        ]
+       },
+       {
+        "title": "7 Underrated Museums & Galleries in Bengaluru | Hangout",
+        "url": "https://www.hangout.in/guides/7-underrated-museums-galleries-in-bengaluru",
+        "highlights": [
+         "to reconnect with curiosity.\n\n### Getting There\n\nLocated in Jayanagar 7th Block. Nearest Metro: Jayanagar (Green Line).\n\n### Need to Know\n\n- Entry: ₹250\n- Hours: Tue"
+        ]
+       },
+       {
+        "title": "Kids Will Love This Must-Visit Science Museum in Bengaluru | Kidsstoppress",
+        "url": "https://kidsstoppress.com/science-musuem-in-bengaluru/",
+        "highlights": [
+         "Kid\n\n...\n\nLocation: PARSEC- Param Science Experience Centre Jayanagar 7th block, Bengaluru\n\nTime: Tuesday – Friday: 10:00 AM to 06:00 PM & "
+        ]
+       },
+       {
+        "title": "Top Museums in Bangalore",
+        "url": "https://www.visitbangalore.in/things-to-do/attractions/museums",
+        "highlights": [
+         "sics, astronomy, biology, and more.\n\nP: 3 R: 4.6\n\nLocality: Indiranagar\n\nPlace: Jayanagar 4th Block, Bengaluru\n\nGet Direction\n\n---"
+        ]
+       },
+       {
+        "title": "Karnataka Public community and third spaces in India",
+        "url": "https://ooru.space/states/karnataka/",
+        "highlights": [
+         "### ParSEC Jayanagar\n\nScience\n\nImmersive science gallery and living lab for hand",
+         "nd public engagement.\n\n4, 31st Cross, 16th Main, 4th Block, Jayanagar, Bengaluru, 560011 Bengaluru, Karnataka\n\n...\n\n### Underline",
+         "ndieWeb meetups.\n\n3rd Floor, #24, 3rd A Cross, 1st Main Rd, Indiranagar, 560071 Bengaluru, Karnataka\n\n...\n\n### Indian Music Experie",
+         "d coworking.\n\n545, 4th Cross, 6th Main Road, HAL 2nd Stage, Indiranagar, 560008 Bengaluru, Karnataka\n\n...\n\n### Goethe-Institut / Ma",
+         " collaborations in art, science, and media.\n\n716, CMH Road, Indiranagar 1st Stage, Bengaluru, 560038 Bengaluru, Karnataka"
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "structuredOutput": {
+  "places": [
+   {
+    "name": "Beanlore",
+    "area": "Indiranagar, Jayanagar, HSR Layout",
+    "kind": "cafe",
+    "source_url": "https://www.beanlore.com/",
+    "quiet_quote": "calm and cozy atmosphere",
+    "outdoors_quote": "Peaceful Outdoor Seating",
+    "hours_quote": "Daily, 8am–10pm",
+    "price_quote": null,
+    "veg_quote": null,
+    "step_free_quote": "Wheelchair-accessible seating"
+   },
+   {
+    "name": "Cubbon Park",
+    "area": "Central Bengaluru",
+    "kind": "park_walk",
+    "source_url": "https://thecity247.com/city-guide/morning-walks-in-bangalore/",
+    "quiet_quote": "The best public space in the city by a wide margin",
+    "outdoors_quote": "2 to 5 km loops",
+    "hours_quote": "From about 6 AM",
+    "price_quote": "Free",
+    "veg_quote": null,
+    "step_free_quote": null
+   },
+   {
+    "name": "Param Science Centre (Parsec Jayanagar)",
+    "area": "Jayanagar 7th Block",
+    "kind": "museum_or_show",
+    "source_url": "https://paramfoundation.org/parsec-jayanagar/",
+    "quiet_quote": null,
+    "outdoors_quote": null,
+    "hours_quote": "10:00 AM to 6:00 PM, Tuesday through Sunday; 11:00am to 7:00pm on Sat & Sun; closed Mon",
+    "price_quote": "₹ 250 to ₹ 300",
+    "veg_quote": null,
+    "step_free_quote": null
+   }
+  ]
+ }
+}

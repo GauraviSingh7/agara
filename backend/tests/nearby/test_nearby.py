@@ -279,3 +279,10 @@ def test_a_match_keeps_no_place(both):
             both.nearby.store.own, owner, other, both.clock.time.date()
         )[1]
         assert (press.area, press.cell) == (None, None)
+
+
+def test_the_areas_a_press_can_name(both):
+    listed = both.client.get("/v1/places/areas", headers={"x-user": "1"}).json()
+    assert {"id": "indiranagar", "name": "Indiranagar"} in listed and len(listed) == 14
+    for area in listed:
+        assert area["id"] == area["name"].lower()

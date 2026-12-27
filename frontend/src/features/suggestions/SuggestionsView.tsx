@@ -7,8 +7,8 @@ import { sayYes } from "../chat/api";
 import type { SuggestionsCard } from "./api";
 import { AskerView } from "./AskerView";
 import { ChooserView } from "./ChooserView";
-import { Credit } from "./Credit";
-import { MapLink, SuggestedDetails } from "./Place";
+import { FoundBy } from "./FoundBy";
+import { Opening, PlaceLinks, SuggestedDetails } from "./Place";
 import { useSuggestionWords } from "./words";
 
 interface SuggestionsViewProps {
@@ -31,8 +31,15 @@ export function SuggestionsView({ messageId, card, isBusy, run }: SuggestionsVie
         <h2 className="card__title">{words.agreed(card.nickname)}</h2>
         {card.chosen_start && <p className="agreed__time">{whenOf(card.chosen_start, locale)}</p>}
         {card.place_name && <p className="place">{card.place_name}</p>}
-        {place && <MapLink place={place} />}
-        <Credit />
+        {place && (
+          <>
+            <div className="suggestion__body">
+              <Opening place={place} />
+            </div>
+            <PlaceLinks place={place} />
+            <FoundBy />
+          </>
+        )}
       </>
     );
   }
@@ -69,11 +76,12 @@ export function SuggestionsView({ messageId, card, isBusy, run }: SuggestionsVie
                   <SuggestedDetails place={place} />
                 </div>
                 <div className="suggestion__actions">
-                  <MapLink place={place} />
+                  <PlaceLinks place={place} />
                 </div>
               </li>
             ))}
           </ul>
+          <FoundBy />
           <p>{words.sentBody}</p>
         </>
       )}
@@ -97,7 +105,6 @@ export function SuggestionsView({ messageId, card, isBusy, run }: SuggestionsVie
       ) : (
         <p className="note">{words.orCall}</p>
       )}
-      <Credit />
     </>
   );
 }

@@ -6,15 +6,13 @@ the other is. So a press is used up whether or not it matches, and stopping give
 
 from collections.abc import Collection
 from datetime import date, datetime, time, timedelta
-from functools import lru_cache
 
 import h3
 
-from app.features.places.data import load
-from app.features.places.search import areas_of
 from app.voice.context import INDIA
 from app.voice.errors import Refused
 
+from .areas import AREAS
 from .models import Press, PressRequest
 
 # Days are counted in this one zone for every pair. Nobody can change it, so two people in two
@@ -25,11 +23,6 @@ BUTTON_LASTS = timedelta(hours=2)
 A_DAY, A_WEEK = 1, 2
 # Seven days in a row, and not Monday to Sunday, which would allow four presses in four days.
 WEEK = timedelta(days=7)
-
-
-@lru_cache
-def known_areas() -> frozenset[str]:
-    return frozenset(areas_of(load()))
 
 
 def day_of(moment: datetime) -> date:
@@ -44,7 +37,7 @@ def read(request: PressRequest, now: datetime) -> Press:
         latest = now + BUTTON_LASTS
     else:
         area, cell = " ".join(request.area.casefold().split()), None
-        if area not in known_areas():
+        if area not in AREAS:
             raise Refused("I don't know that area.")
         latest = datetime.combine(day_of(now) + timedelta(days=1), time(), ZONE)
     until = min(request.until, latest)

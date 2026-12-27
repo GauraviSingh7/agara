@@ -146,7 +146,7 @@ Real phones are being tried next.
 
 - Linking two accounts.
 - Phone notifications.
-- Places to meet. You can plan to meet in person and name the place, but we have checked no places to suggest yet.
+- Places to meet on the public address. Finding them with Sarvam's web search is built and tested with a stand-in, and needs setting up first: see [docs/places.md](docs/places.md).
 - The board of what you're watching and reading.
 
 ## Run it

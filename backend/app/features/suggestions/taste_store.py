@@ -19,7 +19,8 @@ log = logging.getLogger("agara.suggestions")
 
 
 class NeedsUnreadable(Exception):
-    """Their needs can't be opened. Guessing "no needs" could send them somewhere they can't go."""
+    """Their needs or home can't be opened. Guessing "no needs" could send them somewhere they
+    can't go."""
 
 
 class TasteStore(Protocol):
@@ -57,12 +58,21 @@ class PostgresTastes:
         if needs is None:
             log.error("needs were sealed with another ENCRYPTION_KEY")
             raise NeedsUnreadable
+        # Empty for a row from before there was a home to keep.
+        home_area, city = None, None
+        if row["sealed_home"]:
+            home = self._seal.open(row["sealed_home"])
+            if home is None:
+                log.error("a home was sealed with another ENCRYPTION_KEY")
+                raise NeedsUnreadable
+            home_area, city = json.loads(home)
         return Tastes(
             favourites=tuple(row["favourites"]),
             crossed=row["crossed"],
             needs=frozenset(json.loads(needs)),
             price_ceiling=row["price_ceiling"],
-            areas=frozenset(row["areas"]),
+            home_area=home_area,
+            city=city,
             paused={kind: date.fromisoformat(day) for kind, day in row["paused"].items()},
             learned=row["learned"],
             said=row["said"],
@@ -71,15 +81,16 @@ class PostgresTastes:
     async def save(self, user_id, tastes):
         # Sealed even when empty, so that a copy of the database doesn't show who has a need.
         needs = self._seal.close(json.dumps(sorted(tastes.needs)))
+        home = self._seal.close(json.dumps([tastes.home_area, tastes.city], ensure_ascii=False))
         paused = {kind: day.isoformat() for kind, day in tastes.paused.items()}
         async with self._pool.connection() as db:
             await db.execute(
                 "insert into suggestion_tastes (user_id, sealed_needs, favourites, crossed,"
-                " price_ceiling, areas, paused, learned, said)"
+                " price_ceiling, sealed_home, paused, learned, said)"
                 " values (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
                 " on conflict (user_id) do update set sealed_needs = excluded.sealed_needs,"
                 " favourites = excluded.favourites, crossed = excluded.crossed,"
-                " price_ceiling = excluded.price_ceiling, areas = excluded.areas,"
+                " price_ceiling = excluded.price_ceiling, sealed_home = excluded.sealed_home,"
                 " paused = excluded.paused, learned = excluded.learned, said = excluded.said,"
                 " updated_at = now()",
                 (
@@ -88,7 +99,7 @@ class PostgresTastes:
                     list(tastes.favourites),
                     tastes.crossed,
                     tastes.price_ceiling,
-                    sorted(tastes.areas),
+                    home,
                     Jsonb(paused),
                     Jsonb(dict(tastes.learned)),
                     tastes.said,

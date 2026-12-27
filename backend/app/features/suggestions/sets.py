@@ -13,7 +13,7 @@ from typing import Literal
 from uuid import UUID
 
 from app.features.moments.models import Window, now
-from app.features.places.models import Kind
+from app.features.places.models import Kind, Place
 
 from .learn import Answer
 from .reasons import Code
@@ -71,6 +71,8 @@ class SuggestionSet:
     chosen_start: datetime | None = None
     happened: bool | None = None
     created_at: datetime = field(default_factory=now)
+    # The cards' places as they were found, so that sending and picking use what was shown.
+    places: tuple[Place, ...] = ()
 
     def closed_at(self, at: datetime) -> "SuggestionSet":
         """No longer on offer from `at`, with no answer from anyone."""
@@ -85,6 +87,9 @@ class SuggestionSet:
     def left(self) -> tuple[Card, ...]:
         """What the other person is offered."""
         return tuple(card for card in self.cards if card.place_id != self.crossed)
+
+    def place(self, place_id: str) -> Place | None:
+        return next((place for place in self.places if place.id == place_id), None)
 
     def card(self, place_id: str) -> Card | None:
         return next((card for card in self.left if card.place_id == place_id), None)

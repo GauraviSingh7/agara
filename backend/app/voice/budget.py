@@ -22,6 +22,9 @@ INDIA = ZoneInfo("Asia/Kolkata")
 LISTEN = 25  # up to 30 seconds at Rs 0.49 a minute
 UNDERSTAND = 3  # about 1,500 tokens in and 200 out
 PER_100_LETTERS = 20  # translating, and reading aloud
+# One search for places, an estimate: about 60 paise of tokens in our trial (40,000 in, 10,000 out)
+# at list price, and the rest for three web searches, whose price Sarvam does not publish.
+FIND_PLACES = 200
 
 
 def letters(text: str) -> int:

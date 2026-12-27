@@ -12,6 +12,7 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
 from app.features.moments.models import Window
+from app.features.places.models import Place, Stretch
 
 from .sets import Card, State, SuggestionSet, Time
 
@@ -138,6 +139,7 @@ def _row(one: SuggestionSet) -> dict:
     values["times"] = Jsonb(
         [{"start": t.start.isoformat(), "place_ids": list(t.place_ids)} for t in one.times]
     )
+    values["places"] = Jsonb([asdict(place) for place in one.places])
     return values
 
 
@@ -154,7 +156,18 @@ def _set(row: dict) -> SuggestionSet:
     )
     windows = tuple(Window(_when(w["start"]), _when(w["end"])) for w in row["windows"])
     times = tuple(Time(_when(t["start"]), tuple(t["place_ids"])) for t in row["times"])
-    return SuggestionSet(**row | {"cards": cards, "windows": windows, "times": times})
+    places = tuple(map(_place, row["places"]))
+    read = {"cards": cards, "windows": windows, "times": times, "places": places}
+    return SuggestionSet(**row | read)
+
+
+def _place(saved: dict) -> Place:
+    hours = saved["hours"] and tuple(
+        None if day is None else tuple(Stretch(*stretch) for stretch in day)
+        for day in saved["hours"]
+    )
+    tuples = {"moods": tuple(saved["moods"]), "festivals": tuple(saved["festivals"])}
+    return Place(**saved | tuples | {"hours": hours})
 
 
 def _when(text: str) -> datetime:
