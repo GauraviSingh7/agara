@@ -97,10 +97,7 @@ export function Home({ name, agentName }: HomeProps) {
         <CalendarPanel planned={home ? planned(home) : undefined} />
         {home && (
           <>
-            <PostIts
-              availability={home.availability}
-              onAsk={(person, when) => say(words.talkAt(person, when))}
-            />
+            <PostIts friends={home.friends} onAsk={(person) => say(words.callNow(person))} />
             {home.notes.length > 0 && <Notes notes={home.notes} />}
           </>
         )}
