@@ -1,6 +1,20 @@
 import { useWords } from "../../voice/words";
 
 const en = {
+  importTitle: "Add from Google Contacts",
+  importBody: "Tick the people you'd like to talk to more. Only they are added; the rest are not kept.",
+  importStart: "Import from Google Contacts",
+  importFind: "Find someone",
+  importAdd: (count: number) => `Add ${count} ${count === 1 ? "person" : "people"}`,
+  importAdded: (names: string[]) =>
+    names.length ? `Added ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}.` : "Nobody was added.",
+  importNoNumber: "No number",
+  importGone: "The list from Google is kept for ten minutes, and then forgotten. Read it again to add more.",
+  importIncomplete: "Google didn't let Agara read them. Please try again, and tick the box for your contacts.",
+  importFailed: "Your contacts couldn't be read. Please try again.",
+  importAgain: "Try again",
+  importBack: "Back to your people",
+  importLoading: "Reading your contacts…",
   add: "Add someone",
   addBody: "Someone you'd like to talk to more. Nothing is sent to them until you say yes.",
   edit: (name: string) => `Edit ${name}`,
@@ -43,6 +57,19 @@ const en = {
 };
 
 const hi: typeof en = {
+  importTitle: "Google Contacts से जोड़ें",
+  importBody: "जिनसे ज़्यादा बात करनी हो, उन्हें चुनिए। सिर्फ़ वही जुड़ेंगे; बाक़ी नहीं रखे जाते।",
+  importStart: "Google Contacts से लाएँ",
+  importFind: "किसी को ढूँढिए",
+  importAdd: (count) => `${count} लोगों को जोड़ें`,
+  importAdded: (names) => (names.length ? `जोड़े गए: ${names.join(", ")}।` : "कोई नहीं जोड़ा गया।"),
+  importNoNumber: "नंबर नहीं",
+  importGone: "Google की सूची दस मिनट रखी जाती है, फिर भुला दी जाती है। और जोड़ने के लिए फिर से लाइए।",
+  importIncomplete: "Google ने पढ़ने नहीं दिया। फिर से कोशिश कीजिए, और कॉन्टैक्ट्स वाला बॉक्स चुनिए।",
+  importFailed: "आपके कॉन्टैक्ट्स नहीं पढ़े जा सके। फिर से कोशिश कीजिए।",
+  importAgain: "फिर से कोशिश करें",
+  importBack: "अपने लोगों पर वापस",
+  importLoading: "आपके कॉन्टैक्ट्स पढ़े जा रहे हैं…",
   add: "किसी को जोड़ें",
   addBody: "कोई जिनसे आप ज़्यादा बात करना चाहते हैं। आपकी हाँ के बिना उन्हें कुछ नहीं भेजा जाता।",
   edit: (name) => `${name} की जानकारी बदलें`,

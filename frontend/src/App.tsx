@@ -5,6 +5,7 @@ import { SetupScreen } from "./features/auth/SetupScreen";
 import { SignInScreen } from "./features/auth/SignInScreen";
 import { useAuthWords } from "./features/auth/words";
 import { PersonPage } from "./features/circle/PersonPage";
+import { ImportContacts } from "./features/circle/ImportContacts";
 import { LeaveNote } from "./features/calls/LeaveNote";
 import { ExplorePage } from "./features/home/ExplorePage";
 import { Home } from "./features/home/Home";
@@ -92,6 +93,7 @@ function Inside({ account, invite, onInviteClosed }: InsideProps) {
         element={<Home name={me.account.name} agentName={me.account.agent_name} />}
       />
       <Route path="/people/new" element={<PersonPage />} />
+      <Route path="/people/import" element={<ImportContacts />} />
       <Route path="/people/:id" element={<PersonPage />} />
       <Route path="/explore" element={<ExplorePage />} />
       <Route path="/memories" element={<MemoriesPage />} />
