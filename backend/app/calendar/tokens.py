@@ -130,6 +130,11 @@ class GoogleTokens:
         self._remember(user_id, fresh)
         return fresh.access_token
 
+    def drop_key(self, user_id: UUID) -> None:
+        """Google refused the key it gave: ask for a fresh one next time, which says if the link
+        was cancelled."""
+        self._open.pop(user_id, None)
+
     async def disconnect(self, user_id: UUID) -> None:
         account = await self._accounts.get(user_id)
         await self._forget(user_id)

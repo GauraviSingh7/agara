@@ -16,8 +16,10 @@ import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, tzinfo
-from typing import Protocol
+from typing import Protocol, TypeVar
 from uuid import UUID
+
+import httpx
 
 from app.calendar.events import CalendarEvent
 from app.calendar.freebusy import get_calendar_client
@@ -121,6 +123,7 @@ class MockCalendars:
 
 
 # --- Google: real API calls -------------------------------------------------
+T = TypeVar("T")
 TokenProvider = Callable[[UUID], Awaitable[str | None]]
 
 GOOGLE_API = "https://www.googleapis.com"
@@ -160,18 +163,33 @@ class GoogleCalendars:
     place_lookup: Callable[[Moment], Awaitable[str | None]] = field(
         default_factory=lambda: _place_words
     )
+    # Google refused a key it gave (401): forget it, so the next one is fresh.
+    on_refused: Callable[[UUID], None] = field(default=lambda _user_id: None)
+
+    async def _with_token(self, user_id: UUID, use: Callable[[str], Awaitable[T]]) -> T | None:
+        """None if no calendar is linked. A refused key is renewed once, which also notices a link
+        cancelled at Google, and then counts as none linked."""
+        token = await self.token_provider(user_id)
+        if token is None:
+            return None
+        try:
+            return await use(token)
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code != 401:
+                raise
+            self.on_refused(user_id)
+            token = await self.token_provider(user_id)
+            return None if token is None else await use(token)
 
     async def free(self, user_id: UUID, windows: list[Window]) -> list[Window]:
         if not windows:
             return []
-        token = await self.token_provider(user_id)
-        if token is None:
-            # Not connected — the plan says "return unchanged".
-            return windows
-
         lo = min(w.start for w in windows)
         hi = max(w.end for w in windows)
-        busy = await _freebusy(token, lo, hi)
+        busy = await self._with_token(user_id, lambda token: _freebusy(token, lo, hi))
+        if busy is None:
+            # Not connected — the plan says "return unchanged".
+            return windows
         return _subtract_busy(windows, busy)
 
     async def book(self, moment: Moment) -> str | None:
@@ -292,8 +310,7 @@ class GoogleCalendars:
 
     async def events(self, user_id: UUID, span: Window) -> list[CalendarEvent] | None:
         """What is in their own calendar, soonest first. None if none is connected."""
-        token = await self.token_provider(user_id)
-        return None if token is None else await _list_events(token, span)
+        return await self._with_token(user_id, lambda token: _list_events(token, span))
 
     async def keep_own(
         self, user_id: UUID, key: UUID, title: str, start: datetime, adds: bool = True

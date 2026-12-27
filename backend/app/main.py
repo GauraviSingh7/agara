@@ -87,7 +87,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
     google = google_tokens(settings, voice, pool)
     if google:
         context.calendars = GoogleCalendars(
-            google.access_token, google.email, partial(location_of, context)
+            google.access_token, google.email, partial(location_of, context), google.drop_key
         )
 
     nearby = nearby_service.build(context.directory, pool)
