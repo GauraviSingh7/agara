@@ -14,12 +14,12 @@ interface RecordScreenProps {
   missedCall?: MissedCall;
 }
 
-type Step = { name: "compose"; missedCall?: MissedCall } | { name: "kept" } | { name: "sent"; thought: Thought };
+type Step = { name: "compose"; isAfterCall?: boolean } | { name: "kept" } | { name: "sent"; thought: Thought };
 
 /** The whole of /thought/new: make a thought, send its link, and hear what comes back. */
 export function RecordScreen({ person, myName, missedCall }: RecordScreenProps) {
   const words = useWords();
-  const [step, setStep] = useState<Step>({ name: "compose", missedCall });
+  const [step, setStep] = useState<Step>({ name: "compose", isAfterCall: !!missedCall });
 
   useOutbox<Thought>(THOUGHTS_PATH, (delivered) => {
     const thought = delivered.map((sent) => sent.answer).findLast((t) => t.person_id === person.id);
@@ -31,7 +31,8 @@ export function RecordScreen({ person, myName, missedCall }: RecordScreenProps) 
       {step.name === "compose" && (
         <Compose
           person={person}
-          missedCall={step.missedCall}
+          // Read from the props each time, as when they stop being free arrives later.
+          missedCall={step.isAfterCall ? missedCall : undefined}
           onKept={() => setStep({ name: "kept" })}
           onReady={(thought) => setStep({ name: "sent", thought })}
         />

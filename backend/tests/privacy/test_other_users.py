@@ -81,6 +81,7 @@ THEIR_OWN = [
     "GET /v1/home",
     "GET /v1/me",
     "GET /v1/calendar",
+    "GET /v1/calls/free-until",
 ]
 # These add something of their own, or change only their own settings.
 FOR_THEMSELVES = [

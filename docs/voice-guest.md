@@ -17,6 +17,7 @@ chat   ─► POST /v1/chat/messages ─► Saaras (if spoken) ─► Sarvam-105
 - **The real voice never waits for AI.** If Sarvam is down, the link still opens and the voice still plays. In the chat, people tap a name instead.
 - **The AI only fills in a form.** Code checks every field, compares the times and asks who is meant when it isn't sure (`app/agent`).
 - **Only calls are planned.** "Meet Riya at a cafe" still gets times, and the card first says it would be a call. Plain code notices this in English and Hindi, and any word for a call wins (`agent/in_person.py`).
+- **A missed call's note says until when you are free** only when your calendar is connected and it is sure (`GET /v1/calls/free-until`, asked as the note opens).
 - **Nothing is sent before a yes.** The card shows the exact words, or the voice note and what is said in it.
 - **What was said for one person never goes to another**, even if the AI takes a new request for a change to the last one.
 
