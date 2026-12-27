@@ -522,3 +522,8 @@ def test_a_change_to_the_open_request_is_not_read_twice(said, filled):
 def test_the_name_of_today_is_still_the_day_they_said(said, day):
     # NOW is a Friday, and the AI worked out that this is today.
     assert read(said, day="today")[0].when.day == day
+
+
+def test_a_week_nobody_said_is_not_the_day():
+    assert read("Riya ke ghar jaana hai Sunday ko", day="this_week")[0].when.day == "sunday"
+    assert read("Riya this week, maybe Sunday", day="this_week")[0].when.day == "this_week"
