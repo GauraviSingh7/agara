@@ -2,8 +2,8 @@
 
 Sends each sentence in tests/phrases to Sarvam-105B and prints the fields that came back wrong.
 Takes about nine minutes and a few rupees. Run it after changing the instructions. After the
-command, name a file (listener, everyday, follow_up, last_person, heard_time, memory, several), or
-words the phrases hold.
+command, name a file (listener, everyday, follow_up, last_person, heard_time, memory, several,
+wishes), or words the phrases hold.
 """
 
 import asyncio
@@ -26,6 +26,7 @@ from .hear_time import hear_time
 from .several import for_each, who_gets_what
 from .times import When
 from .understand import NOBODY, Reader, Request, as_form
+from .wishes import split_wishes
 
 PHRASES = Path(__file__).resolve().parents[2] / "tests" / "phrases"
 PEOPLE = [
@@ -112,6 +113,11 @@ async def wrong_several(reader: Reader, phrase: dict) -> dict[str, tuple]:
     )
 
 
+async def wrong_wishes(reader: Reader, phrase: dict) -> dict[str, tuple]:
+    parts = [part.strip(" ,.") for part in await split_wishes(reader, phrase["said"])]
+    return {} if parts == phrase["parts"] else {"parts": (phrase["parts"], parts)}
+
+
 async def wrong_memory(reader: Reader, phrase: dict) -> dict[str, tuple]:
     said = phrase["said"]
     found = await hear_facts(reader, said, PEOPLE, NOW, last_person=PEOPLE[1])
@@ -196,6 +202,7 @@ ONE_CALL = {
     "heard_time": wrong_heard_time,
     "memory": wrong_memory,
     "several": wrong_several,
+    "wishes": wrong_wishes,
 }
 CHECKS = ONE_CALL | {"everyday": wrong_everyday}
 

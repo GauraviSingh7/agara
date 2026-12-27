@@ -15,19 +15,23 @@ from pydantic import BaseModel, ConfigDict
 
 from app.voice.context import Person
 
+from .names import any_of, names_in
 from .plain_words import (
     LIKING,
     MAX_DAYS_AHEAD,
     NEAR_DAYS,
     PRONOUNS,
     TODAY_OR_SOON,
+    around_a_meal,
     days_in,
     days_ruled_out,
     hour_said,
     hour_said_after,
     hours_between,
     is_again_and_again,
+    month_said,
     others_asked,
+    part_said,
     split_words,
     week_of_month,
     without_words,
@@ -139,7 +143,9 @@ async def understand(
         # The AI likes to add today to "I miss Dadi". "In the evening" can well be today.
         request = request.model_copy(update={"when": When()})
     word = only_their_words(text_of(filled.get("points_back")), said)
-    if last_person and word and word.casefold() not in _NOBODY_KNOWN and _names_nobody(request):
+    points_back = bool(word) and word.casefold() not in _NOBODY_KNOWN
+    points_back |= (request.name_said or "").casefold() in PRONOUNS
+    if last_person and points_back and _names_nobody(request):
         # They see who it is before anything is sent.
         request = request.model_copy(update={"person_id": last_person.id, "name_said": None})
     return request
@@ -288,6 +294,10 @@ def _checked(filled: dict[str, Any], said: str, people: list[Person], now: datet
     intent = one_of_kind(TalkIntent, filled.get("intent"), "something_else")
     if intent == "find_moment" and LIKING.search(said):
         intent = "something_else"
+    question = _question_for(said, named[0] if is_sure else None, people)
+    if intent == "find_moment" and question:
+        # "Ask Riya if she wants to see a film on Saturday" is for Riya to answer, and no call then.
+        intent, filled = "send_thought", filled | {"words_to_send": question}
     person = named[0] if is_sure else None
     words_to_send = only_their_words(text_of(filled.get("words_to_send")), said)
     words_to_send = words_for_one(words_to_send, said, person, people)
@@ -300,7 +310,7 @@ def _checked(filled: dict[str, Any], said: str, people: list[Person], now: datet
             after = hour_said_after(asked, when.part)
             at = None if after else hour_said(asked, when.part)
             when = replace(when, at=at, after=after, part="any" if at or after else when.part)
-        if not_days := days_ruled_out(asked):
+        if not_days := days_ruled_out(asked, when.day):
             day = "any" if when.day in not_days else when.day
             when = replace(when, day=day, not_days=not_days)
     others = others_asked(asked, person, people)
@@ -323,20 +333,45 @@ def _checked(filled: dict[str, Any], said: str, people: list[Person], now: datet
     )
 
 
+_ABOUT_TALKING = re.compile(
+    r"\b(free|available|talk|call|speak|chat|meet|works?|suits?|time|baat|phone|khaali|khali)\b"
+    r"|बात|कॉल|फ़ोन|खाली|ख़ाली|समय",
+    re.IGNORECASE,
+)
+
+
+def _question_for(said: str, person: Person | None, people: list[Person]) -> str | None:
+    """What follows "ask Riya", if it isn't about when to talk."""
+    names = any_of({form: p for form, p in names_in(said, people).items() if p == person})
+    found = names and re.search(
+        rf"\bask\s+(?:{names})\s+((?:if|whether|what|how|where|who)\b.+)", said, re.I
+    )
+    if not found or _ABOUT_TALKING.search(found[1]) or _JOINED.search(found[1]):
+        return None
+    return found[1].strip(" .।")
+
+
+_JOINED = re.compile(r"\b(and|also|then)\b", re.IGNORECASE)
+
+
 def when_of(filled: dict[str, Any], said: str, today: date) -> When:
     at, after, before = (_clock(filled.get(name)) for name in ("at", "after", "before"))
     part = one_of_kind(Part, filled.get("part"), "any")
     if not filled.get("date") and (hours := hours_between(said, part)):
         at, (after, before) = None, hours
+    if not (at or after or before):
+        after, before = around_a_meal(said)
+        part = part if part != "any" else part_said(said)
     if at in (after, before):
         # "Before 11" is a limit, and not also a time to start.
         at = None
     day = _near_day_said(one_of_kind(Day, filled.get("day"), "any"), said)
     on, until = _date(filled.get("date"), today), None
-    if week := week_of_month(said, today):
+    if week := week_of_month(said, today) or month_said(said, today):
         day, (on, until) = "any", week
     return When(
-        day=day,
+        # A date says it all. The AI likes to add how far off it is.
+        day="any" if on else day,
         on=on,
         until=until,
         # "7:15 in the evening" is a time already, so the evening adds nothing.

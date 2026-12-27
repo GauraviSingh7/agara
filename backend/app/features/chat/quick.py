@@ -120,24 +120,24 @@ async def _change_reminder(
     if ctx.reader is None:
         raise SpeechError("no_key")
     when, minutes = await time_in(ctx.reader, mine.words, here)
-    at = here + timedelta(minutes=minutes) if minutes else _moved(found, when, here)
+    at = here + timedelta(minutes=minutes) if minutes else moved(found, when, here)
     if at is None:
         return ReminderCard(reminder_id=found.id)
     if at <= here:
         return HelpCard(why="time_passed")
     if found.state == "pending":
-        moved = replace(found, at=at)
+        changed = replace(found, at=at)
     else:
         # It has rung already, so this is a new one in its place.
-        moved = Reminder(
+        changed = Reminder(
             id=uuid5(mine.id, "reminder"), owner_id=mine.owner_id, what=found.what, at=at
         )
         await ctx.reminders.set_state(mine.owner_id, found.id, "done")
-    await ctx.reminders.save(moved)
-    return ReminderCard(reminder_id=moved.id)
+    await ctx.reminders.save(changed)
+    return ReminderCard(reminder_id=changed.id)
 
 
-def _moved(reminder: Reminder, when: When, here: datetime) -> datetime | None:
+def moved(reminder: Reminder, when: When, here: datetime) -> datetime | None:
     """ "To Monday" keeps its hour, and "to 6" keeps its day."""
     if when == When():
         return None
@@ -167,7 +167,7 @@ async def _change_length(
     """None when there is no such call, and then it is a new request."""
     if not SHORTEST <= minutes <= LONGEST:
         return None
-    moment = await _call_with(ctx, me, named, before)
+    moment = await call_with(ctx, me, named, before)
     if moment is None:
         return None
     if moment.minutes == minutes:
@@ -198,7 +198,7 @@ async def _weekly_call(
     return found[0] if len(found) == 1 else None
 
 
-async def _call_with(
+async def call_with(
     ctx: VoiceContext, me: UUID, named: Person | None, before: Recall
 ) -> Moment | None:
     for call in before.calls:  # the one talked about last comes first

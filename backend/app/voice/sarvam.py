@@ -211,10 +211,10 @@ class Sarvam:
         if self._limit and not await self._limit.allows(paise):
             log.warning("model_call purpose=%s result=%s", purpose, DAILY_LIMIT)
             raise SpeechError(DAILY_LIMIT)
-        for attempt in (1, 2):
+        for attempt in (1, 2, 3):
             started = time.monotonic()
             reason = "unreachable"
-            retry = True
+            retry, is_busy = True, False
             try:
                 response = await self._http.post(path, **request)
             except httpx.TimeoutException:
@@ -234,10 +234,12 @@ class Sarvam:
                     return body
                 reason = _error_code(response)
                 retry = response.status_code in _RETRY
+                is_busy = response.status_code == 429
             self._log(purpose, started, reason)
-            if not retry or attempt == 2:
+            # Busy is the whole account's 60 calls a minute, and passes. The rest rarely does.
+            if not retry or attempt == (3 if is_busy else 2):
                 raise SpeechError(reason)
-            await asyncio.sleep(self._retry_after)
+            await asyncio.sleep(self._retry_after * attempt)
         raise AssertionError("unreachable")
 
     @staticmethod

@@ -322,3 +322,85 @@ def test_how_often_is_what_they_said_last():
     assert (kept.repeats, kept.is_only_once) == ("weekly", False)
     daily, _ = read("no, every day", earlier=first, is_new_request=False)
     assert (daily.repeats, daily.is_only_once) == (None, True)
+
+
+@pytest.mark.parametrize(
+    ("said", "picked", "day", "not_days"),
+    [
+        ("sorry, not tomorrow, Monday", "monday", "monday", ("tomorrow",)),
+        ("not Monday, Tuesday", "any", "any", ("monday", "tuesday")),
+        ("not Monday or Tuesday", "tuesday", "any", ("monday", "tuesday")),
+    ],
+)
+def test_the_day_after_a_no_can_be_the_one_they_want(said, picked, day, not_days):
+    when = read(f"{said}, Riya", day=picked)[0].when
+    assert (when.day, when.not_days) == (day, not_days)
+
+
+@pytest.mark.parametrize(
+    ("said", "first", "last"),
+    [
+        ("Riya next month", date(2027, 1, 1), date(2027, 1, 31)),
+        ("Riya se January mein baat", date(2027, 1, 1), date(2027, 1, 31)),
+        ("रिया से अगले महीने बात", date(2027, 1, 1), date(2027, 1, 31)),
+        ("Riya at the end of January", date(2027, 1, 22), date(2027, 1, 31)),
+        ("Riya in early February", date(2027, 2, 1), date(2027, 2, 10)),
+        ("Riya sometime this month", date(2026, 12, 25), date(2026, 12, 31)),
+        ("Riya in July", None, None),  # too far ahead
+        ("Riya on 5 January", None, None),
+        ("Riya may be free", None, None),
+    ],
+)
+def test_a_whole_month(said, first, last):
+    when = read(said)[0].when
+    assert (when.on, when.until) == (first, last)
+
+
+def test_her_is_the_last_person_even_if_the_ai_does_not_say_so():
+    reader = FakeReader()
+    reader.filled = {"intent": "send_thought", "name_said": "her", "person": "nobody"}
+    said = "tell her I miss her"
+    request = asyncio.run(understand(reader, said, [DADI, RIYA], NOW, last_person=DADI))
+    assert request.person_id == DADI.id
+
+
+@pytest.mark.parametrize(
+    ("said", "after", "before"),
+    [
+        ("Riya se lunch ke baad", time(14), None),
+        ("Riya after dinner", time(20, 30), None),
+        ("Riya before lunch", None, time(12, 30)),
+        ("रिया से ऑफिस के बाद बात", time(18, 30), None),
+        ("Riya about lunch", None, None),
+    ],
+)
+def test_around_a_meal(said, after, before):
+    # The AI makes an afternoon of it, and offered noon for "after lunch".
+    when = read(said, part="afternoon")[0].when
+    assert (when.after, when.before) == (after, before)
+
+
+@pytest.mark.parametrize(
+    ("said", "words"),
+    [
+        (
+            "Ask Riya if she wants to watch a movie on Saturday",
+            "if she wants to watch a movie on Saturday",
+        ),
+        ("ask Riya how the exam went", "how the exam went"),
+        ("Ask Riya if she is free on Saturday", None),
+        ("ask Riya what time suits her", None),
+        ("Riya on Saturday", None),
+    ],
+)
+def test_a_question_for_someone_is_passed_on(said, words):
+    request, _ = read(said, day="saturday")
+    assert request.intent == ("send_thought" if words else "find_moment")
+    assert request.words_to_send == words
+
+
+def test_a_part_of_the_day_the_ai_skipped_and_a_date_it_said_twice():
+    assert read("Riya ko shaam ko phone karna hai")[0].when.part == "evening"
+    assert read("Riya morning or evening")[0].when.part == "any"
+    when = read("Riya on the 27th", date="2026-12-27", day="day_after_tomorrow")[0].when
+    assert (when.on, when.day) == (date(2026, 12, 27), "any")

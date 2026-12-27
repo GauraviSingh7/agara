@@ -1,7 +1,9 @@
 """What a person sees in their chat. Each card shows how things stand now."""
 
+from datetime import UTC, datetime
 from uuid import UUID
 
+from app.features.calls import talks
 from app.features.memories.models import Fact
 from app.features.memories.service import about_times, next_birthday
 from app.features.moments import service as moments
@@ -56,6 +58,8 @@ from .models import (
 from .recall import with_a_call
 from .service import is_still_agreed
 
+_LONG_AGO = datetime.min.replace(tzinfo=UTC)
+
 
 async def show(ctx: VoiceContext, message: ChatMessage) -> MessageOut:
     return MessageOut(
@@ -81,6 +85,9 @@ async def _card(ctx: VoiceContext, me: UUID, card: Card) -> CardOut | None:
             if card.why == "none_planned":
                 planned = await with_a_call(ctx, me)
                 people = [person for person in people if person.id not in planned] or people
+                talked = {p.id: await talks.store().last_talked(me, p.id) for p in people}
+                # Those they have not talked to for longest, or never as far as we know, come first.
+                people.sort(key=lambda person: talked[person.id] or _LONG_AGO)
             return WhoOut(
                 why=card.why,
                 name_said=card.request.name_said,

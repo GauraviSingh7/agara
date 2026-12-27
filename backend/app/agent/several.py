@@ -41,7 +41,7 @@ async def who_gets_what(
     parts: dict[Person, str] = {}
     unclear = []
     for number, person in enumerate(named, start=1):
-        part = _in_whole_words(text_of(filled.get(f"person_{number}_part")), said)
+        part = in_whole_words(text_of(filled.get(f"person_{number}_part")), said)
         inside = in_order(part, named) if part else []
         if filled.get(f"person_{number}_role") != "asked" or person not in inside:
             unclear.append(person)
@@ -59,7 +59,7 @@ async def who_gets_what(
     return [(person, parts[person]) for person in named if person in parts]
 
 
-def _in_whole_words(part: str | None, said: str) -> str | None:
+def in_whole_words(part: str | None, said: str) -> str | None:
     """Their own words, or None. The AI now and then leaves off the end of a long word."""
     if part and part in said:
         begin, end = said.find(part), said.find(part) + len(part)

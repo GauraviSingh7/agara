@@ -35,6 +35,7 @@ _DAY_OF_MONTH = re.compile(
 )
 _WHEN_FIRST = re.compile(
     r"^(?:(?:every|each|har|हर)\s+\S+|daily|roz|रोज़|रोज|(?:in\s+the\s+)?(?:morning|evening|afternoon)"
+    r"|(?:kal|aaj|parso|कल|आज|परसों|tomorrow|today)(?=\s+(?:subah|dopahar|shaam|raat|सुबह|दोपहर|शाम|रात|\d))"
     r"|subah|dopahar|shaam|raat|सुबह|दोपहर|शाम|रात|(?:at\s+)?\d{1,2}(?::\d\d)?\s*(?:am|pm|baje|बजे)"
     r"|(?:ki\s+|की\s+)?\d{1,2}\s*(?:tareekh|tarikh|तारीख)|ko|को|mein|में)\s+(?=\S)",
     re.IGNORECASE,

@@ -26,7 +26,7 @@ cp .env.example .env          # add SARVAM_API_KEY; keep APP_ENV=development
 cd frontend && npm install && npm run build
 cd ../backend && uv sync
 uv run python -m app.voice.check_sarvam                      # one real call to each voice model
-uv run python -m app.agent.check_phrases                     # about 205 sentences, 9 minutes and a few rupees. Add everyday, follow_up, memory or several to run only those
+uv run python -m app.agent.check_phrases                     # about 210 sentences, 10 minutes and a few rupees. Add everyday, follow_up, memory, several or wishes to run only those
 uv run uvicorn app.voice.dev:app
 ```
 
@@ -125,9 +125,20 @@ The AI has to quote the words it took a day or a person from. If they are not in
 
 - "hi", "thanks" and "bye". An open plan stays open.
 - "What did Riya say?" shows the last thing that came from her, and "when is my next call?" the soonest call.
-- "Who should I call?" shows the people with no call planned. It doesn't know yet when they last talked.
+- "Who should I call?" shows the people with no call planned, those they have not talked to for longest first.
 - "Cancel the milk reminder" and "move the milk reminder to Monday" find the reminder by its words. If more than one fits, they see the list. Moving one uses the AI once, to read the time.
 - "Make the call with Riya 45 minutes" keeps the time if both are free for the rest of it, and Riya is asked again.
+
+### Changing what is there
+
+- **By the clock:** "an hour later", "make it earlier" and "same time on Monday" are worked out in code from when the call, the open plan or the reminder just made is (`agent/shifts.py`). The AI offered later times for "earlier".
+- **"I can't do Sunday any more"** never offers Sunday, whatever the AI makes of it.
+- **A reminder just made** can be put right: "sorry, not tomorrow, Monday" keeps its hour. "Remind me ..." always makes a new one.
+- "Next month", "at the end of January", "after lunch" and "before dinner" are read in code too.
+
+### Different things in one message
+
+"Remind me to buy milk and ask Riya when she's free" gets a card for each (`agent/wishes.py`). The AI is only asked to split a message that looks like more than one kind of wish. Code checks that every part is in their own words and that nothing is left out, or else reads it as one.
 
 ### Several people in one message
 

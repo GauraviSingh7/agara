@@ -28,6 +28,8 @@ from .models import (
 )
 
 MESSAGES_TOLD = 6
+# The most cards that answer one message.
+MOST_CARDS = 5
 LONGEST_TOLD = 200
 
 
@@ -101,7 +103,9 @@ def _last_answer(messages: list[ChatMessage]) -> list[ChatMessage]:
     if not messages or messages[-1].author == "me":
         return []
     asked = next((m for m in reversed(messages) if m.author == "me"), None)
-    answers = [m for m in messages if asked and m.id in {answer_id(asked, n) for n in range(4)}]
+    answers = [
+        m for m in messages if asked and m.id in {answer_id(asked, n) for n in range(MOST_CARDS)}
+    ]
     if messages[-1] in answers:
         return answers
     return [messages[-1]]

@@ -169,7 +169,7 @@ class ReminderCard(_Kept):
     kind: Literal["reminder"] = "reminder"
     reminder_id: UUID
     is_due: bool = False
-    # Only when they said no time. "Tomorrow at 6" then still makes sense.
+    # What was asked for, so that "tomorrow at 6" or "not Sunday, Monday" still makes sense.
     request: Request | None = None
     # They asked for it every day or every week.
     is_only_once: bool = False

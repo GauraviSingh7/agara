@@ -35,7 +35,16 @@ def is_yes(said: str) -> bool:
     return bool(words & _YES) and words <= _YES | _ALSO
 
 
+_NEVER_MIND = re.compile(
+    r"^\W*(?:oh\s+|ok(?:ay)?\W+|no\W+)?(?:nvm|never\s*mind|forget\s+(?:it|about\s+it)|not\s+now|leave\s+it"
+    r"|(?:chhodo|chodo|jaane\s+do|rehne\s+do)(?:\s+yaar)?|छोड़ो|जाने\s+दो|रहने\s+दो)\W*$",
+    re.IGNORECASE,
+)
+
+
 def is_no(said: str) -> bool:
+    if _NEVER_MIND.search(said):
+        return True
     words = _words(said)
     return bool(words & _NO) and words <= _NO | _ALSO
 
