@@ -97,19 +97,17 @@ async def finish(
     except httpx.HTTPError as error:
         log.error("contacts connect failed: %s", type(error).__name__)
         return "failed"
+    # The key is used once here and never kept; it runs out by itself within the hour. It is not
+    # given back: Google would take that as removing all of Agara's access, the calendar too.
+    if CONTACTS_SCOPE not in found.scopes:
+        return "incomplete"
     try:
-        if CONTACTS_SCOPE not in found.scopes:
-            return "incomplete"
-        try:
-            contacts = await google.read(found.access_token)
-        except httpx.HTTPError as error:
-            log.error("reading contacts failed: %s", type(error).__name__)
-            return "failed"
-        get_picks(request).hold(owner, contacts)
-        return "ready"
-    finally:
-        # The list is read: Google's key is no longer needed, so it is given back at once.
-        await google_oauth.revoke(found.access_token)
+        contacts = await google.read(found.access_token)
+    except httpx.HTTPError as error:
+        log.error("reading contacts failed: %s", type(error).__name__)
+        return "failed"
+    get_picks(request).hold(owner, contacts)
+    return "ready"
 
 
 @router.get("")
