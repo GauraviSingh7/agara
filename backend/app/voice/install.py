@@ -16,6 +16,7 @@ from app.features.chat.queries import MemoryChat, PostgresChat
 from app.features.guest import api as guest_api
 from app.features.guest.attempts import WrongGuesses
 from app.features.guest.queries import MemoryGuestLinks, PostgresGuestLinks
+from app.features.home.offers import MemoryOffers, PostgresOffers
 from app.features.memories import api as memories_api
 from app.features.memories.sealed import Seal
 from app.features.memories.store import MemoriesInMemory, MemoryStore, PostgresMemories
@@ -73,6 +74,7 @@ def build_context(
         allowed=PostgresAllowed(pool) if pool else MemoryAllowed(),
         chat=PostgresChat(pool) if pool else MemoryChat(),
         reminders=PostgresReminders(pool) if pool else MemoryReminders(),
+        offers=PostgresOffers(pool) if pool else MemoryOffers(),
         directory=directory,
         weekly=PostgresWeekly(pool) if pool else MemoryWeekly(),
         memories=_memories(settings, pool),
