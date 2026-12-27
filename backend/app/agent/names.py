@@ -1,7 +1,8 @@
 """Finds the names of people in what was said, whatever letters they are written in.
 
-A voice note in Hindi comes back as "रिया", one in Tamil as "ரியா", and the circle has "Riya". The
-rules that keep one person's words away from another look for names, so they have to know them all.
+A voice note in Hindi comes back as "रिया", one in Tamil as "ரியா", and the circle has "Riya", or
+has her saved in any of those letters. The rules that keep one person's words away from another look
+for names, so they have to know them all.
 """
 
 import re
@@ -40,7 +41,7 @@ _WORD = re.compile("[\\w\u0900-\u0d7f\u200c\u200d]+")
 # A letter that goes on, for "is this the end of the word".
 MORE = "\\w\u0900-\u0d7f"
 # Tamil writes one letter where others tell two or more apart, and Bengali and Odia have no "v".
-_ALIKE = {_TAMIL: ("th?|dh?", "kh?|gh?", "ph?|bh?|f", "chh?|sh?|jh?"), _BENGALI: ("b|v",)}
+_ALIKE = {_TAMIL: ("th?|dh?", "kh?|gh?", "p|ph|bh?|f", "chh?|sh?|jh?"), _BENGALI: ("b|v",)}
 _ALIKE[_ODIA] = _ALIKE[_BENGALI]
 # What Marathi writes onto a name, in the letters of Hindi, which writes such words apart.
 _MARATHI = re.compile("^(.{2,}?)(ला|शी|ने|नी|चा|ची|चे|च्या|ना|कडे)$")
@@ -84,12 +85,13 @@ def _without_ending(form: str, nickname: str) -> str | None:
     "ரியாவிடம்" is "ரியா" and "to"."""
     if is_name(form, nickname):
         return form
-    if not _INDIAN.match(form) or len(nickname) < _LONG_ENOUGH:
+    spelled = _in_english(nickname)
+    if not _INDIAN.match(form) or len(spelled) < _LONG_ENOUGH:
         return None
     if _script(form[0]) == _FIRST:
         found = _MARATHI.match(form)
         return found[1] if found and is_name(found[1], nickname) else None
-    ends_open = nickname[-1:].casefold() in "aeiouy"
+    ends_open = spelled[-1:].casefold() in "aeiouy"
     for end in range(len(form) - 1, 2, -1):
         # Not in the middle of a letter: "நானும்" is "me too", and not Nana. Only a name that ends in
         # a consonant takes the vowel of its ending: "കബീറിന്" is Kabir.
@@ -119,8 +121,27 @@ def is_name(form: str, nickname: str) -> bool:
         return False
     # "Dadiji" is Dadi, and Ajji is still Ajji.
     plain = re.sub(r"(?<=.)[\s-]*(ji|जी)$", "", form.strip().casefold())
-    sound = _sound(nickname)
-    return any(re.fullmatch(_pattern(each), sound) for each in (form.casefold(), plain))
+    return any(_sounds_like(each, nickname) for each in (form.casefold(), plain))
+
+
+def _sounds_like(form: str, nickname: str) -> bool:
+    """Either of the two may be in Indian letters, or both. Digits and punctuation have no sound,
+    and are never a person."""
+    if _INDIAN.search(form) and _INDIAN.search(nickname):
+        return _same_letters(form, nickname) or _same_letters(nickname, form)
+    # Indian letters can be read in more than one way, so they make the pattern.
+    indian, english = (nickname, form) if _INDIAN.search(nickname) else (form, nickname)
+    sound = _sound(english)
+    return bool(sound) and re.fullmatch(_pattern(indian), sound) is not None
+
+
+def _same_letters(one: str, other: str) -> bool:
+    """For two names in Indian letters. Every vowel that is said is written, except the "a", so
+    that one is left out of both. Else it would stand for a written one, and कमल would be कमला.
+    Only the first of the two may stand for several letters, as Tamil ones do."""
+    pattern = _pattern(one).replace("a?", "")
+    sound = _pattern(other, alike=False).replace("a?", "").replace("[nm]", "n").replace("n?", "")
+    return bool(sound) and re.fullmatch(pattern, sound) is not None
 
 
 def any_of(forms: dict[str, Person]) -> str:
@@ -136,11 +157,32 @@ def _sound(name: str) -> str:
     return re.sub(r"(.)\1+", r"\1", sound)
 
 
-def _pattern(form: str) -> str:
+def _pattern(form: str, alike: bool = True) -> str:
+    """Matches the ways these words may be spelled by `_sound`."""
     if not _INDIAN.search(form):
         return re.escape(_sound(form))
-    alike = _ALIKE.get(_script(_INDIAN.search(form)[0]), ())
+    sound = _letters(form, alike)
+    for written, simple in _SPELLINGS:
+        sound = sound.replace(written, simple)
+    return re.sub(r"([a-z])\1+", r"\1", sound)
+
+
+def _in_english(name: str) -> str:
+    """About how they would write it in English letters, to see how long it is and how it ends."""
+    if not _INDIAN.search(name):
+        return name
+    # Hindi does not say the "a" at the end.
+    spelled = _letters(name, alike=False).removesuffix("a?")
+    return spelled.replace("a?", "a").replace("[nm]", "n").replace("n?", "")
+
+
+def _letters(form: str, alike: bool) -> str:
+    """Indian letters one by one, as a pattern of English ones. With `alike`, a letter that its
+    alphabet uses for several sounds matches each of them."""
+    shared = _ALIKE.get(_script(_INDIAN.search(form)[0]), ()) if alike else ()
     form = _in_hindi(re.sub("[\u200c\u200d]", "", form))
+    # A doubled letter is one sound, as `_sound` has it. Tamil ones are matched as several.
+    form = re.sub(f"(.){_NO_VOWEL}(?=\\1)", "", form)
     sound = ""
     for place, letter in enumerate(form):
         after = form[place + 1 : place + 3].replace(_NUKTA, "")[:1]
@@ -148,7 +190,7 @@ def _pattern(form: str) -> str:
             # An "a" that is not written may or may not be said: कमला is Kamla, and कृष्ण Krishna.
             is_bare = after not in _SIGNS and after != _NO_VOWEL
             said = _CONSONANTS[letter]
-            said = next((f"(?:{each})" for each in alike if re.fullmatch(each, said)), said)
+            said = next((f"(?:{each})" for each in shared if re.fullmatch(each, said)), said)
             sound += said + ("a?" if is_bare else "")
         elif letter in _VOWELS or letter in _SIGNS:
             sound += _VOWELS.get(letter) or _SIGNS[letter]
@@ -158,6 +200,4 @@ def _pattern(form: str) -> str:
             sound += "n?"
         elif letter == " ":
             sound += " "
-    for written, simple in _SPELLINGS:
-        sound = sound.replace(written, simple)
-    return re.sub(r"([a-z])\1+", r"\1", sound)
+    return sound
