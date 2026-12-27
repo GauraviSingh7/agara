@@ -13,10 +13,13 @@ const TILTS = [-2, 1.5, -1, 2, -1.5, 1];
 export function Scrapbook({
   files,
   onForget,
+  onAdd,
 }: {
   files: MemoryFile[];
   /** Tell the agent to forget a memory it really keeps. Only those pages get the button. */
   onForget?: (id: string) => Promise<void>;
+  /** Go and tell the agent one more thing to remember. */
+  onAdd?: () => void;
 }) {
   const words = useWords().home;
   return (
@@ -38,7 +41,22 @@ export function Scrapbook({
           />
         ))}
       </ul>
+      {onAdd && <AddOne onAdd={onAdd} />}
     </section>
+  );
+}
+
+/** A blank page at the end, always: one more little thing goes to your agent. */
+export function AddOne({ onAdd }: { onAdd: () => void }) {
+  const words = useWords().home;
+  return (
+    <div className="add-one">
+      <Doodle kind="heart" className="add-one__doodle" />
+      <p className="add-one__hint">{words.memoriesAddHint}</p>
+      <button type="button" className="button button--warm button--inline" onClick={onAdd}>
+        {words.memoriesAdd}
+      </button>
+    </div>
   );
 }
 

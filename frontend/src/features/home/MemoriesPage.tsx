@@ -1,7 +1,8 @@
+import { useNavigate } from "react-router-dom";
 import { AppNav } from "../../ui/AppNav";
 import { useWords } from "../../voice/words";
 import { forgetMemory } from "../chat/api";
-import { Scrapbook } from "./Scrapbook";
+import { AddOne, Scrapbook } from "./Scrapbook";
 import { EmptyPage } from "./EmptyPage";
 import { LoadProblem } from "./LoadProblem";
 import { useHome } from "./useHome";
@@ -11,6 +12,8 @@ import "./home.css";
 export function MemoriesPage() {
   const words = useWords().home;
   const { home, hasFailed, reload } = useHome();
+  const navigate = useNavigate();
+  const add = () => navigate("/", { state: { draft: words.memoriesAddDraft } });
   return (
     <>
       <AppNav />
@@ -24,9 +27,12 @@ export function MemoriesPage() {
                 await forgetMemory(id);
                 await reload();
               }}
+              onAdd={add}
             />
           ) : (
-            <EmptyPage title={words.memories} body={words.memoriesEmpty} />
+            <EmptyPage title={words.memories} body={words.memoriesEmpty} doodle="heart">
+              <AddOne onAdd={add} />
+            </EmptyPage>
           ))}
       </main>
     </>

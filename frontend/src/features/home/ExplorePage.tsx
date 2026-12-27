@@ -24,7 +24,7 @@ export function ExplorePage() {
               onSchedule={(name) => navigate("/", { state: { draft: words.scheduleLine(name) } })}
             />
           ) : (
-            <EmptyPage title={words.talkAbout} body={words.exploreEmpty} />
+            <EmptyPage title={words.talkAbout} body={words.exploreEmpty} doodle="sun" />
           ))}
       </main>
     </>

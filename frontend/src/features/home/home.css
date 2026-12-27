@@ -1,7 +1,7 @@
 .home {
   display: flex;
   flex-direction: column;
-  gap: clamp(72px, 9vw, 140px);
+  gap: clamp(28px, 4vw, 48px);
   max-width: var(--page);
   margin: 0 auto;
   padding: calc(var(--gutter) * 1.5) var(--gutter) calc(var(--gutter) * 2);
@@ -11,7 +11,7 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: clamp(72px, 9vw, 140px);
+  gap: clamp(28px, 4vw, 48px);
   max-width: var(--page);
   margin: 0 auto;
   padding: calc(var(--gutter) * 1.5) var(--gutter) calc(var(--gutter) * 2);
@@ -286,7 +286,11 @@
 
 .desk {
   display: grid;
-  border: 1.5px solid var(--color-line-strong);
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 24px;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-lift);
 }
 
 .desk__cell {
@@ -974,8 +978,27 @@
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  padding: clamp(48px, 10vw, 140px) 0;
+  margin: clamp(16px, 4vw, 48px) auto 0;
+  width: min(100%, 640px);
+  padding: clamp(36px, 6vw, 64px) clamp(22px, 5vw, 56px);
+  border-radius: 28px;
+  background: linear-gradient(160deg, var(--color-orange-soft), var(--color-rose-soft));
+  box-shadow: var(--shadow-soft);
   text-align: center;
+}
+
+.empty__picture {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-soft);
+}
+
+.empty__picture .doodle {
+  width: 58px;
 }
 
 /* Forgetting a memory the agent really keeps: a small button in the note's header. */
@@ -1129,7 +1152,7 @@
 }
 
 .family-week__title {
-  font: 800 clamp(22px, 2.2vw, 28px) / 1.2 var(--font-serif);
+  font: 500 clamp(22px, 2.2vw, 28px) / 1.2 var(--font-serif);
 }
 
 .family-week__days {
@@ -1170,7 +1193,7 @@
 }
 
 .day-tile__date {
-  font: 800 28px / 1 var(--font-serif);
+  font: 500 28px / 1 var(--font-serif);
 }
 
 .day-tile__entries {
@@ -1224,4 +1247,56 @@
   .day-tile {
     scroll-snap-align: start;
   }
+}
+
+
+/* Home in coloured panels, like rooms of one house. */
+.people {
+  padding: clamp(24px, 4vw, 48px);
+  border-radius: 28px;
+  background: linear-gradient(150deg, var(--color-orange-soft), var(--color-rose-soft) 70%);
+  box-shadow: var(--shadow-soft);
+}
+
+.family-week {
+  padding: clamp(20px, 3vw, 28px);
+  border-radius: 28px;
+  background: var(--color-sage-soft);
+  box-shadow: var(--shadow-soft);
+}
+
+.calendar {
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--color-rose-soft) 70%, var(--color-raised));
+  box-shadow: var(--shadow-soft);
+}
+
+/* One more little thing: a dashed blank page at the end of the scrapbook. */
+.add-one {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 24px;
+  border: 2px dashed color-mix(in srgb, var(--color-orange) 55%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--color-orange-soft) 60%, transparent);
+  text-align: center;
+}
+
+.add-one__doodle {
+  width: 52px;
+}
+
+.add-one__hint {
+  max-width: 30rem;
+  color: var(--color-muted);
+}
+
+.postits {
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 28px;
+  background: color-mix(in srgb, #fbe7a6 55%, var(--color-raised));
+  box-shadow: var(--shadow-soft);
 }

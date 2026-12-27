@@ -63,20 +63,22 @@ a {
 /* Type */
 
 .display {
-  font: 800 clamp(38px, 5vw, 72px) / 1.05 var(--font-serif);
-  letter-spacing: -0.02em;
+  font: 400 clamp(40px, 5.4vw, 80px) / 1 var(--font-serif);
+  letter-spacing: -0.025em;
+  font-variation-settings: "opsz" 144;
   text-wrap: balance;
 }
 
 .title {
-  font: 800 clamp(28px, 3.2vw, 40px) / 1.12 var(--font-serif);
-  letter-spacing: -0.015em;
+  font: 400 clamp(30px, 3.4vw, 46px) / 1.08 var(--font-serif);
+  letter-spacing: -0.02em;
+  font-variation-settings: "opsz" 144;
   text-wrap: balance;
 }
 
 .lede {
   max-width: var(--measure);
-  font: 600 clamp(20px, 1.8vw, 25px) / 1.35 var(--font-serif);
+  font: 400 clamp(20px, 1.8vw, 24px) / 1.45 var(--font-sans);
   text-wrap: pretty;
 }
 
@@ -110,7 +112,7 @@ a {
 }
 
 .wordmark {
-  font: 800 28px / 1 var(--font-serif);
+  font: 500 28px / 1 var(--font-serif);
   letter-spacing: -0.01em;
   text-decoration: none;
 }
@@ -137,4 +139,14 @@ a {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Warm washes of colour behind every page, so nothing feels bare. */
+body {
+  background:
+    radial-gradient(circle at 6% 8%, var(--color-rose-soft) 0, transparent 30rem),
+    radial-gradient(circle at 96% 28%, var(--color-sage-soft) 0, transparent 32rem),
+    radial-gradient(circle at 40% 100%, var(--color-orange-soft) 0, transparent 36rem),
+    var(--color-paper);
+  background-attachment: fixed;
 }

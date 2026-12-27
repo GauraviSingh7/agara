@@ -32,8 +32,8 @@
   --color-rose-soft: color-mix(in srgb, var(--color-rose) 24%, var(--color-paper));
   --color-cork: #e6cfa7;
 
-  /* Rounded and friendly for headings, plain and very readable for everything else. */
-  --font-serif: "Nunito", "Hind", "Noto Sans Devanagari", system-ui, sans-serif;
+  /* A warm, classy serif for headings (Fraunces; Tiro for Hindi), plain and very readable for the rest. */
+  --font-serif: "Fraunces", "Tiro Devanagari Hindi", Georgia, "Noto Serif Devanagari", serif;
   --font-sans: "DM Sans", "Hind", "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
   /* Only for short labels, like a note on the fridge. Never for anything that must be read. */
   --font-hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;

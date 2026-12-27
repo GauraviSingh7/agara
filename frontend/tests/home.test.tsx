@@ -588,3 +588,21 @@ test("the home screen has the family week", async () => {
   open();
   expect(await screen.findByRole("region", { name: "This week" })).toBeTruthy();
 });
+
+test("the scrapbook always has room for one more little thing, which goes to your agent", async () => {
+  const onAdd = vi.fn();
+  render(
+    <WordsProvider value={wordsFor("en")}>
+      <Scrapbook files={[{ id: "a", label: "Dadi", text: "Dadi likes evening calls" }]} onAdd={onAdd} />
+    </WordsProvider>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Add a little thing" }));
+  expect(onAdd).toHaveBeenCalledOnce();
+});
+
+test("adding a little thing from memories opens the chat with the start of it written", async () => {
+  open("/memories");
+  await userEvent.click(await screen.findByRole("button", { name: "Add a little thing" }));
+  const box = await screen.findByRole("textbox", { name: "Your message" });
+  await waitFor(() => expect((box as HTMLTextAreaElement).value).toBe("Remember that "));
+});
