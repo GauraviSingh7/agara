@@ -1,4 +1,5 @@
 import { request } from "../../voice/http";
+import type { Kind as ThoughtKind } from "../../voice/thought";
 import { listMessages, type Message, type PlaceOut, type Repeats, type Way } from "../chat/api";
 import { listPeople } from "../circle/api";
 import { showSamples } from "./samples";
@@ -49,7 +50,7 @@ export interface Reminder {
 export type Update = { /** It is about meeting in person, not a call. */ isMeeting?: boolean } & (
   | { id: string; kind: "nudge"; person: string; reason: string }
   | { id: string; kind: "request"; person: string; minutes: number }
-  | { id: string; kind: "voice"; person: string }
+  | { id: string; kind: "thought"; what: ThoughtKind; person: string }
   | { id: string; kind: "moved"; person: string; start: string | null }
   | { id: string; kind: "cancelled"; person: string; start: string | null }
   | { id: string; kind: "dropped"; person: string; start: string }
@@ -272,7 +273,7 @@ function placeholderUpdates(): Update[] {
   return [
     { id: "sample-nudge", kind: "nudge", person: "Dadi", reason: "You haven't spoken to Dadi in a while" },
     { id: "sample-request", kind: "request", person: "Kabir", minutes: 30 },
-    { id: "sample-voice", kind: "voice", person: "Nana" },
+    { id: "sample-voice", kind: "thought", what: "voice", person: "Nana" },
   ];
 }
 
@@ -333,7 +334,7 @@ function updatesFrom(messages: Message[]): Update[] {
         updates.push({ id: message.id, kind: "request", person: card.nickname, minutes: 0, isMeeting: true });
       }
     } else if (card.kind === "thought" && !card.is_mine) {
-      updates.push({ id: message.id, kind: "voice", person: card.nickname });
+      updates.push({ id: message.id, kind: "thought", what: card.thought.kind, person: card.nickname });
     } else if (card.kind === "move") {
       const isMeeting = card.way === "in_person";
       updates.push({ id: message.id, kind: "moved", person: card.nickname, start: card.start, isMeeting });

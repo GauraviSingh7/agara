@@ -391,7 +391,7 @@ test("updates show what came in from others, newest first, and a nudge can start
     { id: "n2", person_name: "Nana", reason: "Old one", state: "dismissed" },
   ];
   messages = [
-    agent("a1", { kind: "thought", nickname: "Nana", is_mine: false, has_app: true, thought: {}, thought_id: null }),
+    agent("a1", { kind: "thought", nickname: "Nana", is_mine: false, has_app: true, thought: { kind: "voice" }, thought_id: null }),
     agent("a2", moment("asking")),
   ];
   open();
@@ -408,6 +408,27 @@ test("updates show what came in from others, newest first, and a nudge can start
   expect((screen.getByLabelText("Your message") as HTMLInputElement).value).toBe(
     "I want to talk to Dadi this week",
   );
+});
+
+test("something written is not called a voice note", async () => {
+  messages = [
+    agent("a1", { kind: "thought", nickname: "Nana", is_mine: false, has_app: true, thought: { kind: "text" }, thought_id: null }),
+  ];
+  open();
+  expect(await screen.findByText("Nana wrote to you")).toBeTruthy();
+});
+
+test("the examples only name people who are there", async () => {
+  home = { people: [], next_call: null, reminders: [] };
+  open();
+  expect(await screen.findByRole("button", { name: /^Remind me to buy medicine/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^I want to talk to/ })).toBeNull();
+  cleanup();
+
+  home = { people: [{ id: "p7", nickname: "Ammi", next_call: null }], next_call: null, reminders: [] };
+  open();
+  expect(await screen.findByRole("button", { name: "I want to talk to Ammi this week" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Ammi se Sunday ko baat karni hai" })).toBeTruthy();
 });
 
 test("a call that was cancelled or moved is shown once, as its latest state", async () => {
@@ -580,7 +601,9 @@ test("with samples off, nothing invented is shown anywhere", async () => {
     open();
     const updates = (await screen.findByRole("heading", { name: /^Updates/ })).closest("section") as HTMLElement;
     expect(within(updates).getByText("Nothing new right now.")).toBeTruthy();
-    expect(screen.getByText("Nobody has shared their free times yet.")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "When people are free" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Explore" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Memories" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Notes" })).toBeNull();
     cleanup();
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Player } from "../../voice/Player";
 import { whenOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
@@ -14,6 +14,9 @@ interface PlanViewProps {
   isBusy: boolean;
   run: Run;
 }
+
+// The border, which scrollHeight leaves out.
+const EDGES = 4;
 
 /** What will be sent, to whom, and the one tap that sends it. */
 export function PlanView({ messageId, card, isBusy, run }: PlanViewProps) {
@@ -31,6 +34,15 @@ export function PlanView({ messageId, card, isBusy, run }: PlanViewProps) {
   const [place, setPlace] = useState<string | null>(null);
   // A home is not somewhere to check or book, unless they have typed another place.
   const isHome = card.place?.kind === "my_home" || card.place?.kind === "their_home";
+  const box = useRef<HTMLTextAreaElement>(null);
+
+  // They should see all of what will be sent. The styles do this by themselves in newer browsers.
+  useLayoutEffect(() => {
+    if (!box.current || globalThis.CSS?.supports?.("field-sizing", "content")) return;
+    box.current.style.height = "auto";
+    box.current.style.height = `${box.current.scrollHeight + EDGES}px`;
+  }, [line, isLine]);
+
   const yes = card.has_app
     ? minutes
       ? words.chat.yesAsk(nickname)
@@ -102,6 +114,7 @@ export function PlanView({ messageId, card, isBusy, run }: PlanViewProps) {
         <label className="stack">
           <span>{words.chat.withLine(nickname)}</span>
           <textarea
+            ref={box}
             className="writing card__line"
             value={line}
             maxLength={800}

@@ -692,7 +692,7 @@
 .bundle {
   width: min(100%, 640px);
   /* Room above the stack for a note to rise into. */
-  padding-top: 200px;
+  padding-top: 280px;
 }
 
 .envelopes {
@@ -786,8 +786,14 @@
   --lift: -30px;
 }
 
+/* It rises by its own height, so that a long note shows to its last line. */
 .envelope.is-open {
-  --lift: -190px;
+  --lift: calc(-100% - 4px);
+}
+
+/* Its last line stays clear of the tab with the name. */
+.envelope.is-open .note-card {
+  padding-bottom: 46px;
 }
 
 .note-card__head {
