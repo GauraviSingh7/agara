@@ -135,6 +135,7 @@ export const en = {
     failed: "We can't load your people and reminders right now.",
     tryAgain: "Try again",
     nobodyYet: "Start with one person you'd like to talk to. They don't need the app.",
+    addToPeople: "Add to your people",
     addSomeone: "Add someone",
     editPerson: (name: string) => `Edit ${name}`,
     addNamed: (name: string) => `Add ${name}`,

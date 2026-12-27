@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { Link } from "react-router-dom";
 import { useWords } from "../../voice/words";
 import { dayOf } from "../../voice/when";
+import { startImport } from "../circle/ImportContacts";
+import { useCircleWords } from "../circle/words";
 import { Nearby } from "../nearby/Nearby";
 import type { Friend } from "./data";
 
@@ -183,19 +185,13 @@ export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookPr
                 ))}
               </ol>
             </div>
-            <Link to="/people/new" className="button button--main book__add">
-              <span aria-hidden="true">+</span> {words.home.addSomeone}
-            </Link>
+            <AddPeople inBook />
           </div>
         </>
       ) : (
         <div className="people__focus">
           <p className="lede">{words.home.nobodyYet}</p>
-          <div className="people__actions">
-            <Link to="/people/new" className="button button--main button--inline">
-              {words.home.addSomeone}
-            </Link>
-          </div>
+          <AddPeople isFirst />
         </div>
       )}
     </section>
@@ -210,3 +206,53 @@ function Handset() {
     </svg>
   );
 }
+
+/**
+ * Adding people, set apart from calling them: by hand, or ticked from your Google Contacts. At the foot
+ * of the book (`inBook`) it is the book's main act, two buttons the width of the list.
+ */
+function AddPeople({ isFirst = false, inBook = false }: { isFirst?: boolean; inBook?: boolean }) {
+  const words = useWords().home;
+  const circle = useCircleWords();
+  const [hasFailed, setHasFailed] = useState(false);
+  return (
+    <div
+      className={`people__add${isFirst ? " people__add--first" : ""}${inBook ? " people__add--book" : ""}`}
+      role="group"
+      aria-label={words.addToPeople}
+    >
+      {!isFirst && !inBook && <p className="eyebrow people__add-title">{words.addToPeople}</p>}
+      <div className="people__add-buttons">
+        <Link to="/people/new" className={`button ${isFirst || inBook ? "button--main" : "button--quiet"} button--inline`}>
+          {inBook && <span aria-hidden="true">+</span>} {words.addSomeone}
+        </Link>
+        <button
+          type="button"
+          className="button button--quiet button--inline people__google"
+          onClick={() => {
+            setHasFailed(false);
+            startImport().catch(() => setHasFailed(true));
+          }}
+        >
+          <GoogleMark />
+          {circle.importStart}
+        </button>
+      </div>
+      {hasFailed && (
+        <p className="note note--problem" role="alert">
+          {circle.importFailed}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Google's "G", so the button says at a glance where the people come from. */
+const GoogleMark = () => (
+  <svg className="people__google-mark" viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z" />
+    <path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3a7.2 7.2 0 0 1-10.8-3.8H1.2v3.1A12 12 0 0 0 12 24z" />
+    <path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1z" />
+    <path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.2 6.6l4 3.1A7.2 7.2 0 0 1 12 4.8z" />
+  </svg>
+);
