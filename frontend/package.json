@@ -6,6 +6,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "translation-sheet": "node scripts/translation-sheet.mjs",
     "build": "tsc --noEmit && vite build && node scripts/check-guest-size.mjs"
   },
   "dependencies": {

@@ -35,7 +35,7 @@ export function ThoughtContent({ thought, from, renew }: ThoughtContentProps) {
               {words.thought.inLanguage(languageName(words.languageNames, shownLanguage))}
             </p>
           )}
-          <p className="letter__words" lang={shownLanguage ?? undefined}>
+          <p className="letter__words" lang={htmlLang(shownLanguage)}>
             {shown}
           </p>
         </div>
@@ -59,12 +59,15 @@ export function ThoughtContent({ thought, from, renew }: ThoughtContentProps) {
       {translation && exact && (
         <details className="letter__original">
           <summary>{words.thought.exactWords(from)}</summary>
-          <p lang={thought.words_language ?? undefined}>{exact}</p>
+          <p lang={htmlLang(thought.words_language)}>{exact}</p>
         </details>
       )}
     </>
   );
 }
+
+/** Browsers know Odia as "or", where Sarvam says "od". */
+const htmlLang = (code: string | null) => code?.replace(/^od\b/, "or") ?? undefined;
 
 export function languageName(names: Record<string, string>, code: string | null): string {
   return (code && names[code]) || names["en-IN"] || "English";

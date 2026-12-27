@@ -209,7 +209,18 @@ app.mount("/mcp/connect", connect_app(server, public_url))   # and run server.se
 - **"Delete my answer"** (`DELETE /v1/guest/{token}/reply`) removes everything answered through that letter: recordings, words, translations and read-aloud audio. It also works once the link has expired or was cancelled. A time they chose stays.
 - **The sender can delete a thought too** (`DELETE /v1/thoughts/{id}`), with the answers to it and its links. A letter that holds a coming call for someone with no app stays until the call is off.
 - **Deleting a whole person or account** is not built. It can use `thoughts.service.delete(ctx, thought)`, which takes the files along. `Files.delete_folder` only accepts the folder of one thought.
-- **Not done yet:** these words exist in English and Hindi only, so a guest with another language reads them in English. A native speaker should write the others, and a lawyer should read them all.
+- **Not done yet:** a native speaker has to check the nine drafts below, and a lawyer should read them all.
+
+## The page's words in other languages
+
+English and Hindi are what people see. The other nine languages are drafts written by an AI (`frontend/src/voice/words/guest`), each in a file of its own that is fetched only for someone who reads it. Each says `isChecked: false`, so people still read English.
+
+- **To try the drafts:** `npm run dev`, or `VITE_DRAFT_LANGUAGES=true npm run build`.
+- **To have them checked:** hand out [translation-check.md](translation-check.md). `npm run translation-sheet` makes it again from the files.
+- **To switch one on:** change `isChecked: false` to `true` in its file, and build.
+- The WhatsApp message and preview are still in English and Hindi only.
+
+To see how Sarvam translates what families send, `uv run python -m app.voice.check_translations ta` (in `backend`, any language code) writes 60 sentences and their translations to `backend/.local` for someone to mark. It makes paid calls, a few rupees a language.
 
 ## Privacy of phone numbers
 
@@ -252,5 +263,5 @@ Sarvam [limits calls a minute](https://docs.sarvam.ai/api/getting-started/rate-l
 ## Not built
 
 - Bulbul audio is kept with the thought, and not removed after 7 days.
-- The interface is in English and Hindi. Thoughts can be carried into all 11 languages.
+- The app's interface is in English and Hindi, and so is the guest page until the other drafts are checked. Thoughts can be carried into all 11 languages.
 - A voice note goes to the other person exactly as it was spoken to the agent. "Tell him I got the job" stays "tell him".

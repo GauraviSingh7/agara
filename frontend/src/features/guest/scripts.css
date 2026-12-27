@@ -1,0 +1,31 @@
+/*
+ * Indian scripts stack marks above and below the letters, so the tight line heights drawn for
+ * Latin headings would cut them or make lines touch. Long words may also break, as a Tamil or
+ * Malayalam word can be wider than a small phone.
+ */
+html:is(:lang(bn), :lang(gu), :lang(kn), :lang(ml), :lang(mr), :lang(or), :lang(pa), :lang(ta), :lang(te)) {
+  overflow-wrap: anywhere;
+
+  .title,
+  .letter__names dd,
+  .letter__names .letter__to,
+  .letter__words,
+  .agreed__time,
+  .recorder__status,
+  .player__label,
+  .button {
+    line-height: 1.5;
+    letter-spacing: normal;
+  }
+
+  /* A button's words must be allowed to shrink, or a long one pushes the button off the screen. */
+  .button > *,
+  .player__label {
+    min-width: 0;
+  }
+
+  /* Long month names have to fit inside the round postmark. */
+  .postmark {
+    font-size: 11px;
+  }
+}
