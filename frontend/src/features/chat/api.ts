@@ -31,14 +31,14 @@ export interface PlanCard {
   is_apart: boolean;
   /** They asked for it every week, and this is only the next call. */
   is_only_once: boolean;
-  /** They asked to see each other, and only a call can be planned. */
-  is_in_person: boolean;
   /** Asked for again each week, after a yes. */
   repeats: Repeats | null;
   /** The agent brought this up by itself, for a call that is every week. */
   is_again_this_week: boolean;
   /** What they once said about this person that these times fit. */
   because: string[];
+  /** They asked to meet in person, and this would only be a call. */
+  is_in_person: boolean;
 }
 
 export interface CallCard {
@@ -52,6 +52,7 @@ export interface CallCard {
   /** Where that time is kept now. Null once it was removed or moved. */
   kept_in?: "reminders" | "calendar" | null;
   left_out: string | null;
+  is_in_person: boolean;
 }
 
 /** After a call: "Did you two talk?" */
@@ -205,7 +206,7 @@ export type HelpWhy =
 export type Card =
   | WhoCard
   | PlanCard
-  | { kind: "no_times"; nickname: string }
+  | { kind: "no_times"; nickname: string; is_in_person: boolean }
   | CallCard
   | MomentCard
   | MoveCard

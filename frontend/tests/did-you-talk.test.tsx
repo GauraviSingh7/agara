@@ -26,6 +26,7 @@ const call = (changes: Partial<CallCard> = {}): CallCard => ({
   phone: "+919876543210",
   best_time: null,
   left_out: null,
+  is_in_person: false,
   ...changes,
 });
 

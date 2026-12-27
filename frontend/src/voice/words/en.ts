@@ -212,8 +212,8 @@ export const en = {
     yesSend: (name: string) => `Yes, send it to ${name}`,
     yesLink: (name: string) => `Yes, make a link for ${name}`,
     change: "To change something, just tell me.",
+    callNotMeeting: "I can only plan calls for now, so this would be a call, not a meeting in person.",
     leftOut: (name: string) => `I can only do this for one person at a time. Tell me about ${name} next.`,
-    onlyCalls: "I can only plan calls for now, so this is a call and not a meeting in person.",
     oneEach: "I can't set up one call for everyone, so I'll set up one with each of them.",
     onlyNextCall: "I can only repeat a call every week, so this is just the next one.",
     weekly: {

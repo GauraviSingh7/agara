@@ -70,5 +70,8 @@
   {"said": "aaj mera kya plan hai", "intent": "see_calendar", "day": "today"},
   {"said": "What are my reminders?", "intent": "see_reminders"},
   {"said": "When is Riya free this week?", "person": "Riya", "day": "this_week"},
-  {"after_saying": "Remind me to pay the rent", "said": "tomorrow at 5 pm", "intent": "remind", "remind_of": "pay the rent", "day": "tomorrow", "at": "17:00"}
+  {"after_saying": "Remind me to pay the rent", "said": "tomorrow at 5 pm", "intent": "remind", "remind_of": "pay the rent", "day": "tomorrow", "at": "17:00"},
+  {"said": "Let's meet Riya at a cafe on Saturday", "person": "Riya", "day": "saturday"},
+  {"said": "I want to grab coffee with Riya this weekend", "person": "Riya", "day": "weekend"},
+  {"said": "Itvaar ko Dadi se milte hain", "person": "Dadi", "day": "sunday"}
 ]

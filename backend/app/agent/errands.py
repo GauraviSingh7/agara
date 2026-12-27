@@ -6,6 +6,7 @@ worse at the requests to talk. Both forms are filled in at the same time, so nob
 
 import asyncio
 import json
+import re
 from dataclasses import replace
 from datetime import datetime
 from typing import Any, get_args
@@ -30,6 +31,21 @@ LONGEST_REMINDER = 200
 MAX_MINUTES_AHEAD = 7 * 24 * 60
 
 
+# "Remind me", said in so many words.
+_REMIND_ME = re.compile(r"\bremind\s+me\b|\byaad\s+dil\w+|याद\s+दिल", re.IGNORECASE)
+_NOTE_THIS = re.compile(
+    r"^\W*(?:please\s+)?(?:note\s+kar\s*(?:lo|lena|do)|note\s+(?:this|down)|नोट\s+कर\s*(?:लो|लेना|दो))[\s,:-]+",
+    re.IGNORECASE,
+)
+_WAKES = re.compile(
+    r"\bwake\s+me\b|\b(utha|jaga)\s+(dena|do|dijiye)\b|उठा\s+द|जगा\s+द", re.IGNORECASE
+)
+
+
+def asks_to_be_reminded(said: str) -> bool:
+    return _REMIND_ME.search(said) is not None
+
+
 async def understand_all(
     reader: Reader,
     said: str,
@@ -41,6 +57,14 @@ async def understand_all(
 ) -> Request:
     """An errand, or else a request to talk. See `understand` for the rest."""
     is_errand = earlier is not None and earlier.intent in ERRANDS
+    if asks_to_be_reminded(said):
+        if is_errand and earlier.when != When():
+            # The last one has its time, so this is another one and never takes its place.
+            is_errand = False
+        # Nothing else can be meant, so nothing else is asked.
+        errand = await _errand(reader, said, now, earlier if is_errand else None)
+        if errand:
+            return errand
     errand, talk = await asyncio.gather(
         _errand(reader, said, now, earlier if is_errand else None),
         understand(
@@ -60,6 +84,8 @@ async def _errand(
         message += f"<new_words>{said}</new_words>"
     filled = await reader.fill_in(_form(), _instructions(now), message)
     intent = filled.get("intent")
+    if intent not in ERRANDS and (_WAKES.search(said) or _NOTE_THIS.search(said)):
+        intent = "remind"
     if intent not in ERRANDS:
         return None
     # The others have words of their own to check against, and a reminder has the waiting one too.
@@ -70,10 +96,11 @@ async def _errand(
     if intent != "remind":
         return request
     # Anything the AI made up is dropped, and their whole sentence is kept instead.
-    what = what or said
-    asked = without_words(said, what)
-    if not request.when.names_hours and (at := hour_said(asked, request.when.part)):
-        request = request.model_copy(update={"when": replace(request.when, at=at)})
+    what = what or _NOTE_THIS.sub("", said) or said
+    asked = said if what == said else without_words(said, what)
+    when = request.when
+    if not (when.at or when.after or when.before) and (at := hour_said(asked, when.part)):
+        request = request.model_copy(update={"when": replace(when, at=at, part="any")})
     repeats = repeats_said(said)
     if first := first_day_of(said, repeats, now.date()):
         on = replace(request.when, day="any", on=first)

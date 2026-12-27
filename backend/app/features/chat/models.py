@@ -96,6 +96,8 @@ class CallCard(_Kept):
     best_time: datetime | None = None
     # A second person they asked for in the same message.
     left_out: str | None = None
+    # They asked to meet, and this is only a call.
+    is_in_person: bool = False
     # Set when the agent suggested this call, so tapping Call marks the suggestion acted on.
     nudge_id: UUID | None = None
     # The reminder kept for `best_time`, for someone who can only be rung.
@@ -173,7 +175,7 @@ class ReminderCard(_Kept):
     kind: Literal["reminder"] = "reminder"
     reminder_id: UUID
     is_due: bool = False
-    # Only when they said no time. "Tomorrow at 6" then still makes sense.
+    # What was asked for, so that "tomorrow at 6" or "not Sunday, Monday" still makes sense.
     request: Request | None = None
     # They asked for it every day or every week.
     is_only_once: bool = False
@@ -283,16 +285,17 @@ class PlanOut(BaseModel):
     # They asked for one call with several people, and get one with each.
     is_apart: bool
     is_only_once: bool
-    # They asked to see each other, and this is a call.
-    is_in_person: bool
     repeats: Repeats | None
     is_again_this_week: bool
     because: list[str]
+    # They asked to meet in person, and this would only be a call.
+    is_in_person: bool
 
 
 class NoTimesOut(BaseModel):
     kind: Literal["no_times"] = "no_times"
     nickname: str
+    is_in_person: bool
 
 
 class CallOut(BaseModel):
@@ -307,6 +310,7 @@ class CallOut(BaseModel):
     # Where `best_time` is kept now. None once it was removed or moved.
     kept_in: Literal["reminders", "calendar"] | None
     left_out: str | None
+    is_in_person: bool
 
 
 class MomentOut(BaseModel):

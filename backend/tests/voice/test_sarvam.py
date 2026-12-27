@@ -71,7 +71,7 @@ def test_translate_and_speak_use_their_own_field_names():
     assert "speaker" not in bodies[1]
 
 
-@pytest.mark.parametrize("status, calls", [(503, 2), (429, 2), (403, 1), (402, 1), (400, 1)])
+@pytest.mark.parametrize("status, calls", [(503, 2), (429, 3), (403, 1), (402, 1), (400, 1)])
 def test_only_temporary_errors_are_tried_again(status, calls):
     count = 0
 

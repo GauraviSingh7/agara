@@ -9,17 +9,20 @@ from itertools import takewhile
 from typing import Literal
 from uuid import UUID, uuid5
 
-from app.agent.errands import understand_all
+from app.agent.errands import ERRANDS, asks_to_be_reminded, understand_all
 from app.agent.everyday import begins_as_small_talk, small_talk, wants_a_new_one
 from app.agent.follow_up import FollowUp, follow_up
 from app.agent.hear_fact import HeardFact, hear_facts, looks_like_a_fact, wants_a_reminder
+from app.agent.in_person import asks_to_meet
 from app.agent.names import in_order, names_in, one_named
-from app.agent.plain_words import is_together, wants_to_meet
+from app.agent.plain_words import is_together
 from app.agent.repeats import Repeats, next_time
 from app.agent.replies import is_no, is_yes, says_cancel, says_they_talked
 from app.agent.several import MOST_AT_ONCE, also_asked, for_each, who_gets_what
+from app.agent.shifts import Shift, shift_said, shifted, shifted_reminder
 from app.agent.times import When, span_of, time_to_remind, times_to_offer, windows_for
 from app.agent.understand import SHORTEST, Request
+from app.agent.wishes import MOST_WISHES, split_wishes
 from app.features.calls import talks
 from app.features.memories import service as memories
 from app.features.memories.models import LONGEST_FACT, Fact
@@ -62,8 +65,8 @@ from .models import (
     WhoCard,
     WhyWho,
 )
-from .quick import quick_answer
-from .recall import MOST_ANSWERS, Recall, answer_id, person_in, recall
+from .quick import call_with, moved, quick_answer
+from .recall import MOST_CARDS, Recall, answer_id, person_in, recall
 
 log = logging.getLogger("agara.chat")
 
@@ -127,14 +130,14 @@ async def say(
 
 async def _answers_to(ctx: VoiceContext, mine: ChatMessage) -> list[ChatMessage]:
     """What the agent answered to this message, or nothing if it has not finished."""
-    ids = [answer_id(mine, number) for number in range(MOST_ANSWERS)]
+    ids = [answer_id(mine, number) for number in range(MOST_CARDS)]
     return _in_turn(mine, await ctx.chat.some(mine.owner_id, ids))
 
 
 def _in_turn(mine: ChatMessage, messages: list[ChatMessage]) -> list[ChatMessage]:
     """The answers to this message among these, up to the first one that is missing."""
     by_id = {message.id: message for message in messages}
-    answers = (by_id.get(answer_id(mine, number)) for number in range(MOST_ANSWERS))
+    answers = (by_id.get(answer_id(mine, number)) for number in range(MOST_CARDS))
     return list(takewhile(bool, answers))
 
 
@@ -204,7 +207,8 @@ async def _without_ai(ctx: VoiceContext, mine: ChatMessage, error: SpeechError) 
     if not await ctx.directory.people(mine.owner_id):
         return HelpCard(why=_why(error))
     voice_id = mine.id if mine.voice_path else None
-    return WhoCard(why=_why(error), request=Request(voice_id=voice_id))
+    is_meeting = asks_to_meet(mine.words or "")
+    return WhoCard(why=_why(error), request=Request(voice_id=voice_id, is_in_person=is_meeting))
 
 
 async def _open_request(ctx: VoiceContext, mine: ChatMessage, before: Recall) -> Request | None:
@@ -233,6 +237,28 @@ async def _open_request(ctx: VoiceContext, mine: ChatMessage, before: Recall) ->
 async def _answer(
     ctx: VoiceContext, mine: ChatMessage, earlier: Request | None, before: Recall
 ) -> list[Card]:
+    """The cards for everything they asked for in this message."""
+    try:
+        wishes = await split_wishes(ctx.reader, mine.words) if ctx.reader else [mine.words]
+    except SpeechError:
+        wishes = [mine.words]
+    if len(wishes) == 1:
+        return await _answer_one(ctx, mine, earlier, before)
+    cards: list[Card] = []
+    people = await ctx.directory.people(mine.owner_id)
+    for number, words in enumerate(wishes[:MOST_WISHES]):
+        # Each as if it were said alone, with an ID of its own for what it makes. A voice note was
+        # spoken about all of it, so it goes along with none.
+        part = replace(mine, id=uuid5(mine.id, f"wish {number}"), words=words, voice_path=None)
+        cards += await _answer_one(ctx, part, earlier if number == 0 else None, before)
+        # "Riya likes mornings, set up a call with her."
+        before = replace(before, last_person=one_named(words, people) or before.last_person)
+    return cards[:MOST_CARDS]
+
+
+async def _answer_one(
+    ctx: VoiceContext, mine: ChatMessage, earlier: Request | None, before: Recall
+) -> list[Card]:
     """One card, or one for each person when they named several."""
     me = mine.owner_id
     here = now().astimezone((await ctx.directory.profile(me)).time_zone)
@@ -251,8 +277,7 @@ async def _answer(
         [request] = requests
         return [await _call_in(ctx, mine, request, here) or await _card_for(ctx, me, request)]
     is_apart = request.intent == "find_moment" and is_together(mine.words)
-    is_in_person = request.intent == "find_moment" and wants_to_meet(mine.words)
-    same = {"is_apart": is_apart, "is_in_person": is_in_person, "voice_id": None}
+    same = {"is_apart": is_apart, "voice_id": None}
     requests = [r.model_copy(update=same) for r in requests]
     return [await _card_for(ctx, me, r) for r in requests]
 
@@ -336,16 +361,28 @@ async def _understood(
     voice_id = mine.id if mine.voice_path else None
     facts: list[HeardFact] = []
     try:
-        if card := await quick_answer(ctx, mine, here, people, before, is_open=earlier is not None):
+        # A reminder that was just made can still be put right, and is no plan with anybody.
+        is_open = earlier is not None and earlier.intent not in ERRANDS
+        if card := await quick_answer(ctx, mine, here, people, before, is_open):
+            return [card]
+        if (shift := shift_said(mine.words, people)) and (
+            card := await _shifted(ctx, mine, shift, earlier, before, here)
+        ):
             return [card]
         if ctx.reader is None:
             raise SpeechError("no_key")
+        # "Remind me to call Riya" is about no call that is planned, and tells nothing about her.
+        is_plain = asks_to_be_reminded(mine.words)
         request, about, facts = await asyncio.gather(
             understand_all(
                 ctx.reader, mine.words, people, here, earlier, voice_id, before.last_person
             ),
-            _about_a_call(ctx, mine.words, here, before, people, must_name=earlier is not None),
-            _facts(ctx, mine.words, here, people, before, must_look_like_it=True),
+            _nothing(None)
+            if is_plain
+            else _about_a_call(ctx, mine.words, here, before, people, must_name=is_open),
+            _nothing([])
+            if is_plain
+            else _facts(ctx, mine.words, here, people, before, must_look_like_it=True),
         )
         if about and len(await parts or []) > 1:
             # Asking for two people is something new, whatever the AI makes of one of them.
@@ -378,6 +415,10 @@ async def _understood(
     if not people:
         return [HelpCard(why="nobody_yet")]
     return request
+
+
+async def _nothing[T](value: T) -> T:
+    return value
 
 
 async def _about_a_call(
@@ -478,7 +519,56 @@ async def _change_call(ctx: VoiceContext, mine: ChatMessage, about: FollowUp) ->
             voice_id=mine.id if mine.voice_path else None,
         )
         return await _card_for(ctx, me, request)
-    draft = await agents.other_times(ctx, me, moment, about.wanted, about.busy)
+    wanted = about.wanted
+    if about.same_time and moment.chosen_start and wanted != When() and not wanted.names_hours:
+        here = moment.chosen_start.astimezone((await ctx.directory.profile(me)).time_zone)
+        wanted = replace(wanted, at=here.time())
+    draft = await agents.other_times(ctx, me, moment, wanted, about.busy)
+    return await _offer(ctx, me, moment, draft)
+
+
+async def _shifted(
+    ctx: VoiceContext,
+    mine: ChatMessage,
+    shift: Shift,
+    earlier: Request | None,
+    before: Recall,
+    here: datetime,
+) -> Card | None:
+    """ "An hour later", for the plan that is open or else the call talked about last."""
+    me = mine.owner_id
+    if earlier and earlier.reminder_id:
+        kept = await ctx.reminders.get(me, earlier.reminder_id)
+        if kept and kept.at and kept.state == "pending":
+            at = shifted_reminder(shift, kept.at.astimezone(here.tzinfo))
+            if at <= here:
+                return HelpCard(why="time_passed")
+            await ctx.reminders.save(replace(kept, at=at))
+            return ReminderCard(reminder_id=kept.id, request=earlier)
+    plan = before.proposed.card if before.proposed else None
+    if earlier and isinstance(plan, PlanCard) and plan.options:
+        options = [start.astimezone(here.tzinfo) for start in plan.options]
+        for when in shifted(shift, options, earlier.minutes or USUAL_MINUTES):
+            card = await _card_for(ctx, me, earlier.model_copy(update={"when": when}))
+            if not isinstance(card, NoTimesCard):
+                break
+        return card
+    named = one_named(mine.words, await ctx.directory.people(me))
+    moment = await call_with(ctx, me, named, before)
+    starts = [moment.chosen_start] if moment and moment.chosen_start else moment and moment.options
+    if not starts:
+        return None
+    for when in shifted(shift, [start.astimezone(here.tzinfo) for start in starts], moment.minutes):
+        draft = await agents.other_times(ctx, me, moment, when, When())
+        if draft.options:
+            break
+    if not draft.options:
+        # The times on offer stay, and they hear that there is nothing else on that side of them.
+        return _move_card(moment, draft)
+    return await _offer(ctx, me, moment, draft)
+
+
+async def _offer(ctx: VoiceContext, me: UUID, moment: Moment, draft: Moment) -> Card:
     if me == moment.other_id and moment.state == "asking":
         # They were asked and can't make it, so there is nothing to give up. New times come at once.
         await agents.move(ctx, moment, draft)
@@ -535,8 +625,16 @@ def _move_card(moment: Moment, draft: Moment) -> MoveCard:
 
 
 async def _remind(ctx: VoiceContext, mine: ChatMessage, request: Request, here: datetime) -> Card:
+    kept = request.reminder_id and await ctx.reminders.get(mine.owner_id, request.reminder_id)
+    if kept and kept.state != "pending":
+        # It has rung or was removed since, so this is a new one.
+        kept, request = None, request.model_copy(update={"reminder_id": None})
     if request.in_minutes:
         at = here + timedelta(minutes=request.in_minutes)
+    elif kept and kept.at:
+        # "Not tomorrow, Monday" about the one just made keeps its hour.
+        at = moved(kept, request.when, here) or kept.at
+        request = request.model_copy(update={"repeats": request.repeats or kept.repeats})
     else:
         at = time_to_remind(request.when, here)
     if at and request.repeats and (at <= here or _is_day_off(at, request.repeats)):
@@ -557,7 +655,7 @@ async def _remind(ctx: VoiceContext, mine: ChatMessage, request: Request, here: 
     still_open = request.model_copy(update={"reminder_id": reminder_id})
     return ReminderCard(
         reminder_id=reminder_id,
-        request=None if at else still_open,
+        request=still_open,
         is_only_once=request.is_only_once,
     )
 
@@ -646,7 +744,9 @@ async def _card_for(ctx: VoiceContext, owner_id: UUID, request: Request) -> Card
     if (request.left_out or "").casefold() == person.nickname.casefold():
         # They tapped the second name themselves.
         request = request.model_copy(update={"left_out": None})
-    call = CallCard(person_id=person.id, left_out=request.left_out)
+    call = CallCard(
+        person_id=person.id, left_out=request.left_out, is_in_person=request.is_in_person
+    )
     if request.intent == "start_now":
         return call
     can_be_sent_to = person.user_id is not None or person.has_whatsapp

@@ -23,10 +23,10 @@ const plan = (changes: Partial<PlanCard> = {}): PlanCard => ({
   left_out: null,
   is_apart: false,
   is_only_once: false,
-  is_in_person: false,
   repeats: null,
   is_again_this_week: false,
   because: [],
+  is_in_person: false,
   ...changes,
 });
 
@@ -115,6 +115,21 @@ test("a sentence becomes a plan, and nothing is sent before the yes", async () =
   fireEvent.click(button("Yes, ask Riya"));
   await screen.findByText("Riya has your question");
   expect(chat.bodies).toEqual([{ words: "When can we talk? Pick a time that suits you." }]);
+});
+
+test("a wish to meet in person is answered before the times", async () => {
+  serve([agent(plan({ is_in_person: true }))]);
+  render(<ChatScreen />);
+  const sentence = await screen.findByText(/I can only plan calls for now/);
+  const times = screen.getByRole("list");
+  expect(sentence.compareDocumentPosition(times)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+test("a plan for a call says nothing about meeting", async () => {
+  serve([agent(plan())]);
+  render(<ChatScreen />);
+  await screen.findByText("Ask Riya for 20 minutes?");
+  expect(screen.queryByText(/I can only plan calls/)).toBeNull();
 });
 
 test("a voice note is sent as it is, unless they choose to write", async () => {
@@ -409,6 +424,7 @@ test("a call card rings the number, or says one is missing", async () => {
       best_time: SUNDAY,
       kept_in: "calendar",
       left_out: "Riya",
+      is_in_person: false,
     }),
     agent(
       {
@@ -419,6 +435,7 @@ test("a call card rings the number, or says one is missing", async () => {
         phone: null,
         best_time: null,
         left_out: null,
+        is_in_person: false,
       },
       "a2",
     ),
@@ -438,12 +455,6 @@ test("a plan says what it leaves out", async () => {
   render(<ChatScreen />);
   expect(await screen.findByText(/Tell me about Dadi next/)).toBeTruthy();
   expect(screen.getByText(/just the next one/)).toBeTruthy();
-});
-
-test("asking to meet in person says that it is a call", async () => {
-  serve([agent(plan({ is_in_person: true }))]);
-  render(<ChatScreen />);
-  expect(await screen.findByText(/I can only plan calls for now/)).toBeTruthy();
 });
 
 test("what you just said is shown once, however long the agent thinks", async () => {

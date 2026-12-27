@@ -1,8 +1,10 @@
 """What a person sees in their chat. Each card shows how things stand now."""
 
 import asyncio
+from datetime import UTC, datetime
 from uuid import UUID
 
+from app.features.calls import talks
 from app.features.memories.models import Fact
 from app.features.memories.service import about_times, next_birthday
 from app.features.moments import service as moments
@@ -57,6 +59,8 @@ from .models import (
 from .recall import with_a_call
 from .service import is_still_agreed
 
+_LONG_AGO = datetime.min.replace(tzinfo=UTC)
+
 
 async def show(ctx: VoiceContext, message: ChatMessage) -> MessageOut:
     [shown] = await show_all(ctx, [message])
@@ -102,6 +106,9 @@ async def _card(
             if card.why == "none_planned":
                 planned = await with_a_call(ctx, me)
                 people = [person for person in people if person.id not in planned] or people
+                talked = {p.id: await talks.store().last_talked(me, p.id) for p in people}
+                # Those they have not talked to for longest, or never as far as we know, come first.
+                people.sort(key=lambda person: talked[person.id] or _LONG_AGO)
             return WhoOut(
                 why=card.why,
                 name_said=card.request.name_said,
@@ -111,7 +118,9 @@ async def _card(
             return await _plan(ctx, me, card)
         case NoTimesCard():
             person = await ctx.directory.person(me, card.request.person_id)
-            return person and NoTimesOut(nickname=person.nickname)
+            return person and NoTimesOut(
+                nickname=person.nickname, is_in_person=card.request.is_in_person
+            )
         case CallCard():
             person = await ctx.directory.person(me, card.person_id)
             if person is None:
@@ -127,6 +136,7 @@ async def _card(
                 best_time=card.best_time,
                 kept_in=("calendar" if card.in_calendar else "reminders") if is_kept else None,
                 left_out=card.left_out,
+                is_in_person=card.is_in_person,
             )
         case MomentCard():
             moment = await ctx.moments.get(card.moment_id)
@@ -219,11 +229,11 @@ async def _plan(ctx: VoiceContext, me: UUID, card: PlanCard) -> PlanOut | None:
         left_out=request.left_out,
         is_apart=request.is_apart,
         is_only_once=request.is_only_once,
-        is_in_person=request.is_in_person,
         repeats=request.repeats,
         is_again_this_week=card.is_again_this_week,
         # Nothing for one that was forgotten since.
         because=[fact.words for fact in known if fact.id in card.memory_ids],
+        is_in_person=request.is_in_person,
     )
 
 

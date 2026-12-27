@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.agent.relatives import are_different
+from app.agent.several import also_asked, for_each
 from app.agent.understand import Request, understand
 from app.voice.context import Person
 
@@ -322,6 +323,210 @@ def test_how_often_is_what_they_said_last():
     assert (kept.repeats, kept.is_only_once) == ("weekly", False)
     daily, _ = read("no, every day", earlier=first, is_new_request=False)
     assert (daily.repeats, daily.is_only_once) == (None, True)
+
+
+@pytest.mark.parametrize(
+    ("said", "picked", "day", "not_days"),
+    [
+        ("sorry, not tomorrow, Monday", "monday", "monday", ("tomorrow",)),
+        ("not Monday, Tuesday", "any", "any", ("monday", "tuesday")),
+        ("not Monday or Tuesday", "tuesday", "any", ("monday", "tuesday")),
+    ],
+)
+def test_the_day_after_a_no_can_be_the_one_they_want(said, picked, day, not_days):
+    when = read(f"{said}, Riya", day=picked)[0].when
+    assert (when.day, when.not_days) == (day, not_days)
+
+
+@pytest.mark.parametrize(
+    ("said", "first", "last"),
+    [
+        ("Riya next month", date(2027, 1, 1), date(2027, 1, 31)),
+        ("Riya se January mein baat", date(2027, 1, 1), date(2027, 1, 31)),
+        ("रिया से अगले महीने बात", date(2027, 1, 1), date(2027, 1, 31)),
+        ("Riya at the end of January", date(2027, 1, 22), date(2027, 1, 31)),
+        ("Riya in early February", date(2027, 2, 1), date(2027, 2, 10)),
+        ("Riya sometime this month", date(2026, 12, 25), date(2026, 12, 31)),
+        ("Riya in July", None, None),  # too far ahead
+        ("Riya on 5 January", None, None),
+        ("Riya may be free", None, None),
+    ],
+)
+def test_a_whole_month(said, first, last):
+    when = read(said)[0].when
+    assert (when.on, when.until) == (first, last)
+
+
+def test_her_is_the_last_person_even_if_the_ai_does_not_say_so():
+    reader = FakeReader()
+    reader.filled = {"intent": "send_thought", "name_said": "her", "person": "nobody"}
+    said = "tell her I miss her"
+    request = asyncio.run(understand(reader, said, [DADI, RIYA], NOW, last_person=DADI))
+    assert request.person_id == DADI.id
+
+
+@pytest.mark.parametrize(
+    ("said", "after", "before"),
+    [
+        ("Riya se lunch ke baad", time(14), None),
+        ("Riya after dinner", time(20, 30), None),
+        ("Riya before lunch", None, time(12, 30)),
+        ("रिया से ऑफिस के बाद बात", time(18, 30), None),
+        ("Riya about lunch", None, None),
+    ],
+)
+def test_around_a_meal(said, after, before):
+    # The AI makes an afternoon of it, and offered noon for "after lunch".
+    when = read(said, part="afternoon")[0].when
+    assert (when.after, when.before) == (after, before)
+
+
+@pytest.mark.parametrize(
+    ("said", "words"),
+    [
+        (
+            "Ask Riya if she wants to watch a movie on Saturday",
+            "if she wants to watch a movie on Saturday",
+        ),
+        ("ask Riya how the exam went", "how the exam went"),
+        ("Ask Riya if she is free on Saturday", None),
+        ("ask Riya what time suits her", None),
+        ("Riya on Saturday", None),
+    ],
+)
+def test_a_question_for_someone_is_passed_on(said, words):
+    request, _ = read(said, day="saturday")
+    assert request.intent == ("send_thought" if words else "find_moment")
+    assert request.words_to_send == words
+
+
+def test_a_part_of_the_day_the_ai_skipped_and_a_date_it_said_twice():
+    assert read("Riya ko shaam ko phone karna hai")[0].when.part == "evening"
+    assert read("Riya morning or evening")[0].when.part == "any"
+    when = read("Riya on the 27th", date="2026-12-27", day="day_after_tomorrow")[0].when
+    assert (when.on, when.day) == (date(2026, 12, 27), "any")
+
+
+MEETING = "Let's meet Riya at a cafe"
+
+
+def test_a_wish_to_meet_in_person_is_noted():
+    assert read(MEETING)[0].is_in_person
+    # The AI may take "meet" for Google Meet, and their words say otherwise.
+    assert read(MEETING, by="video")[0].is_in_person
+    assert not read("Meet Riya on a video call", by="video")[0].is_in_person
+    assert not read(MEETING, intent="something_else")[0].is_in_person
+
+
+def test_words_to_pass_on_are_not_a_wish_to_meet():
+    said = "Tell Riya we should meet up, I want to talk on Sunday"
+    assert not read(said, words_to_send="we should meet up")[0].is_in_person
+
+
+@pytest.mark.parametrize(
+    "said, filled, is_still",
+    [
+        ("Sunday", {"day": "sunday"}, True),
+        ("ok, a call then", {}, False),
+        ("make it video", {"by": "video"}, False),
+    ],
+)
+def test_an_open_wish_to_meet_lasts_until_they_ask_for_a_call(said, filled, is_still):
+    earlier, _ = read(MEETING)
+    later, _ = read(said, earlier=earlier, is_new_request=False, **filled)
+    assert later.is_in_person is is_still
+
+
+def test_an_open_call_can_turn_into_a_wish_to_meet():
+    earlier, _ = read()
+    later, _ = read("let's meet at a cafe", earlier=earlier, is_new_request=False)
+    assert later.is_in_person
+
+
+@pytest.mark.parametrize("whole_is_meeting", [True, False])
+def test_a_part_that_is_only_a_name_takes_the_wish_from_the_whole(whole_is_meeting):
+    whole = Request(is_in_person=whole_is_meeting)
+    found = asyncio.run(for_each(FakeReader(), "Riya and Dadi", whole, [(DADI, "Dadi")], NOW))
+    assert [r.is_in_person for r in found] == [whole_is_meeting]
+
+
+@pytest.mark.parametrize(
+    "said, flags",
+    [
+        ("Meet Riya and Dadi at a cafe", [True]),
+        ("Call Riya tomorrow and Dadi on Sunday at a cafe, to meet up", [True]),
+        ("Meet Riya at a cafe and tell Dadi that I'm home", [False]),
+    ],
+)
+def test_the_second_person_has_the_wish_only_if_it_is_theirs(said, flags):
+    first = Request(person_id=RIYA.id, is_in_person=not said.startswith("Call"))
+    reader = FakeReader()
+    if "tell Dadi" in said:
+        reader.filled = {"intent": "send_thought", "words_to_send": "I'm home"}
+    found = asyncio.run(also_asked(reader, said, first, [DADI, RIYA], NOW))
+    assert [r.is_in_person for r in found] == flags
+
+
+class TwoAnswers:
+    """The AI first takes the words for a change to the open request, and then reads them alone."""
+
+    def __init__(self, first, alone):
+        self.first, self.alone, self.asked = first, alone, []
+
+    async def fill_in(self, form, instructions, said):
+        self.asked.append(said)
+        base = {"intent": "find_moment", "day": "sunday"}
+        return base | (self.first if "request_so_far" in said else self.alone)
+
+
+KEPT_RIYA = {"name_said": "Riya", "person": "Riya", "is_new_request": False}
+
+
+@pytest.mark.parametrize("is_new", [False, True])
+def test_words_that_name_only_someone_else_never_go_to_the_open_person(is_new):
+    said = "Dadi ke ghar jaana hai Sunday ko"
+    reader = TwoAnswers(
+        KEPT_RIYA | {"is_new_request": is_new}, {"name_said": "Dadi", "person": "Dadi"}
+    )
+    earlier = Request(person_id=RIYA.id, name_said="Riya")
+    request = asyncio.run(understand(reader, said, [DADI, RIYA], NOW, earlier))
+    assert request.person_id == DADI.id
+    assert reader.asked[-1] == said
+
+
+@pytest.mark.parametrize(
+    "said, filled",
+    [
+        ("Sunday", {}),
+        ("also tell her Dadi is fine", {"words_to_send": "Dadi is fine"}),
+        ("not Dadi, Riya", {}),
+    ],
+)
+def test_a_change_to_the_open_request_is_not_read_twice(said, filled):
+    reader = TwoAnswers(KEPT_RIYA | filled, {"person": "nobody"})
+    earlier = Request(person_id=RIYA.id, name_said="Riya")
+    request = asyncio.run(understand(reader, said, [DADI, RIYA], NOW, earlier))
+    assert request.person_id == RIYA.id
+    assert len(reader.asked) == 1
+
+
+@pytest.mark.parametrize(
+    "said, day",
+    [
+        ("Lunch with Riya on Friday", "friday"),
+        ("Talk to Riya today, not on Friday", "today"),
+        ("Riya se Friday ko baat karni hai", "friday"),
+        ("Riya se aaj baat karni hai", "today"),
+    ],
+)
+def test_the_name_of_today_is_still_the_day_they_said(said, day):
+    # NOW is a Friday, and the AI worked out that this is today.
+    assert read(said, day="today")[0].when.day == day
+
+
+def test_a_week_nobody_said_is_not_the_day():
+    assert read("Riya ke ghar jaana hai Sunday ko", day="this_week")[0].when.day == "sunday"
+    assert read("Riya this week, maybe Sunday", day="this_week")[0].when.day == "this_week"
 
 
 @pytest.mark.parametrize("name", ["5 baje", "5 बजे", "kal shaam", "6 pm", "शाम को"])
