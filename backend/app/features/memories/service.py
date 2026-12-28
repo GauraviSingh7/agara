@@ -10,8 +10,9 @@ from app.features.moments.models import Window, overlap, without
 from app.features.reminders.mine import stop
 from app.features.reminders.store import Reminder
 from app.voice.context import VoiceContext
+from app.voice.errors import NotFound, Refused
 
-from .models import Fact
+from .models import TIMES, WORDS, Fact, MemoryOut, NoteIn
 
 
 async def keep(ctx: VoiceContext, fact: Fact) -> bool:
@@ -59,7 +60,7 @@ def _is_for(reminder: Reminder, fact: Fact) -> bool:
 
 
 def _replaces(new: Fact, old: Fact) -> bool:
-    if "note" in (new.kind, old.kind):
+    if new.kind in WORDS or old.kind in WORDS:
         return new.kind == old.kind and new.words.casefold() == old.words.casefold()
     # Someone has one favourite time, and any number of hours that don't suit them.
     return new.when == old.when or new.kind == old.kind == "good_time"
@@ -68,7 +69,8 @@ def _replaces(new: Fact, old: Fact) -> bool:
 async def about_times(ctx: VoiceContext, owner_id: UUID, person_id: UUID) -> list[Fact]:
     if ctx.memories is None:
         return []
-    return [f for f in await ctx.memories.about(owner_id, person_id) if f.kind != "note"]
+    # Only what is about times. A note, written or told, is never a reason to pick one.
+    return [f for f in await ctx.memories.about(owner_id, person_id) if f.kind in TIMES]
 
 
 def best_first(
@@ -89,3 +91,48 @@ def best_first(
     if used:
         yield calm, used
     yield free, []
+
+
+async def everything(ctx: VoiceContext, owner_id: UUID) -> list[MemoryOut]:
+    """All that this person told their agent, the newest first. Only theirs, whoever else is asking.
+
+    It is the list, whole, and not what the latest messages of the chat happen to still show.
+    Someone who is not in their circle any more has nothing here: it goes with them.
+    """
+    if ctx.memories is None:
+        return []
+    nicknames = {person.id: person.nickname for person in await ctx.directory.people(owner_id)}
+    facts = sorted(
+        await ctx.memories.about(owner_id), key=lambda fact: fact.created_at, reverse=True
+    )
+    return [
+        MemoryOut(
+            memory_id=fact.id,
+            person_id=fact.person_id,
+            nickname=nicknames[fact.person_id],
+            kind=fact.kind,
+            words=fact.words,
+            created_at=fact.created_at,
+        )
+        for fact in facts
+        if fact.person_id in nicknames
+    ]
+
+
+async def write_note(ctx: VoiceContext, owner_id: UUID, note: NoteIn) -> MemoryOut:
+    """A note they wrote themselves, kept as what the agent is told is: theirs alone, and sealed."""
+    if ctx.memories is None:
+        raise Refused("Notes cannot be kept right now.")
+    people = {person.id: person.nickname for person in await ctx.directory.people(owner_id)}
+    if note.person_id not in people:
+        raise NotFound("That person is not in your circle.")
+    fact = Fact(owner_id=owner_id, person_id=note.person_id, kind="written", words=note.words)
+    await keep(ctx, fact)
+    return MemoryOut(
+        memory_id=fact.id,
+        person_id=fact.person_id,
+        nickname=people[fact.person_id],
+        kind=fact.kind,
+        words=fact.words,
+        created_at=fact.created_at,
+    )

@@ -280,6 +280,46 @@
   min-height: 0;
 }
 
+/* The top of the banner when setting up: the name of the app on the left, and the way out on the right. */
+.setup__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* In settings the title is at the top as it always was, with the way out on its line at the right. */
+.setup__titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* Sign out: in the serif of the title beside it, black, with no line and no box. It goes red when the pointer
+   is on it, as a warning that this is the one that takes you out. */
+.setup__signout {
+  flex: none;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: 400 clamp(24px, 2.4vw, 30px) / 1.2 var(--font-serif);
+  cursor: pointer;
+  transition: color var(--fast);
+}
+
+.setup__signout:hover:not(:disabled),
+.setup__signout:focus-visible {
+  color: var(--color-red);
+}
+
+.setup__signout:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .setup__aside .title {
   font-size: clamp(40px, 4.6vw, 64px);
 }
@@ -291,6 +331,16 @@
   width: min(100%, 44rem);
   margin: 0 auto;
   padding: calc(var(--gutter) * 1.4) var(--gutter) calc(var(--gutter) * 2);
+}
+
+/* The settings are in two blocks, the form and what follows it. The second goes on from the first with only the
+   space there is between any two of its parts, and not with the full margins of a page of its own again. */
+.setup__form--before {
+  padding-bottom: 0;
+}
+
+.setup__form--after {
+  padding-top: calc(var(--gutter) * 1.2);
 }
 
 .setup__group {
@@ -314,8 +364,15 @@
   font: 400 28px / 1 var(--font-serif);
 }
 
+/* The numbers count the sections that are there, in the order they are on the page. A section that is not shown,
+   such as the calendar where there is none to connect, does not leave a gap in them. */
+.setup {
+  counter-reset: step;
+}
+
 .setup__legend::before {
-  content: attr(data-step);
+  counter-increment: step;
+  content: counter(step, decimal-leading-zero);
   color: var(--color-red);
   font: 600 var(--text-label) / 1 var(--font-sans);
   letter-spacing: 0.16em;
@@ -331,5 +388,30 @@
   flex-direction: column;
   gap: 12px;
   align-items: stretch;
+}
+
+/* The last of the three: small, in red, apart from the others and under a rule. It cannot be undone. */
+.setup__remove {
+  align-self: center;
+  margin-top: 16px;
+  padding: 18px 4px 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  background: none;
+  color: var(--color-red);
+  font: 600 15px / 1.2 var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.setup__remove:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.setup__danger {
+  border-color: var(--color-red);
+  color: var(--color-red);
 }
 

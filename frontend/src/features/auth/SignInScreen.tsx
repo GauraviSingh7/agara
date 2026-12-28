@@ -119,7 +119,7 @@ export function SignInScreen({ isDemo, hasFailed, isInvited = false, onSignIn }:
   });
 
   const hasProblem = (failedNow || hasFailed) && !isBusy;
-  // On the first screen, and again at the end for those who scroll.
+  // Where the pictures end, under "Begin": the first screen only invites.
   const google = (
     <button
       type="button"
@@ -181,16 +181,6 @@ export function SignInScreen({ isDemo, hasFailed, isInvited = false, onSignIn }:
           </div>
           <div className="landing__foot">
             {isInvited && <p>{signInFirst}</p>}
-            {!isDemo && (
-              <>
-                {hasProblem && (
-                  <p className="note note--problem" role="alert">
-                    {words.signInFailed}
-                  </p>
-                )}
-                {google}
-              </>
-            )}
             <a className="landing__cue" href="#sign-in">
               {words.begin} <span aria-hidden="true">↓</span>
             </a>
@@ -202,8 +192,7 @@ export function SignInScreen({ isDemo, hasFailed, isInvited = false, onSignIn }:
         <div className="start__body">
           <p className="lede">{words.welcomeBody}</p>
           {hasProblem && (
-            // The landing already says it out loud, except in the demo.
-            <p className="note note--problem" role={isDemo ? "alert" : undefined}>
+            <p className="note note--problem" role="alert">
               {words.signInFailed}
             </p>
           )}

@@ -1,10 +1,11 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { About, Board, Item } from "../src/features/board/api";
 import { BoardPage } from "../src/features/board/BoardPage";
 import { findCovers, forgetCovers } from "../src/features/board/covers";
+import { addedOn } from "../src/features/board/dates";
 import { guessFrom, pastedLink, whereToLook } from "../src/features/board/links";
 import { ExplorePage } from "../src/features/home/ExplorePage";
 import { WordsProvider, wordsFor } from "../src/voice/words";
@@ -12,7 +13,8 @@ import { json } from "./media";
 
 const PIKU: Item = {
   id: "i1", kind: "film", title: "Piku", byline: null, year: null, picture: null, link: null,
-  is_private: false, state: "want", rating: null, review: null,
+  is_private: false, state: "want", rating: null, review: null, dedicated_to: null,
+  created_at: "2026-12-29T09:30:00Z",
 };
 const RIYA = { person_id: "p1", nickname: "Riya" };
 const POSTER = "https://upload.wikimedia.org/wikipedia/en/9/98/Piku.jpg";
@@ -27,6 +29,9 @@ let covers: About[];
 let isBusyThere: boolean;
 let sent: { method: string; path: string; body: unknown }[];
 let refusal: string | null;
+/** What Apple finds for a song and for an album, and what Spotify says about a link. */
+let apple: { song: unknown[]; album: unknown[] };
+let spotify: unknown;
 
 beforeEach(() => {
   board = { items: [], shared: [], linked: [RIYA] };
@@ -34,6 +39,8 @@ beforeEach(() => {
   isBusyThere = false;
   sent = [];
   refusal = null;
+  apple = { song: [], album: [] };
+  spotify = null;
   forgetCovers();
   vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
     const method = init.method ?? "GET";
@@ -41,6 +48,11 @@ beforeEach(() => {
       return isBusyThere ? json({}, 429) : json({ query: { pages: covers.map(asPage) } });
     }
     if (path.startsWith("https://openlibrary.org/")) return json({ docs: [] });
+    if (path.startsWith("https://itunes.apple.com/")) {
+      const entity = new URL(path).searchParams.get("entity") as "song" | "album";
+      return json({ results: apple[entity] });
+    }
+    if (path.startsWith("https://open.spotify.com/oembed")) return spotify ? json(spotify) : json({}, 404);
     if (path === "/v1/board" && method === "GET") return json(board);
     if (path === "/v1/home") return json({ people: [], next_call: null, reminders: [] });
     if (method === "GET") return json([]);
@@ -72,7 +84,8 @@ const add = () => userEvent.click(screen.getByRole("button", { name: "Add to you
 test("something already watched goes to Done, and its review is asked for at once", async () => {
   open();
   await userEvent.type(nameBox(), "Piku");
-  await userEvent.click(await screen.findByRole("button", { name: "I’ve watched it" }));
+  await userEvent.click(await screen.findByRole("switch", { name: "I want to watch it" }));
+  expect(screen.getByRole("switch", { name: "I’ve watched it" })).toHaveProperty("checked", true);
   board.items = [{ ...PIKU, state: "done", me_too: [] }];
   await add();
   expect(await screen.findByRole("button", { name: "Done (1)", pressed: true })).toBeTruthy();
@@ -147,7 +160,7 @@ test("when the search is turned away it is tried once more, and never kept as no
 
 test("a typed name goes up as it is, for everyone linked", async () => {
   open();
-  expect(await screen.findByText("Riya will see this.")).toBeTruthy();
+  expect(await screen.findByText("Linked people will see this")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Add to your board" })).toHaveProperty("disabled", true);
   await userEvent.type(nameBox(), "  The Hobbit ");
   await userEvent.click(screen.getByRole("button", { name: "Book" }));
@@ -159,7 +172,7 @@ test("a typed name goes up as it is, for everyone linked", async () => {
       path: "/v1/board",
       body: {
         kind: "book", title: "The Hobbit", byline: null, year: null, picture: null, link: null,
-        is_private: false, state: "want", rating: null, review: null,
+        is_private: false, state: "want", rating: null, review: null, dedicated_to: null,
       },
     },
   ]);
@@ -218,16 +231,26 @@ test("none of those found can be right", async () => {
 test("something can be kept to yourself, before or after", async () => {
   board.items = [{ ...PIKU, me_too: [] }];
   open();
-  expect(await screen.findByText("Riya can see this.")).toBeTruthy();
+  const one = await card("Piku");
+  const keep = one.getByRole("switch", { name: "Keep it to myself" }) as HTMLInputElement;
+  expect(keep.checked).toBe(false);
+  expect(one.getByText("Linked people can see this")).toBeTruthy();
   board.items = [{ ...PIKU, is_private: true, me_too: [] }];
-  await userEvent.click(screen.getByRole("button", { name: "Keep it to myself" }));
-  expect(await screen.findByText("Only you see this.")).toBeTruthy();
+  await userEvent.click(keep);
+  expect(await one.findByText("Only you can see this")).toBeTruthy();
   expect(sent[0]).toMatchObject({ method: "PUT", path: "/v1/board/i1", body: { is_private: true, title: "Piku" } });
+  // And back again: the same switch, and nothing else moves.
+  board.items = [{ ...PIKU, is_private: false, me_too: [] }];
+  await userEvent.click(one.getByRole("switch", { name: "Keep it to myself" }));
+  expect(await one.findByText("Linked people can see this")).toBeTruthy();
+  expect(sent[1]).toMatchObject({ method: "PUT", body: { is_private: false } });
 
   await userEvent.type(nameBox(), "Zoo");
-  await userEvent.click(screen.getByRole("checkbox", { name: /Keep it to myself/ }));
+  // The form has its own switch, apart from the one on the card.
+  const form = within(screen.getByRole("button", { name: "Add to your board" }).closest("form") as HTMLElement);
+  await userEvent.click(form.getByRole("switch", { name: /Keep it to myself/ }));
   await add();
-  expect(sent[1]?.body).toMatchObject({ title: "Zoo", is_private: true });
+  expect(sent[2]?.body).toMatchObject({ title: "Zoo", is_private: true });
 });
 
 test("what a link says about itself", () => {
@@ -260,7 +283,7 @@ test("a review has stars and words, and says first who will see it", async () =>
   open();
   const card = within((await screen.findByRole("heading", { name: "Piku" })).closest("li") as HTMLElement);
   await userEvent.click(card.getByRole("button", { name: "I’ve watched it" }));
-  expect(card.getByText("Riya will see this.")).toBeTruthy();
+  expect(card.getByText("Linked people will see this.")).toBeTruthy();
   await userEvent.click(card.getByRole("button", { name: "4 stars" }));
   await userEvent.type(card.getByLabelText(/A few words/), "Lovely");
   board.items = [{ ...PIKU, state: "done", rating: 4, review: "Lovely", me_too: [] }];
@@ -291,7 +314,7 @@ test("explore shows what a friend watched and thought, in place of the samples",
   expect(cover.querySelector("img")?.getAttribute("src")).toBe(POSTER);
   expect(screen.getByText(/Riya watched this\s+★★★★☆\s+“Lovely”/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: /The Lunchbox/ })).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Talk about it with Riya" }));
+  await userEvent.click(screen.getByRole("button", { name: "Call Riya about this" }));
   expect(screen.getByText("chat: I want to talk to Riya this week about Piku")).toBeTruthy();
 });
 
@@ -322,4 +345,357 @@ test("in Hindi too", async () => {
   open("/explore", "hi-IN");
   await userEvent.click(await screen.findByRole("button", { name: "Riya के साथ समय ढूँढें" }));
   expect(screen.getByText("chat: इस हफ़्ते Riya से मिलना है, साथ में Piku देखने के लिए")).toBeTruthy();
+});
+
+
+// Music: songs and albums, as one kind.
+
+const ART = "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/bb/23/e5/cover.jpg/100x100bb.jpg";
+const BIG_ART = "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/bb/23/e5/cover.jpg/400x400bb.jpg";
+const SONG = {
+  trackName: "Tum Hi Ho", artistName: "Arijit Singh", releaseDate: "2013-04-16T07:00:00Z", artworkUrl100: ART,
+  trackViewUrl: "https://music.apple.com/in/album/tum-hi-ho/1073359?i=1073363&uo=4",
+};
+const ALBUM = {
+  collectionName: "Aashiqui 2", artistName: "Mithoon", releaseDate: "2013-04-08T07:00:00Z", artworkUrl100: ART,
+  collectionViewUrl: "https://music.apple.com/in/album/aashiqui-2/1073359?uo=4",
+};
+
+test("a song and an album by this name are found on Apple, with a larger cover and where to listen", async () => {
+  apple = { song: [SONG, { artistName: "No title" }], album: [ALBUM] };
+  expect(await findCovers("music", "tum hi ho")).toEqual([
+    {
+      title: "Tum Hi Ho", byline: "Arijit Singh", year: 2013, picture: BIG_ART, what: "song",
+      // Without Apple's tracking, and still pointing at the song inside its album.
+      link: "https://music.apple.com/in/album/tum-hi-ho/1073359?i=1073363",
+    },
+    { title: "Aashiqui 2", byline: "Mithoon", year: 2013, picture: BIG_ART, what: "album", link: "https://music.apple.com/in/album/aashiqui-2/1073359" },
+  ]);
+});
+
+test("a cover or a link that is not Apple's is not taken", async () => {
+  apple = {
+    song: [{ ...SONG, artworkUrl100: "https://evil.test/a/100x100bb.jpg", trackViewUrl: "https://evil.test/song" }],
+    album: [],
+  };
+  expect(await findCovers("music", "tum hi ho")).toEqual([
+    { title: "Tum Hi Ho", byline: "Arijit Singh", year: 2013, picture: null, what: "song", link: null },
+  ]);
+});
+
+test("music goes up with its cover and a link to listen", async () => {
+  apple = { song: [SONG], album: [ALBUM] };
+  open();
+  await userEvent.click(screen.getByRole("button", { name: "Music" }));
+  await userEvent.type(nameBox(), "Tum Hi Ho");
+  expect(await screen.findByRole("button", { name: "Tum Hi Ho · Arijit Singh · 2013 · Song" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Aashiqui 2 · Mithoon · 2013 · Album" })).toBeTruthy();
+  await add();
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toEqual({
+    kind: "music", title: "Tum Hi Ho", byline: "Arijit Singh", year: 2013, picture: BIG_ART,
+    link: "https://music.apple.com/in/album/tum-hi-ho/1073359?i=1073363",
+    is_private: false, state: "want", rating: null, review: null, dedicated_to: null,
+  });
+});
+
+// Who it is for: a heart on the card, for anything.
+
+const card = async (title: string) =>
+  within((await screen.findByRole("heading", { name: title })).closest("li") as HTMLElement);
+
+test("the form does not ask who it is for, as that is said on the card afterwards", async () => {
+  open();
+  for (const kind of ["Film", "Book", "Music", "Outing"]) {
+    await userEvent.click(screen.getByRole("button", { name: kind }));
+    expect(screen.queryByLabelText(/Who is it for/)).toBeNull();
+  }
+  await userEvent.type(nameBox(), "Piku");
+  await userEvent.click(screen.getByRole("button", { name: "Film" }));
+  await add();
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({ kind: "film", dedicated_to: null });
+});
+
+test.each([
+  ["film", "Piku"],
+  ["book", "The Hobbit"],
+  ["music", "Tum Hi Ho"],
+  ["outing", "Kala Ghoda Festival"],
+] as const)("a %s can be for someone, by the heart on its card", async (kind, title) => {
+  board.items = [{ ...PIKU, kind, title, me_too: [] }];
+  open();
+  const one = await card(title);
+  await userEvent.click(one.getByRole("button", { name: "Dedicate it to someone" }));
+  await userEvent.type(one.getByLabelText(/Who is it for/), "  Dadi ");
+  await userEvent.click(one.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]).toMatchObject({ method: "PUT", path: "/v1/board/i1", body: { kind, title, dedicated_to: "Dadi" } });
+});
+
+test("who it is for is shown, can be changed, and can be taken off", async () => {
+  board.items = [{ ...PIKU, dedicated_to: "Dadi", me_too: [] }];
+  open();
+  const one = await card("Piku");
+  expect(one.getByText("For Dadi")).toBeTruthy();
+  await userEvent.click(one.getByRole("button", { name: "Dedicated, for Dadi. Change it" }));
+  expect((one.getByLabelText(/Who is it for/) as HTMLInputElement).value).toBe("Dadi");
+  await userEvent.clear(one.getByLabelText(/Who is it for/));
+  await userEvent.type(one.getByLabelText(/Who is it for/), "Nana");
+  await userEvent.click(one.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ dedicated_to: "Nana" }));
+
+  await userEvent.click(one.getByRole("button", { name: "Dedicated, for Dadi. Change it" }));
+  await userEvent.click(one.getByRole("button", { name: "Take it off" }));
+  await waitFor(() => expect(sent[1]?.body).toMatchObject({ dedicated_to: null }));
+});
+
+test("with nobody named there is no way to take anyone off", async () => {
+  board.items = [{ ...PIKU, me_too: [] }];
+  open();
+  const one = await card("Piku");
+  await userEvent.click(one.getByRole("button", { name: "Dedicate it to someone" }));
+  expect(one.queryByRole("button", { name: "Take it off" })).toBeNull();
+  await userEvent.click(one.getByRole("button", { name: "Cancel" }));
+  expect(one.queryByLabelText(/Who is it for/)).toBeNull();
+  expect(sent).toHaveLength(0);
+});
+
+test("a pasted Spotify link is read for its name and cover", async () => {
+  spotify = { title: "Tum Hi Ho", thumbnail_url: "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02aaaa" };
+  open();
+  await userEvent.type(nameBox(), "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=tracking");
+  await waitFor(() => expect((screen.getByLabelText(/What is it called/) as HTMLInputElement).value).toBe("Tum Hi Ho"));
+  expect(screen.getByRole("button", { name: "Music", pressed: true })).toBeTruthy();
+  await add();
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({
+    kind: "music", title: "Tum Hi Ho",
+    picture: "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02aaaa",
+    link: "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=tracking",
+  });
+});
+
+test("a Spotify link that will not say what it is still goes up, as a link", async () => {
+  open();
+  await userEvent.type(nameBox(), "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT");
+  await userEvent.type(screen.getByLabelText(/What is it called/), "Tum Hi Ho");
+  await add();
+  await waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toMatchObject({ kind: "music", title: "Tum Hi Ho", picture: null });
+});
+
+test("what a music link says about itself, and where to listen without one", () => {
+  const guess = (text: string) => guessFrom(pastedLink(text) as URL);
+  expect(guess("https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT")).toEqual({ kind: "music", title: "" });
+  expect(guess("https://music.apple.com/in/album/tum-hi-ho/1073359?i=1")).toEqual({ kind: "music", title: "Tum Hi Ho" });
+  expect(whereToLook({ ...PIKU, kind: "music", title: "Tum Hi Ho" })).toEqual({
+    href: "https://open.spotify.com/search/Tum%20Hi%20Ho",
+    site: "Spotify",
+  });
+});
+
+test("music on the board shows who it is for, and Explore shows it to the others", async () => {
+  const tum = { ...PIKU, kind: "music" as const, title: "Tum Hi Ho", byline: "Arijit Singh", dedicated_to: "Dadi" };
+  board.items = [{ ...tum, me_too: [] }];
+  board.shared = [{ ...tum, id: "i2", dedicated_to: "Nana", ...RIYA, me_too: false }];
+  open();
+  expect(await screen.findByText("For Dadi")).toBeTruthy();
+  cleanup();
+  open("/explore");
+  // Both are lines of the same caption.
+  expect(await screen.findByText(/Riya wants to listen to this\s+For Nana/)).toBeTruthy();
+});
+
+test("listening together is a call in the chat, in either language", async () => {
+  board.items = [{ ...PIKU, kind: "music", title: "Tum Hi Ho", me_too: [RIYA] }];
+  open();
+  await userEvent.click(await screen.findByRole("button", { name: "Find a time with Riya" }));
+  expect(screen.getByText("chat: I want to talk to Riya this week about Tum Hi Ho")).toBeTruthy();
+});
+
+test("on what they want to do, the main thing is to call them, and me too is beside it", async () => {
+  board.shared = [{ ...PIKU, ...RIYA, me_too: false }];
+  open("/explore");
+  await userEvent.click(await screen.findByRole("button", { name: "Call Riya about this" }));
+  expect(screen.getByText("chat: I want to talk to Riya this week about Piku")).toBeTruthy();
+  // Nothing was said to them: it is only written in the chat.
+  expect(sent).toHaveLength(0);
+});
+
+test("the call button is there on every kind of thing, in Hindi too", async () => {
+  board.shared = [
+    { ...PIKU, ...RIYA, kind: "music", title: "Tum Hi Ho", me_too: false },
+  ];
+  open("/explore", "hi-IN");
+  expect(await screen.findByRole("button", { name: "Riya को इस बारे में फ़ोन करें" })).toBeTruthy();
+});
+
+// The switches, the dates, the caption on the heart, and where the link to Explore is.
+
+test("whether you have is one switch whose words follow it, beside the one for keeping it to yourself", async () => {
+  open();
+  const done = screen.getByRole("switch", { name: "I want to watch it" }) as HTMLInputElement;
+  expect(done.checked).toBe(false);
+  // Both are on one row.
+  const row = done.closest(".board__switches") as HTMLElement;
+  expect(within(row).getByRole("switch", { name: "Keep it to myself" })).toBeTruthy();
+
+  await userEvent.click(done);
+  expect(screen.getByRole("switch", { name: "I’ve watched it" })).toHaveProperty("checked", true);
+  await userEvent.click(screen.getByRole("button", { name: "Music" }));
+  expect(screen.getByRole("switch", { name: "I’ve listened" })).toBeTruthy();
+  await userEvent.click(screen.getByRole("switch", { name: "I’ve listened" }));
+  expect(screen.getByRole("switch", { name: "I want to listen" })).toHaveProperty("checked", false);
+});
+
+test("who may see it is said in general by the words of the switch itself, and follows it", async () => {
+  open();
+  const keep = (await screen.findByRole("switch", { name: "Keep it to myself" })) as HTMLInputElement;
+  expect(keep.checked).toBe(false);
+  expect(screen.getByText("Linked people will see this")).toBeTruthy();
+  await userEvent.click(keep);
+  expect(keep.checked).toBe(true);
+  expect(screen.getByText("Only you will see this")).toBeTruthy();
+  expect(screen.queryByText("Linked people will see this")).toBeNull();
+  // It says who in general, never by name, and nothing is said again under the switches.
+  expect(screen.queryByText(/Riya will see this/)).toBeNull();
+});
+
+test("a date, in the language of the app, with the year only when it was not this year", () => {
+  const now = new Date("2026-12-30T10:00:00Z");
+  expect(addedOn("2026-12-29T09:30:00Z", "en-IN", now)).toBe("29 Dec");
+  expect(addedOn("2025-03-04T09:30:00Z", "en-IN", now)).toBe("4 Mar 2025");
+  expect(addedOn("2026-12-29T09:30:00Z", "hi-IN", now)).toContain("29");
+});
+
+test("a missing or unreadable date shows nothing, and never breaks the page", async () => {
+  expect(addedOn(undefined, "en-IN")).toBe("");
+  expect(addedOn(null, "en-IN")).toBe("");
+  expect(addedOn("", "en-IN")).toBe("");
+  expect(addedOn("not a date", "en-IN")).toBe("");
+  // From a server that has not been restarted since the date was added.
+  const { created_at: _gone, ...old } = PIKU;
+  board.items = [{ ...(old as Item), me_too: [] }];
+  open();
+  expect(await screen.findByRole("heading", { name: "Piku" })).toBeTruthy();
+  expect(screen.queryByText(/^Added /)).toBeNull();
+});
+
+test("each card says when it went up", async () => {
+  board.items = [{ ...PIKU, me_too: [] }];
+  open();
+  expect(await screen.findByText(/^Added \d{1,2} \w{3}( \d{4})?$/)).toBeTruthy();
+});
+
+test("the heart has its word, which changes once someone is named", async () => {
+  board.items = [
+    { ...PIKU, me_too: [] },
+    { ...PIKU, id: "i2", title: "Dune", dedicated_to: "Nana", me_too: [] },
+  ];
+  open();
+  const first = await card("Piku");
+  expect(first.getByText("Dedicate")).toBeTruthy();
+  const second = await card("Dune");
+  expect(second.getByText("Dedicated")).toBeTruthy();
+});
+
+test("the way to what others put up is at the top, by the title, and not at the bottom", async () => {
+  board.items = [{ ...PIKU, me_too: [] }];
+  open();
+  const link = await screen.findByRole("link", { name: /See what your people put up/ });
+  const title = screen.getByRole("heading", { name: "Your board" });
+  const list = screen.getByRole("button", { name: /Want to \(1\)/ });
+  expect(title.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(link.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test("the buttons on a card keep their places, whatever its privacy switch says", async () => {
+  board.items = [{ ...PIKU, state: "done", rating: 4, review: "Lovely", me_too: [] }];
+  open("/board");
+  await userEvent.click(await screen.findByRole("button", { name: "Done (1)" }));
+  const one = await card("Piku");
+  const labels = () => one.getAllByRole("button").map((button) => button.textContent);
+  const before = labels();
+  board.items = [{ ...PIKU, state: "done", rating: 4, review: "Lovely", is_private: true, me_too: [] }];
+  await userEvent.click(one.getByRole("switch", { name: "Keep it to myself" }));
+  await one.findByText("Only you can see this");
+  // The same buttons, with the same words, so that nothing moves under a finger.
+  expect(labels()).toEqual(before);
+  expect(before).toContain("Move to Want to");
+  expect(before).toContain("Remove");
+  expect(before.some((text) => /myself|my people/.test(text ?? ""))).toBe(false);
+});
+
+// Explore's filters: every kind is always there, and one with nothing in it says so.
+
+test("explore always offers all five, and one with nothing in it says so instead of going blank", async () => {
+  board.shared = [{ ...PIKU, ...FOUND, ...RIYA, me_too: false }];
+  open("/explore");
+  await screen.findByRole("button", { name: "Piku, Shoojit Sarcar" });
+  const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
+  expect(tabs).toEqual(["All", "Books", "Films", "Music", "Outings"]);
+
+  await userEvent.click(screen.getByRole("tab", { name: "Music" }));
+  expect(screen.getByText("Nothing under Music yet.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Piku, Shoojit Sarcar" })).toBeNull();
+  // The tabs are still there to go back with.
+  await userEvent.click(screen.getByRole("tab", { name: "Films" }));
+  expect(await screen.findByRole("button", { name: "Piku, Shoojit Sarcar" })).toBeTruthy();
+});
+
+test("music and outings from your people are found under their own tabs", async () => {
+  board.shared = [
+    { ...PIKU, ...RIYA, kind: "music", title: "Tum Hi Ho", me_too: false },
+    { ...PIKU, ...RIYA, id: "i2", kind: "outing", title: "Kala Ghoda Festival", me_too: false },
+  ];
+  open("/explore");
+  await userEvent.click(await screen.findByRole("tab", { name: "Outings" }));
+  expect(screen.getAllByText("Kala Ghoda Festival").length).toBeGreaterThan(0);
+  await userEvent.click(screen.getByRole("tab", { name: "Music" }));
+  expect(screen.getAllByText("Tum Hi Ho").length).toBeGreaterThan(0);
+  expect(screen.queryByText("Kala Ghoda Festival")).toBeNull();
+});
+
+test("in Hindi the empty tab says so too", async () => {
+  board.shared = [{ ...PIKU, ...RIYA, me_too: false }];
+  open("/explore", "hi-IN");
+  await userEvent.click(await screen.findByRole("tab", { name: "संगीत" }));
+  expect(screen.getByText("संगीत में अभी कुछ नहीं है।")).toBeTruthy();
+});
+
+// "Tell Dadi": what is written in the chat once someone is named, so that they can be told.
+
+test("a dedicated item can tell the one it is for, through a draft in the chat that is sent only on their yes", async () => {
+  board.items = [{ ...PIKU, kind: "music", title: "Tum Hi Ho", dedicated_to: "Dadi", me_too: [] }];
+  open();
+  await userEvent.click(await screen.findByRole("button", { name: "Tell Dadi" }));
+  expect(screen.getByText("chat: Tell Dadi I dedicated Tum Hi Ho to you")).toBeTruthy();
+  // Written for them to look over. Nothing has been sent to anyone.
+  expect(sent).toHaveLength(0);
+});
+
+test("with nobody named there is nobody to tell", async () => {
+  board.items = [{ ...PIKU, me_too: [] }];
+  open();
+  await screen.findByRole("heading", { name: "Piku" });
+  expect(screen.queryByRole("button", { name: /^Tell / })).toBeNull();
+});
+
+test("a film or a book can tell them too, and the draft is in Hindi in Hindi", async () => {
+  board.items = [{ ...PIKU, dedicated_to: "दादी", me_too: [] }];
+  open("/board", "hi-IN");
+  await userEvent.click(await screen.findByRole("button", { name: "दादी को बताएँ" }));
+  expect(screen.getByText("chat: दादी को बताना कि मैंने Piku आपके नाम किया है")).toBeTruthy();
+});
+
+test("naming someone for the first time brings the button up at once", async () => {
+  board.items = [{ ...PIKU, me_too: [] }];
+  open();
+  const one = await card("Piku");
+  await userEvent.click(one.getByRole("button", { name: "Dedicate it to someone" }));
+  await userEvent.type(one.getByLabelText(/Who is it for/), "Nana");
+  board.items = [{ ...PIKU, dedicated_to: "Nana", me_too: [] }];
+  await userEvent.click(one.getByRole("button", { name: "Save" }));
+  expect(await one.findByRole("button", { name: "Tell Nana" })).toBeTruthy();
 });

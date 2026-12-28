@@ -1,5 +1,7 @@
 """The board: everyone linked sees it, except what is kept private, and nobody else ever does."""
 
+from datetime import datetime
+
 import pytest
 
 from app.agent.in_person import asks_for_call, asks_to_meet
@@ -139,6 +141,9 @@ def test_the_newest_is_first(asha):  # noqa: F811
         {"title": "x" * 121},
         {"title": "a\x00b"},
         {"kind": "song"},
+        {"kind": "music", "dedicated_to": "x" * 61},
+        {"kind": "music", "picture": "https://is1-ssl.mzstatic.com.evil.test/image/thumb/a.jpg"},
+        {"kind": "music", "picture": "https://evil.test/is1-ssl.mzstatic.com/image/thumb/a.jpg"},
         {"rating": 6},
         {"rating": 0},
         {"review": "x" * 501},
@@ -193,3 +198,75 @@ def test_a_film_or_an_outing_is_a_meeting(said):
 )
 def test_a_book_is_a_call(said):
     assert asks_for_call(said) and not asks_to_meet(said)
+
+
+APPLE = "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/bb/23/e5/cover.jpg/400x400bb.jpg"
+SPOTIFY = "https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02baf89eb11ec7"
+TUM_HI_HO = {
+    "kind": "music",
+    "title": "Tum Hi Ho",
+    "byline": "Arijit Singh",
+    "year": 2013,
+    "link": "https://music.apple.com/in/album/tum-hi-ho/1073359?i=1073363",
+}
+
+
+@pytest.mark.parametrize("picture", [APPLE, SPOTIFY, "https://i.scdn.co/image/ab67616d0000b273aa"])
+def test_music_with_its_cover_and_who_it_is_for(asha, bina, linked, picture):  # noqa: F811
+    asha("POST", "/board", TUM_HI_HO | {"picture": picture, "dedicated_to": "Dadi"})
+    [seen] = shared(bina)
+    assert (seen["kind"], seen["title"], seen["picture"]) == ("music", "Tum Hi Ho", picture)
+    assert seen["dedicated_to"] == "Dadi"
+    assert mine(asha)[0]["dedicated_to"] == "Dadi"
+
+
+def test_who_it_is_for_can_be_changed_and_taken_away(asha):  # noqa: F811
+    item = put_up(asha, **TUM_HI_HO, dedicated_to="Dadi")
+    asha("PUT", f"/board/{item}", TUM_HI_HO | {"dedicated_to": "  Nana  "})
+    assert mine(asha)[0]["dedicated_to"] == "Nana"
+    asha("PUT", f"/board/{item}", TUM_HI_HO | {"dedicated_to": ""})
+    assert mine(asha)[0]["dedicated_to"] is None
+
+
+@pytest.mark.parametrize("kind", ["film", "book", "outing", "music"])
+def test_anything_can_be_for_someone(asha, bina, linked, kind):  # noqa: F811
+    put_up(asha, kind=kind, dedicated_to="Dadi")
+    assert mine(asha)[0]["dedicated_to"] == "Dadi"
+    assert shared(bina)[0]["dedicated_to"] == "Dadi"
+
+
+def test_music_has_stars_and_a_review_like_the_rest(asha, bina, linked):  # noqa: F811
+    item = put_up(asha, **TUM_HI_HO, state="want")
+    asha(
+        "PUT",
+        f"/board/{item}",
+        TUM_HI_HO | {"state": "done", "rating": 5, "review": "Dadi hummed it"},
+    )
+    [seen] = shared(bina)
+    assert (seen["state"], seen["rating"], seen["review"]) == ("done", 5, "Dadi hummed it")
+
+
+# What the board writes in the chat for music, in frontend/src/features/board/words.ts. Listening
+# together is a call, as it is for a book.
+@pytest.mark.parametrize(
+    "said",
+    [
+        "I want to talk to Riya this week about Tum Hi Ho",
+        "इस हफ़्ते Riya से Tum Hi Ho के बारे में बात करनी है",
+    ],
+)
+def test_music_is_a_call(said):
+    assert asks_for_call(said) and not asks_to_meet(said)
+
+
+def test_each_item_says_when_it_went_up(asha, bina, linked):  # noqa: F811
+    made = asha("POST", "/board", PIKU).json()
+    assert made["created_at"]
+    [mine_] = mine(asha)
+    [theirs] = shared(bina)
+    # The same moment, whatever zone the database writes it in.
+    moment = datetime.fromisoformat
+    assert moment(mine_["created_at"]) == moment(theirs["created_at"]) == moment(made["created_at"])
+    # Changing it keeps the day it went up.
+    asha("PUT", f"/board/{made['id']}", PIKU | {"review": "Lovely"})
+    assert moment(mine(asha)[0]["created_at"]) == moment(made["created_at"])

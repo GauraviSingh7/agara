@@ -49,7 +49,7 @@ export function ExplorePage() {
           <div className="flow__cta">
             <button
               type="button"
-              className="button button--light button--inline"
+              className="button button--main button--inline"
               onClick={() => ask(words.scheduleLine(from))}
             >
               {words.scheduleWith(from)}
@@ -81,8 +81,17 @@ function asCover(item: TheirItem, at: number, words: BoardWords): Recommendation
     from: item.nickname,
     line:
       item.state === "want"
-        ? words.theyWant[item.kind](item.nickname)
-        : [words.theyDid[item.kind](item.nickname), stars, item.review && `“${item.review}”`].filter(Boolean).join("\n"),
+        ? [words.theyWant[item.kind](item.nickname), item.dedicated_to && words.forName(item.dedicated_to)]
+            .filter(Boolean)
+            .join("\n")
+        : [
+            words.theyDid[item.kind](item.nickname),
+            item.dedicated_to && words.forName(item.dedicated_to),
+            stars,
+            item.review && `“${item.review}”`,
+          ]
+            .filter(Boolean)
+            .join("\n"),
     tone: TONES[at % TONES.length] ?? "ink",
   };
 }

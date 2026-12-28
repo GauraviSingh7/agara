@@ -1,32 +1,33 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Field } from "../../ui/Field";
+import { Switch } from "../../ui/Switch";
 import { Picture } from "../home/Picture";
-import { type About, addItem, type Item, type Kind, type LinkedPerson } from "./api";
-import { byName, findCovers } from "./covers";
+import { KindIcon } from "./Icons";
+import { addItem, type Item, type Kind } from "./api";
+import { byName, type Cover, findCovers, readSpotify } from "./covers";
 import { guessFrom, pastedLink } from "./links";
 import { useCovers } from "./useCovers";
 import { useSaving } from "./useSaving";
-import { useBoardWords, useNames } from "./words";
+import { useBoardWords } from "./words";
 
-const KINDS: Kind[] = ["film", "book", "outing"];
+const KINDS: Kind[] = ["film", "book", "music", "outing"];
 
 interface AddItemProps {
-  /** Who will see it. */
-  linked: LinkedPerson[];
   onAdded: (item: Item) => Promise<void>;
 }
 
 /** One line for a name or a link. For a link, its name is guessed from the address, to put right. */
-export function AddItem({ linked, onAdded }: AddItemProps) {
+export function AddItem({ onAdded }: AddItemProps) {
   const words = useBoardWords();
-  const names = useNames(linked);
   const [text, setText] = useState("");
   const [name, setName] = useState("");
   const [kind, setKind] = useState<Kind>("film");
   const [state, setState] = useState<Item["state"]>("want");
   const [isPrivate, setIsPrivate] = useState(false);
   /** The one tapped, or null for none of them. Undefined until something is tapped. */
-  const [tapped, setTapped] = useState<About | null>();
+  const [tapped, setTapped] = useState<Cover | null>();
+  /** Which pasted link is being read, so that a slow answer for an old one is not used. */
+  const reading = useRef(0);
   const { isBusy, problem, save } = useSaving();
   const link = pastedLink(text);
   const title = (link ? name : text).trim();
@@ -44,6 +45,13 @@ export function AddItem({ linked, onAdded }: AddItemProps) {
     const guess = guessFrom(url);
     setName(guess.title);
     if (guess.kind) setKind(guess.kind);
+    // A song or an album on Spotify says what it is called, and has its cover.
+    const turn = ++reading.current;
+    void readSpotify(url).then((cover) => {
+      if (!cover || turn !== reading.current) return;
+      setName(cover.title);
+      setTapped(cover);
+    });
   };
 
   const submit = async (event: FormEvent) => {
@@ -51,15 +59,21 @@ export function AddItem({ linked, onAdded }: AddItemProps) {
     if (!title || isBusy) return;
     const add = async () => {
       // Someone quick may be here before the search is, and still wants the picture.
-      const about = isLooking ? byName(await findCovers(kind, title), title) : chosen;
+      // One that was read from a pasted link, or tapped, is the one, whatever the search finds.
+      const about = tapped ?? (isLooking ? byName(await findCovers(kind, title), title) : chosen);
       const added = await addItem({
-        ...(about ?? { title, byline: null, year: null, picture: null }),
+        title: about?.title ?? title,
+        byline: about?.byline ?? null,
+        year: about?.year ?? null,
+        picture: about?.picture ?? null,
         kind,
-        link: link?.href ?? null,
+        // What was pasted, or else where a song or an album was found.
+        link: link?.href ?? about?.link ?? null,
         is_private: isPrivate,
         state,
         rating: null,
         review: null,
+        dedicated_to: null,
       });
       await onAdded(added);
     };
@@ -87,32 +101,21 @@ export function AddItem({ linked, onAdded }: AddItemProps) {
           />
         </Field>
       )}
-      <div className="board__choices" role="group" aria-label={words.kindLabel}>
+      {/* What it is: the main choice, so a joined bar with a picture for each. */}
+      <div className="board__kinds" role="group" aria-label={words.kindLabel}>
         {KINDS.map((one) => (
           <button
             key={one}
             type="button"
-            className="board__choice"
+            className="board__kind"
             aria-pressed={kind === one}
             onClick={() => {
               setKind(one);
               setTapped(undefined);
             }}
           >
+            <KindIcon kind={one} />
             {words.kind[one]}
-          </button>
-        ))}
-      </div>
-      <div className="board__choices" role="group" aria-label={words.whichList}>
-        {(["want", "done"] as const).map((one) => (
-          <button
-            key={one}
-            type="button"
-            className="board__choice"
-            aria-pressed={state === one}
-            onClick={() => setState(one)}
-          >
-            {(one === "want" ? words.wantTo : words.markDone)[kind]}
           </button>
         ))}
       </div>
@@ -136,21 +139,26 @@ export function AddItem({ linked, onAdded }: AddItemProps) {
                 <span className="board__poster">
                   {one.picture && <Picture key={one.picture} className="board__picture" src={one.picture} />}
                 </span>
-                <span>{[one.title, one.year].filter(Boolean).join(", ")}</span>
+                <span>
+                  {one.what
+                    ? [one.title, one.byline, one.year, words.musicIs[one.what]].filter(Boolean).join(" · ")
+                    : [one.title, one.year].filter(Boolean).join(", ")}
+                </span>
               </button>
             ))}
           </div>
         </>
       )}
-      <label className="check">
-        <input type="checkbox" checked={isPrivate} onChange={(event) => setIsPrivate(event.target.checked)} />
-        <span>
-          {words.keepPrivate}
-          <span className="note board__who">
-            {isPrivate ? words.onlyYou : names ? words.willSee(names) : words.linkedWillSee}
-          </span>
-        </span>
-      </label>
+      {/* Two switches on one row, each with words that follow it: whether you have, and who sees it. */}
+      <div className="board__switches">
+        <Switch isOn={state === "done"} onChange={(isDone) => setState(isDone ? "done" : "want")}>
+          {(state === "done" ? words.markDone : words.wantTo)[kind]}
+        </Switch>
+        {/* It is said for a screen reader as "Keep it to myself", and in words as who sees it now. */}
+        <Switch isOn={isPrivate} onChange={setIsPrivate} name={words.keepPrivate}>
+          {isPrivate ? words.whoSees.onlyYou : words.whoSees.linked}
+        </Switch>
+      </div>
       <button type="submit" className="button button--main" disabled={!title || isBusy}>
         {isBusy ? words.adding : words.add}
       </button>

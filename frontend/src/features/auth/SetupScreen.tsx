@@ -64,21 +64,37 @@ export function SetupScreen({ me, onSave, onSignOut }: Props) {
   };
 
   const title = isFirstTime ? words.setUp : words.settings;
+  const signOut = (
+    <button
+      type="button"
+      className="setup__signout"
+      disabled={isSaving}
+      onClick={() => void attempt(onSignOut)}
+    >
+      {words.signOut}
+    </button>
+  );
 
   return (
     <>
       {!isFirstTime && <AppNav />}
       <main className="setup">
         <header className="setup__aside haze haze--day">
-          {isFirstTime && <span className="wordmark">agara</span>}
-          <div className="stack settle">
+          {/* Signing out is up here, in plain words, where it is seen, and not under Save where it was lost. */}
+          {isFirstTime && (
+            <div className="setup__bar">
+              <span className="wordmark">agara</span>
+              {signOut}
+            </div>
+          )}
+          <div className={isFirstTime ? "stack settle" : "setup__titlebar settle"}>
             <h1 className="title">{title}</h1>
-            {isFirstTime && <p className="lede">{words.setUpBody}</p>}
+            {isFirstTime ? <p className="lede">{words.setUpBody}</p> : signOut}
           </div>
         </header>
-        <form className="setup__form" onSubmit={save}>
+        <form className={`setup__form${isFirstTime ? "" : " setup__form--before"}`} onSubmit={save}>
           <fieldset className="setup__group">
-            <legend className="setup__legend" data-step="01">
+            <legend className="setup__legend">
               {words.groupYou}
             </legend>
             <Field label={words.name}>
@@ -102,7 +118,7 @@ export function SetupScreen({ me, onSave, onSignOut }: Props) {
           </fieldset>
 
           <fieldset className="setup__group">
-            <legend className="setup__legend" data-step="02">
+            <legend className="setup__legend">
               {words.groupVoice}
             </legend>
             <Field label={words.language}>
@@ -130,7 +146,7 @@ export function SetupScreen({ me, onSave, onSignOut }: Props) {
           </fieldset>
 
           <fieldset className="setup__group">
-            <legend className="setup__legend" data-step="03">
+            <legend className="setup__legend">
               {words.groupReach}
             </legend>
             <Field label={words.phone} note={words.phoneNote}>
@@ -157,7 +173,7 @@ export function SetupScreen({ me, onSave, onSignOut }: Props) {
           </fieldset>
 
           <fieldset className="setup__group">
-            <legend className="setup__legend" data-step="04">
+            <legend className="setup__legend">
               {words.quiet}
             </legend>
             <p className="note">{words.quietNote}</p>
@@ -201,18 +217,10 @@ export function SetupScreen({ me, onSave, onSignOut }: Props) {
             <button type="submit" className="button button--main" disabled={isSaving}>
               {isFirstTime ? words.finish : words.save}
             </button>
-            <button
-              type="button"
-              className="button button--plain"
-              disabled={isSaving}
-              onClick={() => void attempt(onSignOut)}
-            >
-              {words.signOut}
-            </button>
           </div>
         </form>
         {!isFirstTime && (
-          <div className="setup__form">
+          <div className="setup__form setup__form--after">
             <CalendarSection />
             <TastesSection />
           </div>

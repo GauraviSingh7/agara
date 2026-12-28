@@ -96,10 +96,11 @@ class PostgresMemories:
             cursor = db.cursor(row_factory=dict_row)
             await cursor.execute(
                 "select id, owner_id, person_id, sealed, created_at from memories"
-                f" where owner_id = %s {where} order by created_at limit {MOST_READ}",
+                f" where owner_id = %s {where} order by created_at desc limit {MOST_READ}",
                 (owner_id, *values),
             )
-            rows = await cursor.fetchall()
+            # The newest, if there are more than can be read; then oldest first, as promised.
+            rows = list(reversed(await cursor.fetchall()))
         return [fact for row in rows if (fact := self._opened(row))]
 
     def _opened(self, row: dict) -> Fact | None:

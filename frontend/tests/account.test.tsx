@@ -170,10 +170,22 @@ test("a connected calendar can be taken away", async () => {
   expect(await screen.findByRole("button", { name: "Connect Google Calendar" })).toBeTruthy();
 });
 
-test("on the real app, signing in with Google is on the landing's first screen", async () => {
+test("the first screen only invites, with Begin, and the one way in to Google is under it", async () => {
   const onSignIn = vi.fn(async () => {});
   render(<SignInScreen isDemo={false} hasFailed={false} onSignIn={onSignIn} />);
-  const first = document.querySelector(".landing") as HTMLElement;
-  await userEvent.click(within(first).getByRole("button", { name: "Continue with Google" }));
+  const first = within(document.querySelector(".landing") as HTMLElement);
+  const below = within(document.getElementById("sign-in") as HTMLElement);
+  // No second button for the same thing up there.
+  expect(first.queryByRole("button", { name: "Continue with Google" })).toBeNull();
+  expect(screen.getAllByRole("button", { name: "Continue with Google" })).toHaveLength(1);
+  expect(first.getByRole("link", { name: /Begin/ }).getAttribute("href")).toBe("#sign-in");
+
+  await userEvent.click(below.getByRole("button", { name: "Continue with Google" }));
   expect(onSignIn).toHaveBeenCalledOnce();
+});
+
+test("a sign-in that did not work says so, where the button is", async () => {
+  render(<SignInScreen isDemo={false} hasFailed onSignIn={async () => {}} />);
+  const below = within(document.getElementById("sign-in") as HTMLElement);
+  expect(below.getByRole("alert")).toBeTruthy();
 });

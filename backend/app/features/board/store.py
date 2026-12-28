@@ -25,6 +25,7 @@ class Item:
     state: State = "want"
     rating: int | None = None
     review: str | None = None
+    dedicated_to: str | None = None
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 

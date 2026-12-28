@@ -35,7 +35,7 @@ export function CalendarSection() {
   if (!link?.is_available) return null;
   return (
     <section className="setup__group" aria-labelledby="calendar-title">
-      <h2 id="calendar-title" className="setup__legend" data-step="05">
+      <h2 id="calendar-title" className="setup__legend">
         {words.title}
       </h2>
       {link.is_connected ? (

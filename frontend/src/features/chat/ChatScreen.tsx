@@ -6,6 +6,7 @@ import { useWords } from "../../voice/words";
 import { AgentCard } from "./AgentCard";
 import { getMessage, type Message } from "./api";
 import { Composer } from "./Composer";
+import { timeOf } from "./time";
 import { useChat } from "./useChat";
 
 /** Something to put in the message box, from outside the chat. A new `id` fills it again. */
@@ -96,7 +97,13 @@ export function ChatScreen({ title, corner, draft, people = DEMO_NAMES, onNews }
 
         <ol ref={list} className="chat__list" role="log">
           {chat.messages?.map((message, place, all) => (
-            <li key={message.id} className={`chat__message chat__message--${message.author}`}>
+            <li
+              key={message.id}
+              // Only the first of a run from one side has the point of the bubble, as in a chat app.
+              className={`chat__message chat__message--${message.author}${
+                all[place - 1]?.author === message.author ? " chat__message--run" : ""
+              }`}
+            >
               {message.author === "me" ? (
                 <Mine message={message} />
               ) : (
@@ -113,7 +120,11 @@ export function ChatScreen({ title, corner, draft, people = DEMO_NAMES, onNews }
             </li>
           ))}
           {chat.sending && (
-            <li className="chat__message chat__message--me">
+            <li
+              className={`chat__message chat__message--me${
+                chat.messages?.at(-1)?.author === "me" ? " chat__message--run" : ""
+              }`}
+            >
               <p className="bubble">{chat.sending}</p>
             </li>
           )}
@@ -164,7 +175,7 @@ function Hello({ people, onExample }: { people: string[]; onExample: (line: stri
 }
 
 function Mine({ message }: { message: Message }) {
-  const words = useWords().chat;
+  const { chat: words, locale } = useWords();
   // The chat reloads often, and a new link to the same note would cut off one that is playing.
   const [voice] = useState(message.voice_url);
   return (
@@ -179,6 +190,9 @@ function Mine({ message }: { message: Message }) {
         />
       )}
       {message.words && <p>{message.words}</p>}
+      <time className="bubble__time" dateTime={message.created_at}>
+        {timeOf(message.created_at, locale)}
+      </time>
     </div>
   );
 }

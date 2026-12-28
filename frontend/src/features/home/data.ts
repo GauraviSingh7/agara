@@ -1,5 +1,6 @@
 import { request } from "../../voice/http";
-import { listMessages, type Message, type PlaceOut, type Repeats, type Way } from "../chat/api";
+import type { TheirItem } from "../board/api";
+import { listMemories, listMessages, type Message, type PlaceOut, type Repeats, type Way } from "../chat/api";
 import { listPeople } from "../circle/api";
 import type { Kind as ThoughtKind } from "../../voice/thought";
 import { showSamples } from "./samples";
@@ -74,15 +75,21 @@ export const shareTime = (id: string, share: boolean) =>
 
 export interface Note {
   id: string;
+  /** What it says. */
   title: string;
+  /** Who it is about, by the name you call them. */
   about: string;
+  /** It is really kept, so it can be forgotten. A sample cannot. */
+  canForget?: boolean;
+  /** When it was written, for one that is kept. */
+  at?: string;
 }
 
 export type CoverTone = "rust" | "blue" | "red" | "ink";
 
 export interface Recommendation {
   id: string;
-  kind: "book" | "film" | "outing";
+  kind: "book" | "film" | "outing" | "music";
   title: string;
   byline: string;
   year: number | null;
@@ -94,12 +101,34 @@ export interface Recommendation {
   tone: CoverTone;
 }
 
+/** One thing they told their agent about a person. The agent really keeps it, so it can be forgotten. */
+export interface Told {
+  id: string;
+  personId: string;
+  label: string;
+  text: string;
+  /** Written by you, in Notes, and not something your agent has picked up. */
+  isWritten: boolean;
+  createdAt: string;
+}
+
+/**
+ * A file in the drawer. A real one is a person, with what you told your agent about them, what they
+ * have put on their board, and when you next talk. A sample, or one from a server that cannot list
+ * what it keeps, is only a line of text.
+ */
 export interface MemoryFile {
   id: string;
   label: string;
   text: string;
   /** The agent really keeps it, so it can be told to forget it. */
   canForget?: boolean;
+  told?: { id: string; text: string }[];
+  /** What you wrote yourself, in Notes. */
+  wrote?: { id: string; text: string }[];
+  /** Only what they let their linked people see: the server has already left out the rest. */
+  board?: TheirItem[];
+  next?: { at: string; isMeeting: boolean };
 }
 
 export interface Home {
@@ -110,6 +139,8 @@ export interface Home {
   notes: Note[];
   recommendations: Recommendation[];
   memories: MemoryFile[];
+  /** Everything told to the agent, from the server, or empty when it cannot say. */
+  told: Told[];
 }
 
 interface HomeRow {
@@ -147,15 +178,27 @@ interface NudgeRow {
  * Only /v1/home is needed. If the nudges or the chat cannot be read, there are just the samples.
  */
 export async function loadHome(): Promise<Home> {
-  const [{ people, next_call, reminders }, nudges, messages, added] = await Promise.all([
+  const [{ people, next_call, reminders }, nudges, messages, added, stored] = await Promise.all([
     request<HomeRow>("/v1/home"),
     request<NudgeRow[]>("/v1/nudges").catch(() => []),
     listMessages().catch(() => [] as Message[]),
     // Without it nobody can be edited for now, and everything else still works.
     listPeople().catch(() => []),
+    // Null from a server that cannot list them yet: then the chat is all there is to go by.
+    listMemories().catch(() => null),
   ]);
   const known = knownFrom(messages);
-  const kept = known.memories;
+  const told: Told[] = (stored ?? []).map((row) => ({
+    id: row.memory_id,
+    personId: row.person_id,
+    label: row.nickname,
+    text: row.words,
+    isWritten: row.kind === "written",
+    createdAt: row.created_at,
+  }));
+  const kept: MemoryFile[] = stored
+    ? told.map(({ id, label, text }) => ({ id, label, text, canForget: true }))
+    : known.memories;
   const samples = showSamples();
   const own = new Set(added.map((person) => person.id));
   return {
@@ -199,10 +242,18 @@ export async function loadHome(): Promise<Home> {
       // Samples, after the real ones, until there is enough to fill the panel.
       ...(samples ? placeholderUpdates() : []),
     ],
-    notes: samples ? placeholderNotes() : [],
+    // What you wrote yourself, the newest first. The samples follow, if there are any.
+    notes: [
+      ...told
+        .filter((one) => one.isWritten)
+        .slice(0, MOST_NOTES)
+        .map(({ id, label, text, createdAt }): Note => ({ id, title: text, about: label, canForget: true, at: createdAt })),
+      ...(samples ? placeholderNotes() : []),
+    ],
     recommendations: samples ? placeholderRecommendations() : [],
     // What the agent really keeps comes first, and can be forgotten. The placeholders follow.
     memories: [...kept, ...(samples ? placeholderMemories() : [])],
+    told,
   };
 }
 
@@ -256,8 +307,8 @@ function placeholderUpdates(): Update[] {
 
 function placeholderNotes(): Note[] {
   return [
-    { id: "n1", title: "Dadi likes calls after 5:00 pm", about: "About Dadi" },
-    { id: "n2", title: "Kabir is learning the tabla", about: "About Kabir" },
+    { id: "n1", title: "Dadi likes calls after 5:00 pm", about: "Dadi" },
+    { id: "n2", title: "Kabir is learning the tabla", about: "Kabir" },
   ];
 }
 
@@ -288,6 +339,8 @@ function placeholderMemories(): MemoryFile[] {
 }
 
 const MOST_UPDATES = 8;
+/** On the home page: the latest few. All of them are in Memories. */
+const MOST_NOTES = 4;
 
 /** What has come in from other people, newest first. Each call is shown once, as its latest card. */
 function updatesFrom(messages: Message[]): Update[] {

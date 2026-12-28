@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from app.features.calls import talks
-from app.features.memories.models import Fact
+from app.features.memories.models import TIMES, Fact
 from app.features.memories.service import about_times, next_birthday
 from app.features.moments import service as moments
 from app.features.moments import weekly
@@ -181,7 +181,7 @@ async def _card(
             lines = await _memory_lines(ctx, me, [fact] if fact else [])
             return MemoryOut(
                 memory=lines[0] if lines else None,
-                is_used_for_times=bool(fact) and fact.kind != "note",
+                is_used_for_times=bool(fact) and fact.kind in TIMES,
                 reminds_at=await next_birthday(ctx, fact) if fact else None,
                 is_changed=card.is_changed,
             )

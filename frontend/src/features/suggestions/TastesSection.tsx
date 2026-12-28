@@ -33,7 +33,7 @@ export function TastesSection() {
   if (!loaded) return null;
   return (
     <section ref={section} id="tastes" className="setup__group" aria-labelledby="tastes-title">
-      <h2 id="tastes-title" className="setup__legend" data-step="06">
+      <h2 id="tastes-title" className="setup__legend">
         {words.title}
       </h2>
       <p className="note">{words.private}</p>

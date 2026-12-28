@@ -1,5 +1,9 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { whenOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
+import type { TheirItem } from "../board/api";
+import { addedOn } from "../board/dates";
+import { useBoardWords } from "../board/words";
 import type { MemoryFile } from "./data";
 
 /** A bundle of envelopes, one per person. Pick one and its note slides out, ready to read. */
@@ -46,7 +50,7 @@ export function Archive({
                   file={file}
                   heading={words.record(index + 1, files.length)}
                   isOpen={isOpen}
-                  onForget={file.canForget ? onForget : undefined}
+                  onForget={file.canForget || file.told ? onForget : undefined}
                 />
                 <div className="envelope__front" aria-hidden="true" />
               </li>
@@ -76,36 +80,134 @@ function Note({
   const chatWords = useWords().chat;
   const forget = chatWords.memory;
   const [hasFailed, setHasFailed] = useState(false);
-  const typed = useTyped(file.text, isOpen);
+  const isReal = Boolean(file.told || file.wrote || file.board || file.next);
+  const typed = useTyped(file.text, isOpen && !isReal);
+
+  const forgetOne = (id: string) => {
+    setHasFailed(false);
+    onForget?.(id).catch(() => setHasFailed(true));
+  };
+
   return (
     <article className="note-card" aria-hidden={!isOpen} inert={!isOpen}>
       <div className="note-card__top">
         <p className="note-card__head">{heading}</p>
-        {onForget && (
+        {!isReal && onForget && file.canForget && (
           <button
             type="button"
             className="note-card__forget"
             aria-label={forget.forgetThis(file.text)}
-            onClick={() => {
-              setHasFailed(false);
-              onForget(file.id).catch(() => setHasFailed(true));
-            }}
+            onClick={() => forgetOne(file.id)}
           >
             {forget.forget}
           </button>
         )}
       </div>
-      <p className="note-card__text" aria-hidden="true">
-        {typed}
-        {isOpen && <span className="note-card__caret" />}
-      </p>
-      {isOpen && <p className="sr-only">{file.text}</p>}
+      {isReal ? (
+        <FileParts file={file} canForget={Boolean(onForget)} onForget={forgetOne} />
+      ) : (
+        <>
+          <p className="note-card__text" aria-hidden="true">
+            {typed}
+            {isOpen && <span className="note-card__caret" />}
+          </p>
+          {isOpen && <p className="sr-only">{file.text}</p>}
+        </>
+      )}
       {hasFailed && (
         <p className="note-card__problem" role="alert">
           {chatWords.failed}
         </p>
       )}
     </article>
+  );
+}
+
+/** A person's file: what you told your agent, what they put on their board, and when you next talk. */
+function FileParts({
+  file,
+  canForget,
+  onForget,
+}: {
+  file: MemoryFile;
+  canForget: boolean;
+  onForget: (id: string) => void;
+}) {
+  const words = useWords();
+  const forget = words.chat.memory;
+  const told = file.told ?? [];
+  const wrote = file.wrote ?? [];
+  const board = file.board ?? [];
+  const parts = [
+    { title: words.home.memoryWrote, lines: wrote },
+    { title: words.home.memoryTold, lines: told },
+  ];
+  return (
+    <div className="note-card__parts">
+      {parts
+        .filter((part) => part.lines.length > 0)
+        .map((part) => (
+          <section key={part.title} className="note-card__part">
+            <h3 className="note-card__subhead">{part.title}</h3>
+            <ul className="note-card__list">
+              {part.lines.map((one) => (
+                <li key={one.id} className="note-card__line">
+                  <span>{one.text}</span>
+                  {canForget && (
+                    <button
+                      type="button"
+                      className="note-card__forget"
+                      aria-label={forget.forgetThis(one.text)}
+                      onClick={() => onForget(one.id)}
+                    >
+                      {forget.forget}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      {board.length > 0 && (
+        <section className="note-card__part">
+          <h3 className="note-card__subhead">{words.home.memoryBoard(file.label)}</h3>
+          <ul className="note-card__list">
+            {board.map((item) => (
+              <BoardLine key={item.id} item={item} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {file.next && (
+        <section className="note-card__part">
+          <p className="note-card__line">
+            {(file.next.isMeeting ? words.home.memoryNextMeeting : words.home.memoryNext)(
+              whenOf(file.next.at, words.locale),
+            )}
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** One thing they put on their board: what it is, how they rated it, and who it is for. */
+function BoardLine({ item }: { item: TheirItem }) {
+  const words = useBoardWords();
+  const { locale } = useWords();
+  const isDone = item.state === "done";
+  const stars = isDone && item.rating ? "★".repeat(item.rating) + "☆".repeat(5 - item.rating) : "";
+  const added = addedOn(item.created_at, locale);
+  return (
+    <li className="note-card__line note-card__line--board">
+      <span>{(isDone ? words.memoryDid : words.memoryWant)[item.kind](item.title)}</span>
+      {(stars || item.dedicated_to || added) && (
+        <span className="note-card__meta">
+          {[stars, item.dedicated_to && words.forName(item.dedicated_to), added].filter(Boolean).join(" · ")}
+        </span>
+      )}
+      {isDone && item.review && <span className="note-card__meta">“{item.review}”</span>}
+    </li>
   );
 }
 

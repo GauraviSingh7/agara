@@ -1,9 +1,15 @@
 /**
- * Whether to show sample content: invented updates, free times, notes, books, films and memories, so
- * that the screens can be seen and used before the real data behind them exists.
+ * Whether to show sample content: invented updates, notes, books, films and memories, so that the screens
+ * can be seen and used before the real data behind them exists.
  *
- * It is on unless the build says otherwise: `VITE_SHOW_SAMPLES=false npm run build`. The Docker image
- * says so, so a public address never shows anybody something made up about their own family. It is
- * read each time rather than once, so a test can change it.
+ * Left unsaid, it is on while developing (`npm run dev`) and off in every build, so that nothing made up
+ * about somebody's family can reach a public address by a build that forgot to say so. To see them in a
+ * build, `VITE_SHOW_SAMPLES=true npm run build`, and to hide them while developing, `VITE_SHOW_SAMPLES=false`.
+ * The Docker image says false as well. It is read each time rather than once, so a test can change it.
  */
-export const showSamples = (): boolean => import.meta.env.VITE_SHOW_SAMPLES !== "false";
+export const showSamples = (): boolean => {
+  const said = import.meta.env.VITE_SHOW_SAMPLES;
+  if (said === "true") return true;
+  if (said === "false") return false;
+  return import.meta.env.DEV;
+};

@@ -29,6 +29,11 @@ export function guessFrom(url: URL): { kind: Kind | null; title: string } {
     return { kind: "book", title: parts.includes("show") ? asTitle(after("show").replace(/^\d+[-.]?/, "")) : "" };
   }
   if (on("imdb.com")) return { kind: "film", title: "" };
+  // Spotify's title is read by its own oEmbed. Apple Music says it in the address.
+  if (on("spotify.com")) return { kind: "music", title: "" };
+  if (on("music.apple.com")) {
+    return { kind: "music", title: parts.includes("album") ? asTitle(after("album").replace(/^\d+$/, "")) : "" };
+  }
   if (on("district.in")) return { kind: "outing", title: "" };
   return { kind: null, title: "" };
 }
@@ -54,5 +59,6 @@ export function whereToLook({ kind, title, link }: Item): { href: string; site: 
   const asked = encodeURIComponent(title);
   if (kind === "film") return { href: `https://letterboxd.com/search/films/${asked}/`, site: "Letterboxd" };
   if (kind === "book") return { href: `https://www.goodreads.com/search?q=${asked}`, site: "Goodreads" };
+  if (kind === "music") return { href: `https://open.spotify.com/search/${asked}`, site: "Spotify" };
   return { href: "https://www.district.in/", site: "District" };
 }

@@ -77,9 +77,11 @@
   border-color: var(--color-line-strong);
 }
 
+/* On hover it stays an outline, only darker and with a light tint inside. Filled black it would look like the
+   main button beside it, which is the one thing it must never look like. */
 .button--quiet:hover:not(:disabled) {
-  background: var(--color-ink);
-  color: var(--color-paper);
+  border-color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-ink) 7%, transparent);
 }
 
 .button--plain {

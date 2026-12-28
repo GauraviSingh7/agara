@@ -270,6 +270,27 @@ const send = <T>(path: string, method: "POST" | "PUT", body: unknown) =>
 
 export const listMessages = () => request<Message[]>(CHAT_PATH);
 
+/** One thing they told their agent, and who it is about. The whole list, not what the chat still shows. */
+export interface MemoryRow {
+  memory_id: string;
+  person_id: string;
+  nickname: string;
+  /** `written` is a note you wrote yourself, in Notes. The others are what your agent keeps. */
+  kind: "good_time" | "bad_time" | "note" | "written";
+  words: string;
+  created_at: string;
+}
+
+export const listMemories = () => request<MemoryRow[]>("/v1/memories");
+
+/** A note you write yourself about someone in your circle. It is kept like what you tell your agent. */
+export const writeNote = (personId: string, words: string) =>
+  request<MemoryRow>("/v1/memories", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ person_id: personId, words }),
+  });
+
 export const listNewer = (than: string) =>
   request<Message[]>(`${CHAT_PATH}?since=${encodeURIComponent(than)}`);
 

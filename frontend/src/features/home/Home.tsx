@@ -101,7 +101,7 @@ export function Home({ name, agentName }: HomeProps) {
         {home && (
           <>
             <PostIts friends={home.friends} onAsk={(person) => say(words.callNow(person))} />
-            {home.notes.length > 0 && <Notes notes={home.notes} />}
+            <Notes notes={home.notes} people={home.friends} onChanged={reload} />
           </>
         )}
       </main>
