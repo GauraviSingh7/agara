@@ -104,18 +104,43 @@ def test_only_the_people_ticked_are_added_and_the_rest_forgotten(client, google)
 
 def test_someone_who_cannot_be_added_is_said_so_and_the_rest_still_are(client, google):  # noqa: F811
     google.connections = [
-        {"names": [{"displayName": "Chachi"}], "phoneNumbers": [{"value": "12"}]},
+        {"names": [{"displayName": "12"}], "phoneNumbers": [{"value": "+91 91234 56789"}]},
         {"names": [{"displayName": "Bua"}]},
     ]
     finish(client, start(client))
     ids = [c["id"] for c in client.get("/v1/contacts", headers=HEADERS).json()["contacts"]]
     answer = add(client, HEADERS, {"ids": ids, "language": "hi-IN"}).json()
     assert [p["nickname"] for p in answer["added"]] == ["Bua"]
-    why = "Write the number with its country code, such as +91 98765 43210."
-    assert answer["skipped"] == [{"name": "Chachi", "why": why}]
+    assert answer["skipped"] == [{"name": "12", "why": "Write the name you call them by."}]
     # Without a number, Bua can only be reached once one is added.
     bua = client.get("/v1/people", headers=HEADERS).json()[0]
     assert (bua["phone"], bua["has_whatsapp"]) == (None, False)
+
+
+def test_a_number_without_its_country_code_is_left_out(client, google):  # noqa: F811
+    google.connections = [
+        {"names": [{"displayName": "Chachi"}], "phoneNumbers": [{"value": "98765 43210"}]},
+    ]
+    finish(client, start(client))
+    ids = [c["id"] for c in client.get("/v1/contacts", headers=HEADERS).json()["contacts"]]
+    answer = add(client, HEADERS, {"ids": ids, "language": "hi-IN"}).json()
+    assert (answer["without_number"], answer["skipped"]) == (["Chachi"], [])
+    # Never guessed. A link still works, as WhatsApp then asks which chat to send it in.
+    chachi = client.get("/v1/people", headers=HEADERS).json()[0]
+    assert (chachi["phone"], chachi["has_whatsapp"]) == (None, True)
+
+
+def test_each_person_keeps_their_own_language(client, google):  # noqa: F811
+    finish(client, start(client))
+    contacts = client.get("/v1/contacts", headers=HEADERS).json()["contacts"]
+    ids = {c["name"]: c["id"] for c in contacts}
+    ticked = [ids["Nani"], ids["Riya Sharma"]]
+    body = {"ids": ticked, "language": "en-IN", "languages": {ids["Nani"]: "hi-IN"}}
+    added = add(client, HEADERS, body).json()["added"]
+    assert {p["nickname"]: p["language"] for p in added} == {
+        "Nani": "hi-IN",
+        "Riya Sharma": "en-IN",
+    }
 
 
 def test_someone_elses_list_cannot_be_used(client, google):  # noqa: F811

@@ -653,7 +653,7 @@ test("with samples off, nothing invented is shown anywhere", async () => {
     open();
     const updates = (await screen.findByRole("heading", { name: /^Updates/ })).closest("section") as HTMLElement;
     expect(within(updates).getByText("Nothing new right now.")).toBeTruthy();
-    expect(screen.getByText("Link with someone to share when you’re free.")).toBeTruthy();
+    expect(screen.getByText("To share when you’re free, first link with someone: choose them above, and tap “Link with…” under their name.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Explore" })).toBeNull();
     expect(screen.getByRole("link", { name: "Memories" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Notes" })).toBeNull();

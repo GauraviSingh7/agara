@@ -41,15 +41,18 @@ export interface Contact {
 export interface Imported {
   added: AddedPerson[];
   skipped: { name: string; why: string }[];
+  /** Added, but without their number, as it had no country code. */
+  without_number: string[];
 }
 
 /** Where to send the browser, to let Agara read your contacts once. */
 export const connectContacts = () =>
   request<{ url: string }>("/v1/contacts/connect", { method: "POST" });
 export const heldContacts = () => request<{ contacts: Contact[] }>("/v1/contacts");
-export const addContacts = (ids: string[], language: string) =>
+/** `languages` is what each person reads and hears, by contact id. `language` is for the rest. */
+export const addContacts = (ids: string[], language: string, languages: Record<string, string>) =>
   request<Imported>("/v1/contacts/add", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ids, language }),
+    body: JSON.stringify({ ids, language, languages }),
   });

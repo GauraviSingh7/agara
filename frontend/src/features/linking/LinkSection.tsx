@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HttpError } from "../../voice/http";
 import { confirmLink, type Invite, makeInvite, undoLink } from "./api";
 import { useLinks } from "./useLinks";
 import { useLinkWords } from "./words";
+import "./linking.css";
 
 /** On someone's page: invite them, say that it is them, or unlink. It sits in that page's form, so
  * it takes its group styling. */
@@ -14,6 +15,13 @@ export function LinkSection({ personId, name }: { personId: string; name: string
   const [isAsking, setIsAsking] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+
+  // Home's "Link with…" leads straight here, past the form above it, once there is something to show.
+  const section = useRef<HTMLElement>(null);
+  const hasLoaded = links !== null;
+  useEffect(() => {
+    if (hasLoaded && window.location.hash === "#link") section.current?.scrollIntoView();
+  }, [hasLoaded]);
 
   const act = async (work: () => Promise<unknown>) => {
     setIsBusy(true);
@@ -52,7 +60,7 @@ export function LinkSection({ personId, name }: { personId: string; name: string
   );
 
   return (
-    <section className="setup__group" aria-labelledby="link-title">
+    <section ref={section} className="setup__group link-section" aria-labelledby="link-title">
       <h2 id="link-title" className="setup__legend" data-step="04">
         {words.title}
       </h2>

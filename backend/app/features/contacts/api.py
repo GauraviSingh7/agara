@@ -19,6 +19,7 @@ from app.features.circle.models import PersonIn, PersonOut
 from app.features.moments.models import now
 from app.voice.context import Context, Owner
 from app.voice.errors import Refused
+from app.voice.phone import international
 
 from . import CONTACTS_SCOPE, google
 from .picks import Picks
@@ -51,8 +52,10 @@ class ContactsOut(BaseModel):
 
 class AddIn(BaseModel):
     ids: list[str]
-    # The language to talk to them in. It can be changed for each person later.
+    # The language to talk to them in, for everyone who has none of their own in `languages`.
     language: str
+    # By contact ID. Dadi may read Hindi and Riya English.
+    languages: dict[str, str] = {}
 
 
 class SkippedOut(BaseModel):
@@ -63,6 +66,8 @@ class SkippedOut(BaseModel):
 class AddedOut(BaseModel):
     added: list[PersonOut]
     skipped: list[SkippedOut]
+    # Added, but their number had no country code. It is left out: guessing could ring a stranger.
+    without_number: list[str]
 
 
 @router.post("/connect")
@@ -124,13 +129,15 @@ async def add(ctx: Context, people: People, owner: Owner, picks: Held, body: Add
     chosen = set(body.ids)
     added: list[PersonOut] = []
     skipped: list[SkippedOut] = []
+    without_number: list[str] = []
     for pick in picks.of(owner):
         if pick.id not in chosen:
             continue
+        phone = international(pick.phone)
         new = PersonIn(
             nickname=pick.name,
-            language=body.language,
-            phone=pick.phone,
+            language=body.languages.get(pick.id, body.language),
+            phone=phone,
             has_whatsapp=pick.phone is not None,
         )
         try:
@@ -139,8 +146,10 @@ async def add(ctx: Context, people: People, owner: Owner, picks: Held, body: Add
             skipped.append(SkippedOut(name=pick.name, why=str(problem)))
             continue
         added.append(PersonOut.model_validate(asdict(person)))
+        if pick.phone and phone is None:
+            without_number.append(person.nickname)
     picks.forget(owner)
-    return AddedOut(added=added, skipped=skipped)
+    return AddedOut(added=added, skipped=skipped, without_number=without_number)
 
 
 @router.delete("", status_code=204)

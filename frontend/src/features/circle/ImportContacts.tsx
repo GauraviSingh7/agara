@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AppNav } from "../../ui/AppNav";
 import { useWords } from "../../voice/words";
+import { LANGUAGES } from "../auth/SetupScreen";
 import { addContacts, connectContacts, heldContacts, type Contact, type Imported } from "./api";
 import { useCircleWords } from "./words";
 
@@ -19,6 +20,8 @@ export function ImportContacts() {
   const status = query.get("contacts");
   const [contacts, setContacts] = useState<Contact[] | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  // What each of them reads and hears, where it is not the app's own language.
+  const [languages, setLanguages] = useState<Record<string, string>>({});
   const [find, setFind] = useState("");
   const [result, setResult] = useState<Imported | null>(null);
   const [isBusy, setIsBusy] = useState(false);
@@ -50,7 +53,7 @@ export function ImportContacts() {
     setIsBusy(true);
     setHasFailed(false);
     try {
-      setResult(await addContacts(chosen, locale));
+      setResult(await addContacts(chosen, locale, languages));
     } catch {
       setHasFailed(true);
     } finally {
@@ -74,6 +77,9 @@ export function ImportContacts() {
         {result ? (
           <div className="stack" role="status">
             <p className="lede">{words.importAdded(result.added.map((person) => person.nickname))}</p>
+            {result.without_number.length > 0 && (
+              <p>{words.importWithoutNumber(result.without_number)}</p>
+            )}
             {result.skipped.map(({ name, why }) => (
               <p key={name} className="note">
                 {name}: {why}
@@ -128,6 +134,24 @@ export function ImportContacts() {
                       <span className="note import__phone">{contact.phone ?? words.importNoNumber}</span>
                     </span>
                   </label>
+                  {chosen.includes(contact.id) && (
+                    <label className="import__language">
+                      <span className="note">{words.language}</span>
+                      <select
+                        aria-label={words.importLanguageOf(contact.name)}
+                        value={languages[contact.id] ?? locale}
+                        onChange={(event) =>
+                          setLanguages((before) => ({ ...before, [contact.id]: event.target.value }))
+                        }
+                      >
+                        {Object.entries(LANGUAGES).map(([code, name]) => (
+                          <option key={code} value={code}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </li>
               ))}
             </ul>

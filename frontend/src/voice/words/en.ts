@@ -199,7 +199,7 @@ export const en = {
     },
     freeTimes: "Free now",
     freeTimesBody: "Pick someone for a call. You’ll only see a match if you both share. Sharing lasts up to 30 minutes.",
-    noFreeTimes: "Link with someone to share when you’re free.",
+    noFreeTimes: "To share when you’re free, first link with someone: choose them above, and tap “Link with…” under their name.",
     shareFree: (name: string) => `Share with ${name}`,
     stopFree: (name: string) => `Stop sharing with ${name}`,
     sharingUntil: (time: string) => `You’re sharing until ${time}.`,

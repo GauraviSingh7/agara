@@ -1133,3 +1133,19 @@
 .import__phone {
   display: block;
 }
+
+.import__language {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px 14px 40px;
+}
+
+.import__language select {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--color-line-strong);
+  border-radius: 0;
+  background: var(--color-raised);
+  font-size: 16px;
+}
