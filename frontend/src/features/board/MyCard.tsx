@@ -146,6 +146,14 @@ export function MyCard({ item, startsWithReview, onChanged, onDone, onFindTime, 
           >
             {!isDone ? words.markDone[item.kind] : item.rating || item.review ? words.editReview : words.addReview}
           </button>
+          <button
+            type="button"
+            className="board-item__action board-item__action--remove"
+            aria-expanded={open === "remove"}
+            onClick={() => setOpen(open === "remove" ? null : "remove")}
+          >
+            {words.remove}
+          </button>
           {!item.picture && item.kind !== "outing" && (
             <button type="button" className="board-item__action" disabled={isBusy} onClick={() => void findPicture()}>
               {words.findPicture}
@@ -161,14 +169,6 @@ export function MyCard({ item, startsWithReview, onChanged, onDone, onFindTime, 
               {words.again}
             </button>
           )}
-          <button
-            type="button"
-            className="board-item__action"
-            aria-expanded={open === "remove"}
-            onClick={() => setOpen(open === "remove" ? null : "remove")}
-          >
-            {words.remove}
-          </button>
         </div>
       )}
 
