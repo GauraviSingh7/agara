@@ -54,18 +54,29 @@
   height: 22px;
 }
 
-/* Two switches on one row where there is room. Where there is not, the second goes below the first as a
-   whole, switch and words together, and the words never wrap beside a switch that stays above. */
+/* Two switches on one row where there is room, in equal columns so that each switch stays where it is
+   whatever its words say. The words stay on one line; on a phone,
+   where two do not fit, they may wrap. */
 .board__switches {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: 0 24px;
+  gap: 0 12px;
+}
+
+.board__switches .switch {
+  gap: 8px;
 }
 
 .board__switches .switch__text {
-  font-size: 15px;
+  font-size: 13.5px;
   white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .board__switches .switch__text {
+    white-space: normal;
+  }
 }
 
 /* Which of your lists: tabs, with a line under the open one. */
@@ -245,6 +256,11 @@
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;
+}
+
+.board-item__action--remove:hover,
+.board-item__action--remove:focus-visible {
+  color: var(--color-red);
 }
 
 .board__stars {
