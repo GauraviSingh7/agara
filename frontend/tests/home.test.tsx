@@ -40,6 +40,9 @@ let messages: object[];
 let calendar: object;
 let events: object[] | null;
 let offers: object[];
+/** What the server says the agent keeps, or null for a server that cannot list it. */
+let kept: object[] | null;
+let board: object;
 
 const agent = (id: string, card: unknown) => ({
   id,
@@ -81,6 +84,8 @@ beforeEach(() => {
   calendar = { is_available: true, is_connected: false, email: null };
   events = [];
   offers = [];
+  kept = [];
+  board = { items: [], shared: [], linked: [] };
   vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? "GET"} ${path}`);
     if (init?.method === "DELETE" && /^\/v1\/(moments\/[^/]+\/weekly|memories\/[^/]+)$/.test(path)) {
@@ -94,7 +99,8 @@ beforeEach(() => {
       return events ? json(events) : json({ detail: "down" }, 503);
     }
     if (path === "/v1/home") return isDown ? json({ detail: "down" }, 500) : json(home);
-    if (path === "/v1/board") return json({ items: [], shared: [], linked: [] });
+    if (path === "/v1/board") return json(board);
+    if (path === "/v1/memories") return kept ? json(kept) : json({ detail: "no" }, 404);
     if (path === "/v1/home/free-now") return json(offers);
     if (path === "/v1/home/free-now/p1") {
       const until = new Date(Date.now() + 600000).toISOString();
@@ -631,10 +637,14 @@ test("a reminder that repeats says how often", async () => {
   await waitFor(() => expect(section.getByText(/^Every Sunday/)).toBeTruthy());
 });
 
+const MEMORY = (id: string, who: string, words: string, person = "p1", kind = "note") => ({
+  memory_id: id, person_id: person, nickname: who, kind, words, created_at: "2026-12-20T10:00:00Z",
+});
+/** One that was written in Notes, and not told to the agent. */
+const WRITTEN = (id: string, who: string, words: string, person = "p1") => MEMORY(id, who, words, person, "written");
+
 test("memories the agent really keeps come first, can be forgotten, and the placeholders still follow", async () => {
-  messages = [
-    agent("a1", { kind: "memory", memory: { memory_id: "k1", nickname: "Riya", words: "Riya prefers evenings" }, is_used_for_times: true, reminds_at: null, is_changed: false }),
-  ];
+  kept = [MEMORY("k1", "Riya", "Riya prefers evenings")];
   open("/memories");
   const files = await screen.findAllByRole("button", { name: /^Open / });
   expect(files[0]?.getAttribute("aria-label")).toBe("Open Riya");
@@ -642,6 +652,80 @@ test("memories the agent really keeps come first, can be forgotten, and the plac
   expect(screen.getByRole("button", { name: "Open Kabir" })).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Forget this: Riya prefers evenings" }));
   await waitFor(() => expect(calls).toContain("DELETE /v1/memories/k1"));
+});
+
+test("a memory from long ago still shows, as the list is all of them and not only what the chat still has", async () => {
+  // The chat shows its latest messages only, and none of them is about this.
+  messages = [agent("a1", { kind: "thought", nickname: "Nana", is_mine: false, has_app: true, thought: { kind: "text" }, thought_id: null })];
+  kept = [MEMORY("k9", "Dadi", "Dadi's birthday is on 4 March", "p2")];
+  open("/memories");
+  // The first file is open already, and it is the real one: the invented Dadi comes after it.
+  expect(await screen.findByRole("button", { name: "Forget this: Dadi's birthday is on 4 March" })).toBeTruthy();
+});
+
+test("a server that cannot list memories yet still shows what the chat knows of them", async () => {
+  kept = null;
+  messages = [
+    agent("a1", { kind: "memory", memory: { memory_id: "k1", nickname: "Riya", words: "Riya prefers evenings" }, is_used_for_times: true, reminds_at: null, is_changed: false }),
+  ];
+  open("/memories");
+  expect((await screen.findAllByRole("button", { name: "Open Riya" })).length).toBeGreaterThan(0);
+  expect(screen.getByRole("button", { name: "Forget this: Riya prefers evenings" })).toBeTruthy();
+});
+
+test("a person's file has what you told your agent, what they put on their board, and the next call", async () => {
+  kept = [MEMORY("k1", "Riya", "Riya prefers evenings"), MEMORY("k2", "Riya", "Riya's birthday is on 4 March")];
+  board = {
+    items: [],
+    linked: [{ person_id: "p1", nickname: "Riya" }],
+    shared: [
+      {
+        id: "b1", kind: "film", title: "Piku", byline: null, year: null, picture: null, link: null, is_private: false,
+        state: "done", rating: 4, review: "Lovely", dedicated_to: "Dadi", created_at: "2026-12-20T10:00:00Z",
+        person_id: "p1", nickname: "Riya", me_too: false,
+      },
+      {
+        id: "b2", kind: "music", title: "Tum Hi Ho", byline: null, year: null, picture: null, link: null, is_private: false,
+        state: "want", rating: null, review: null, dedicated_to: null, created_at: "2026-12-21T10:00:00Z",
+        person_id: "p1", nickname: "Riya", me_too: false,
+      },
+    ],
+  };
+  open("/memories");
+  // The first is the real one. An invented Riya follows it.
+  const file = (await screen.findAllByRole("button", { name: "Open Riya" }))[0] as HTMLElement;
+  const card = within(file.closest("li") as HTMLElement);
+  expect(card.getByText("What you told your agent")).toBeTruthy();
+  expect(card.getByText("Riya prefers evenings")).toBeTruthy();
+  expect(card.getByText("Riya's birthday is on 4 March")).toBeTruthy();
+  expect(card.getByText("What Riya put on their board")).toBeTruthy();
+  expect(card.getByText("Watched Piku")).toBeTruthy();
+  expect(card.getByText(/★★★★☆ · For Dadi/)).toBeTruthy();
+  expect(card.getByText("“Lovely”")).toBeTruthy();
+  expect(card.getByText("Wants to listen to Tum Hi Ho")).toBeTruthy();
+  expect(card.getByText(/^Next call: /)).toBeTruthy();
+  // Only what was told to the agent can be forgotten. What they put up is theirs.
+  expect(card.getAllByRole("button", { name: /^Forget this/ })).toHaveLength(2);
+});
+
+test("one person gets one file, whoever the things in it came from", async () => {
+  kept = [MEMORY("k1", "Riya", "Riya prefers evenings")];
+  board = {
+    items: [], linked: [],
+    shared: [{
+      id: "b1", kind: "book", title: "Dune", byline: null, year: null, picture: null, link: null, is_private: false,
+      state: "want", rating: null, review: null, dedicated_to: null, created_at: "2026-12-20T10:00:00Z",
+      person_id: "p1", nickname: "Riya", me_too: false,
+    }],
+  };
+  vi.stubEnv("VITE_SHOW_SAMPLES", "false");
+  try {
+    open("/memories");
+    await screen.findByRole("button", { name: "Open Riya" });
+    expect(screen.getAllByRole("button", { name: "Open Riya" })).toHaveLength(1);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 test("only a memory the agent really keeps can be forgotten, not a placeholder one", async () => {
@@ -661,7 +745,10 @@ test("with samples off, nothing invented is shown anywhere", async () => {
     expect(screen.getByText("To share when you’re free, first link with someone: choose them above, and tap “Link with…” under their name.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Explore" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Memories" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Notes" })).toBeNull();
+    // Notes is where you write them, so it is there, and has none of the invented ones in it.
+    expect(screen.getByRole("heading", { name: "Notes" })).toBeTruthy();
+    expect(screen.getByText(/Nothing noted yet/)).toBeTruthy();
+    expect(screen.queryByText("Dadi likes calls after 5:00 pm")).toBeNull();
     cleanup();
 
     open("/explore");
@@ -678,13 +765,126 @@ test("with samples off, nothing invented is shown anywhere", async () => {
 test("with samples off, real memories are still shown, and can still be forgotten", async () => {
   vi.stubEnv("VITE_SHOW_SAMPLES", "false");
   try {
-    messages = [
-      agent("a1", { kind: "memory", memory: { memory_id: "k1", nickname: "Riya", words: "Riya prefers evenings" }, is_used_for_times: false, reminds_at: null, is_changed: false }),
-    ];
+    kept = [MEMORY("k1", "Riya", "Riya prefers evenings")];
     open("/memories");
     expect(await screen.findByRole("button", { name: "Open Riya" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Open Kabir" })).toBeNull();
     expect(screen.getByRole("button", { name: "Forget this: Riya prefers evenings" })).toBeTruthy();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+// Notes: write one yourself, about someone in your circle.
+
+const noteBox = () => screen.getByLabelText("Write a note") as HTMLInputElement;
+
+test("you can write a note about someone, and it is sent to be kept", async () => {
+  open();
+  await screen.findByRole("heading", { name: "Notes" });
+  await userEvent.type(noteBox(), "  Dadi likes calls after 5 pm ");
+  await userEvent.selectOptions(screen.getByLabelText("About"), "p2");
+  expect(screen.getByRole("button", { name: "Add note" })).toHaveProperty("disabled", false);
+  const sent = new Promise<string>((resolve) => {
+    const before = globalThis.fetch;
+    vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
+      if (path === "/v1/memories" && init?.method === "POST") {
+        resolve(String(init.body));
+        kept = [WRITTEN("n1", "Dadi", "Dadi likes calls after 5 pm", "p2")];
+        return json(kept[0], 201);
+      }
+      return before(path, init);
+    });
+  });
+  await userEvent.click(screen.getByRole("button", { name: "Add note" }));
+  expect(JSON.parse(await sent)).toEqual({ person_id: "p2", words: "Dadi likes calls after 5 pm" });
+  // It is on the page at once, and the box is clear for the next.
+  expect(await screen.findByText("Dadi likes calls after 5 pm")).toBeTruthy();
+  expect(noteBox().value).toBe("");
+});
+
+test("nothing is written when there are no words, or nobody to write about", async () => {
+  open();
+  await screen.findByRole("heading", { name: "Notes" });
+  expect(screen.getByRole("button", { name: "Add note" })).toHaveProperty("disabled", true);
+  await userEvent.type(noteBox(), "   ");
+  expect(screen.getByRole("button", { name: "Add note" })).toHaveProperty("disabled", true);
+  cleanup();
+
+  home = { people: [], next_call: null, reminders: [] };
+  open();
+  expect(await screen.findByText(/first, and then you can write notes about them/)).toBeTruthy();
+  expect(screen.queryByLabelText("Write a note")).toBeNull();
+});
+
+test("every note has a remove button, and removing one you kept forgets it for good", async () => {
+  kept = [WRITTEN("n1", "Riya", "Riya prefers evenings"), WRITTEN("n2", "Dadi", "Dadi likes chai", "p2")];
+  open();
+  await userEvent.click(await screen.findByRole("button", { name: "Remove: Riya prefers evenings" }));
+  await waitFor(() => expect(calls).toContain("DELETE /v1/memories/n1"));
+  expect(screen.getByRole("button", { name: "Remove: Dadi likes chai" })).toBeTruthy();
+});
+
+test("an invented note has one too, and it only goes from the page, as it was never kept", async () => {
+  open();
+  await userEvent.click(await screen.findByRole("button", { name: "Remove: Kabir is learning the tabla" }));
+  expect(screen.queryByText("Kabir is learning the tabla")).toBeNull();
+  expect(calls.some((call) => call.startsWith("DELETE"))).toBe(false);
+  expect(screen.getByText("Dadi likes calls after 5:00 pm")).toBeTruthy();
+});
+
+test("only the latest few are on the home page", async () => {
+  vi.stubEnv("VITE_SHOW_SAMPLES", "false");
+  try {
+    kept = Array.from({ length: 7 }, (_, at) => WRITTEN(`n${at}`, "Riya", `Something about Riya ${at}`));
+    open();
+    await screen.findByText("Something about Riya 0");
+    expect(screen.getAllByText(/^Something about Riya \d$/)).toHaveLength(4);
+    // The rest are in Memories, which is in the bar above, so there is no second way there.
+    expect(screen.queryByRole("link", { name: /All your memories/ })).toBeNull();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("a note says whom it is about and when it was written, and shows the first letter of the name", async () => {
+  vi.stubEnv("VITE_SHOW_SAMPLES", "false");
+  try {
+    kept = [WRITTEN("n1", "Dadi", "Dadi likes chai", "p2")];
+    open();
+    // "About Dadi · 20 Dec", with the year when it was not this year.
+    expect(await screen.findByText(/^About Dadi · \d{1,2} \w{3}( \d{4})?$/)).toBeTruthy();
+    const item = screen.getByText("Dadi likes chai").closest("li") as HTMLElement;
+    expect(within(item).getByText("D")).toBeTruthy();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test("Notes shows only what you wrote, and what your agent picked up stays in Memories", async () => {
+  vi.stubEnv("VITE_SHOW_SAMPLES", "false");
+  try {
+    kept = [
+      WRITTEN("w1", "Dadi", "Dadi likes chai", "p2"),
+      MEMORY("t1", "Dadi", "Dadi prefers evenings", "p2", "good_time"),
+      MEMORY("t2", "Riya", "Riya's birthday is on 4 March", "p1", "note"),
+    ];
+    open();
+    expect(await screen.findByText("Dadi likes chai")).toBeTruthy();
+    const notes = within(screen.getByRole("heading", { name: "Notes" }).closest("section") as HTMLElement);
+    expect(notes.queryByText("Dadi prefers evenings")).toBeNull();
+    expect(notes.queryByText("Riya's birthday is on 4 March")).toBeNull();
+    cleanup();
+
+    open("/memories");
+    const file = (await screen.findAllByRole("button", { name: "Open Dadi" }))[0] as HTMLElement;
+    const card = within(file.closest("li") as HTMLElement);
+    // Two parts, each its own: what you wrote, and what you told your agent.
+    expect(card.getByText("What you wrote")).toBeTruthy();
+    expect(card.getByText("What you told your agent")).toBeTruthy();
+    expect(card.getByText("Dadi likes chai")).toBeTruthy();
+    expect(card.getByText("Dadi prefers evenings")).toBeTruthy();
+    expect(card.getAllByRole("button", { name: /^Forget this/ })).toHaveLength(2);
   } finally {
     vi.unstubAllEnvs();
   }

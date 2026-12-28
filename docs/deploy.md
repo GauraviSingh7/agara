@@ -87,13 +87,15 @@ To have two accounts ask each other in the app, link them: on the first phone ch
 
 ## Sample content
 
-On a computer the web pages show a few invented things, so the screens can be seen before the real data
-exists: sample updates, other people's free times, notes, books, films and memories. The Docker image
-turns them off (`VITE_SHOW_SAMPLES=false` in the `Dockerfile`), so a public address never shows anyone
-something made up about their own family. To see the same on your own computer, build with it:
+While developing (`npm run dev`) the web pages show a few invented things, so the screens can be seen before
+the real data exists: sample updates, notes, books, films and memories. No build shows them unless it is
+told to, so a build that forgot cannot put anything made up about someone's family on a public address. The
+Docker image says so as well (`VITE_SHOW_SAMPLES=false` in the `Dockerfile`). To see them in a build, or to
+hide them while developing:
 
 ```bash
-cd frontend && VITE_SHOW_SAMPLES=false npm run build
+cd frontend && VITE_SHOW_SAMPLES=true npm run build     # a build with the samples
+cd frontend && VITE_SHOW_SAMPLES=false npm run dev      # developing without them
 ```
 
 Real things (your people, calls, reminders, nudges, the memories your agent keeps) are always shown.

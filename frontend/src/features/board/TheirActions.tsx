@@ -20,24 +20,26 @@ export function TheirActions({ item, board, onChanged, onAsk }: TheirActionsProp
   const { href, site } = whereToLook(item);
   const isOnMine = board.items.some((one) => one.kind === kind && one.title === title);
   const copy = () =>
-    addItem({ kind, title, byline, year, picture, link, is_private: false, state: "want", rating: null, review: null });
+    addItem({
+      kind, title, byline, year, picture, link, is_private: false, state: "want", rating: null, review: null, dedicated_to: null,
+    });
 
   return (
     <>
       <div className="flow__cta">
-        {item.state === "done" ? (
-          <button
-            type="button"
-            className="button button--light button--inline"
-            onClick={() => onAsk(words.talk(nickname, title))}
-          >
-            {words.talkWith(nickname)}
-          </button>
-        ) : (
+        {/* The main thing to do with it is to call them about it. Me too is the quiet one beside it. */}
+        <button
+          type="button"
+          className="button button--main button--inline"
+          onClick={() => onAsk(words.talk(nickname, title))}
+        >
+          {words.callAbout(nickname)}
+        </button>
+        {item.state === "want" && (
           <>
             <button
               type="button"
-              className={`button button--inline ${item.me_too ? "button--quiet" : "button--light"}`}
+              className="button button--quiet button--inline"
               aria-pressed={item.me_too}
               disabled={isBusy}
               onClick={() => void save(() => sayMeToo(item.id, !item.me_too))}
@@ -47,7 +49,7 @@ export function TheirActions({ item, board, onChanged, onAsk }: TheirActionsProp
             {item.me_too && (
               <button
                 type="button"
-                className="button button--light button--inline"
+                className="button button--quiet button--inline"
                 onClick={() => onAsk(words.ask(kind, nickname, title))}
               >
                 {words.findTime(nickname)}

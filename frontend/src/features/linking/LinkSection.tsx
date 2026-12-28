@@ -61,7 +61,7 @@ export function LinkSection({ personId, name }: { personId: string; name: string
 
   return (
     <section ref={section} className="setup__group link-section" aria-labelledby="link-title">
-      <h2 id="link-title" className="setup__legend" data-step="04">
+      <h2 id="link-title" className="setup__legend">
         {words.title}
       </h2>
       <div className="stack">

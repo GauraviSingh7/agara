@@ -40,7 +40,7 @@ const en = {
   means: [
     "What they ask you comes here, to your own chat.",
     "They are only offered times when you are free. They never see your calendar.",
-    "You see each other’s boards: films, books and outings. You can keep any of yours to yourself.",
+    "You see each other’s boards: films, books, music and outings. You can keep any of yours to yourself.",
     "Nothing is agreed without your yes, unless you let your agent do it.",
     "Either of you can unlink at any time.",
   ],

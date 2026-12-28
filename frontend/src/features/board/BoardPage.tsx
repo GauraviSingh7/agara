@@ -31,9 +31,12 @@ export function BoardPage() {
           <div className="stack">
             <h1 className="title">{words.title}</h1>
             <p className="lede">{words.lede}</p>
+            {/* What others have put up is the other half of the board, so it is here at the top. */}
+            <Link to="/explore" className="button button--quiet button--inline board__explore">
+              {words.seeTheirs} <span aria-hidden="true">→</span>
+            </Link>
           </div>
           <AddItem
-            linked={board?.linked ?? []}
             onAdded={async (item) => {
               setState(item.state);
               setJustDone(item.state === "done" ? item.id : "");
@@ -45,12 +48,12 @@ export function BoardPage() {
         {board && (
           <>
             <section className="stack" aria-label={words.title}>
-              <div className="board__choices" role="group" aria-label={words.show}>
+              <div className="board__tabs" role="group" aria-label={words.show}>
                 {(["want", "done"] as const).map((one) => (
                   <button
                     key={one}
                     type="button"
-                    className="board__choice"
+                    className="board__tab"
                     aria-pressed={state === one}
                     onClick={() => setState(one)}
                   >
@@ -64,18 +67,15 @@ export function BoardPage() {
                   <MyCard
                     key={item.id}
                     item={item}
-                    linked={board.linked}
                     startsWithReview={item.id === justDone}
                     onChanged={reload}
                     onDone={() => setState("done")}
                     onFindTime={findTime(item)}
+                    onTell={(draft) => navigate("/", { state: { draft } })}
                   />
                 ))}
               </ul>
             </section>
-            <Link to="/explore" className="board__explore">
-              {words.seeTheirs}
-            </Link>
           </>
         )}
       </main>

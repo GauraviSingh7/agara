@@ -107,6 +107,7 @@ THEIR_OWN = [
     "GET /v1/people",
     "GET /v1/links",
     "GET /v1/board",
+    "GET /v1/memories",
     "GET /v1/me",
     "GET /v1/calendar",
     "GET /v1/calls/free-until",
@@ -128,6 +129,7 @@ FOR_THEMSELVES = [
     "POST /v1/calls",
     "POST /v1/people",
     "POST /v1/board",
+    "POST /v1/memories",
     # The invite itself is the key, and is tested in tests/test_links.py.
     "POST /v1/links/look",
     "POST /v1/links/answer",

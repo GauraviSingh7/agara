@@ -138,7 +138,7 @@ function PersonForm({ person }: { person?: AddedPerson }) {
         </header>
         <form className="setup__form" onSubmit={save}>
           <fieldset className="setup__group">
-            <legend className="setup__legend" data-step="01">
+            <legend className="setup__legend">
               {words.who}
             </legend>
             <Field label={words.nickname} note={words.nicknameNote}>
@@ -177,7 +177,7 @@ function PersonForm({ person }: { person?: AddedPerson }) {
           </fieldset>
 
           <fieldset className="setup__group">
-            <legend className="setup__legend" data-step="02">
+            <legend className="setup__legend">
               {words.reach}
             </legend>
             <Field label={words.how}>
@@ -201,7 +201,7 @@ function PersonForm({ person }: { person?: AddedPerson }) {
           </fieldset>
 
           <fieldset className="setup__group">
-            <legend className="setup__legend" data-step="03">
+            <legend className="setup__legend">
               {words.often}
             </legend>
             <Field label={words.rhythm} note={words.rhythmNote}>
@@ -231,7 +231,7 @@ function PersonForm({ person }: { person?: AddedPerson }) {
             </button>
             <button
               type="button"
-              className="button button--plain"
+              className="button button--quiet"
               disabled={isBusy}
               onClick={() => navigate("/")}
             >
@@ -240,7 +240,7 @@ function PersonForm({ person }: { person?: AddedPerson }) {
             {person && !isAsking && (
               <button
                 type="button"
-                className="button button--plain"
+                className="setup__remove"
                 disabled={isBusy}
                 onClick={() => setIsAsking(true)}
               >
@@ -252,7 +252,7 @@ function PersonForm({ person }: { person?: AddedPerson }) {
                 <p>{words.removeSure(person.nickname)}</p>
                 <button
                   type="button"
-                  className="button button--quiet"
+                  className="button button--quiet setup__danger"
                   disabled={isBusy}
                   onClick={remove}
                 >

@@ -1,13 +1,24 @@
 import type { About, Kind } from "./api";
 
+/** What a search finds: the work itself, and for music which it is and where to listen to it. */
+export interface Cover extends About {
+  what?: "song" | "album";
+  link?: string | null;
+}
+
 /*
  * Finds a film or a book on Wikipedia with its poster or cover, and books that it doesn't have on
- * Open Library, which has far more of them and is slow. Both are free and need no key. The browser asks them itself: they allow each address only so many searches, and
- * through our server everyone would share one allowance. They are sent the title and nothing else
- * about the person. Letterboxd and Goodreads are not read, as they don't allow it.
+ * Open Library, which has far more of them and is slow. Songs and albums are found on Apple's search,
+ * which gives their cover and a link too, and a pasted Spotify link is read through Spotify's own
+ * oEmbed. All are free and need no key. The browser asks them itself: they allow each address only so
+ * many searches, and through our server everyone would share one allowance. They are sent the title
+ * and nothing else about the person. Letterboxd and Goodreads are not read, as they don't allow it.
+ * Spotify's search is not used: it limits the apps that may, and who may use them.
  */
 const WIKIPEDIA = "https://en.wikipedia.org/w/api.php";
 const OPEN_LIBRARY = "https://openlibrary.org/search.json";
+const APPLE = "https://itunes.apple.com/search";
+const SPOTIFY = "https://open.spotify.com/oembed";
 const MOST = 5;
 /** The longest that anyone waits for a picture. */
 const PATIENCE = 8000;
@@ -15,19 +26,19 @@ const PAUSE_BEFORE_RETRY = 1500;
 
 /** The same places as the server takes a picture from, in backend/app/features/board/models.py. */
 const PICTURE =
-  /^https:\/\/((upload|thumb)\.wikimedia\.org\/wikipedia|covers\.openlibrary\.org\/b\/id)\/[\w%.,()!'~+/-]+$/;
+  /^https:\/\/((upload|thumb)\.wikimedia\.org\/wikipedia|covers\.openlibrary\.org\/b\/id|is\d-ssl\.mzstatic\.com\/image\/thumb|(image-cdn-[a-z]+\.spotifycdn\.com|i\.scdn\.co)\/image)\/[\w%.,()!'~+/-]+$/;
 
-const known = new Map<string, About[]>();
+const known = new Map<string, Cover[]>();
 /** For tests. */
 export const forgetCovers = () => known.clear();
 
 /** Never fails: without an answer, something goes up with its name alone. */
-export async function findCovers(kind: Kind, title: string): Promise<About[]> {
+export async function findCovers(kind: Kind, title: string): Promise<Cover[]> {
   if (kind === "outing" || title.length < 2) return [];
   const key = `${kind} ${plain(title)}`;
   const before = known.get(key);
   if (before) return before;
-  const find = kind === "film" ? findFilms : findBooks;
+  const find = { film: findFilms, book: findBooks, music: findMusic }[kind];
   const late = new AbortController();
   const timer = setTimeout(() => late.abort(), PATIENCE);
   try {
@@ -46,7 +57,7 @@ export async function findCovers(kind: Kind, title: string): Promise<About[]> {
 }
 
 /** The first by exactly this name is most likely the one. */
-export const byName = (covers: About[], title: string) =>
+export const byName = <T extends About>(covers: T[], title: string) =>
   covers.find((one) => plain(one.title) === plain(title));
 
 /** Without capitals and punctuation, in any script. */
@@ -153,3 +164,77 @@ async function onOpenLibrary(title: string, signal: AbortSignal): Promise<About[
 }
 
 const pictureAt = (address = "") => (address.length <= 500 && PICTURE.test(address) ? address : null);
+
+interface Apple {
+  trackName?: string;
+  collectionName?: string;
+  artistName?: string;
+  releaseDate?: string;
+  artworkUrl100?: string;
+  trackViewUrl?: string;
+  collectionViewUrl?: string;
+}
+
+const SONGS = 4;
+const ALBUMS = 3;
+
+/** Songs, then albums, by this name. Asked in India's store, where Hindi music is. */
+async function findMusic(title: string, signal: AbortSignal): Promise<Cover[]> {
+  const asked = (entity: string, limit: number) =>
+    ask<{ results: Apple[] }>(APPLE, { term: title, media: "music", entity, limit: String(limit), country: "IN" }, signal);
+  const [songs, albums] = await Promise.all([asked("song", SONGS), asked("album", ALBUMS)]);
+  return [
+    ...songs.results.map((one) => asMusic(one, "song")),
+    ...albums.results.map((one) => asMusic(one, "album")),
+  ].filter((one) => one.title);
+}
+
+function asMusic(one: Apple, what: "song" | "album"): Cover {
+  const name = what === "song" ? one.trackName : one.collectionName;
+  return {
+    title: (name ?? "").slice(0, 120),
+    byline: one.artistName?.slice(0, 120) || null,
+    year: Number(one.releaseDate?.slice(0, 4)) || null,
+    // The same picture, larger: it is shown big on a cover.
+    picture: pictureAt(one.artworkUrl100?.replace(/\/\d+x\d+bb\.(jpg|png)$/, "/400x400bb.$1")),
+    what,
+    link: appleLink(what === "song" ? one.trackViewUrl : one.collectionViewUrl),
+  };
+}
+
+/** Where to listen. Without Apple's tracking, and only an address on Apple Music. */
+function appleLink(address = ""): string | null {
+  try {
+    const url = new URL(address);
+    if (url.protocol !== "https:" || url.hostname !== "music.apple.com") return null;
+    url.searchParams.delete("uo");
+    return url.href.length <= 500 ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The song or album that a pasted Spotify link is about. Null for any other link, or if it won't say. */
+export async function readSpotify(link: URL): Promise<Cover | null> {
+  const [what, id] = link.pathname.split("/").filter(Boolean);
+  if (link.hostname !== "open.spotify.com" || (what !== "track" && what !== "album") || !id) return null;
+  const late = new AbortController();
+  const timer = setTimeout(() => late.abort(), PATIENCE);
+  try {
+    const clean = `https://open.spotify.com/${what}/${id}`;
+    const said = await ask<{ title?: string; thumbnail_url?: string }>(SPOTIFY, { url: clean }, late.signal);
+    if (!said.title) return null;
+    return {
+      title: said.title.slice(0, 120),
+      byline: null,
+      year: null,
+      picture: pictureAt(said.thumbnail_url?.split("?")[0]),
+      what: what === "track" ? "song" : "album",
+      link: clean,
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}

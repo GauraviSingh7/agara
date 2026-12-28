@@ -87,7 +87,11 @@ def _named(person: Person) -> LinkedPerson:
 
 
 def _kept(new: ItemIn) -> dict:
-    return new.model_dump() | {"byline": new.byline or None, "review": new.review or None}
+    return new.model_dump() | {
+        "byline": new.byline or None,
+        "review": new.review or None,
+        "dedicated_to": new.dedicated_to or None,
+    }
 
 
 def _shown(item: Item) -> dict:

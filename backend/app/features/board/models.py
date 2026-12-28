@@ -1,12 +1,13 @@
 """What is on the board, and what each of the two people sees of it."""
 
+from datetime import datetime
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
-Kind = Literal["film", "book", "outing"]
+Kind = Literal["film", "book", "outing", "music"]
 State = Literal["want", "done"]
 
 
@@ -29,14 +30,17 @@ def _line(shortest: int, longest: int) -> StringConstraints:
 Title = Annotated[str, _line(1, 120)]
 Byline = Annotated[str, _line(0, 120)]
 Review = Annotated[str, _line(0, 500)]
+DedicatedTo = Annotated[str, _line(0, 60)]
 Link = Annotated[str, _line(1, 500), AfterValidator(_web_address)]
-# Others' phones load it, so it is only ever from the two places that the screens search:
-# Wikipedia and Open Library. See frontend/src/features/board/covers.ts.
+# Others' phones load it, so it is only ever from the places that the screens search: Wikipedia and
+# Open Library, and for music Apple's and Spotify's own pictures. See
+# frontend/src/features/board/covers.ts.
 Picture = Annotated[
     str,
     StringConstraints(
         max_length=500,
-        pattern=r"^https://((upload|thumb)\.wikimedia\.org/wikipedia|covers\.openlibrary\.org/b/id)"
+        pattern=r"^https://((upload|thumb)\.wikimedia\.org/wikipedia|covers\.openlibrary\.org/b/id"
+        r"|is\d-ssl\.mzstatic\.com/image/thumb|(image-cdn-[a-z]+\.spotifycdn\.com|i\.scdn\.co)/image)"
         r"/[\w%.,()!'~+/-]+$",
     ),
 ]
@@ -59,10 +63,14 @@ class ItemIn(About):
     state: State = "want"
     rating: int | None = Field(default=None, ge=1, le=5)
     review: Review | None = None
+    # Who it is for, such as "Dadi": free words, not looked up. Whoever sees the item sees this.
+    dedicated_to: DedicatedTo | None = None
 
 
 class ItemOut(ItemIn):
     id: UUID
+    # When it went up on the board.
+    created_at: datetime
 
 
 class LinkedPerson(BaseModel):

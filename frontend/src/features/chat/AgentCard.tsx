@@ -24,6 +24,7 @@ import { CancelView, DroppedView, MoveView } from "./ChangeViews";
 import { MemoryList, MemoryView } from "./MemoryViews";
 import { MomentView } from "./MomentView";
 import { Place } from "./Place";
+import { timeOf } from "./time";
 import { PlanView } from "./PlanView";
 import { ReminderList, ReminderView } from "./ReminderViews";
 
@@ -38,7 +39,7 @@ interface AgentCardProps {
 
 /** What the agent answers with. Every kind of card has its own buttons, and no typing is needed. */
 export function AgentCard({ message, isSettledLater, onChanged, onDraft }: AgentCardProps) {
-  const words = useWords().chat;
+  const { chat: words, locale } = useWords();
   const { run, isBusy, problem } = useAction(onChanged);
   const { card } = message;
   if (!card) return <p className="note">{words.gone}</p>;
@@ -109,6 +110,9 @@ export function AgentCard({ message, isSettledLater, onChanged, onDraft }: Agent
           {problem}
         </p>
       )}
+      <time className="bubble__time" dateTime={message.created_at}>
+        {timeOf(message.created_at, locale)}
+      </time>
     </div>
   );
 }

@@ -95,6 +95,23 @@ def test_the_same_words_go_to_each(om, riya, say):
     assert sent[2]["card"]["words_to_send"] == "I reached home"
 
 
+# What the Board writes in the chat once someone is named on an item (see
+# frontend/src/features/board/words.ts): the shape of the agent's own examples, so it goes as is.
+@pytest.mark.parametrize(
+    ("said", "words"),
+    [
+        ("Tell Dadi I dedicated Tum Hi Ho to you", "I dedicated Tum Hi Ho to you"),
+        ("दादी को बताना कि मैंने Tum Hi Ho आपके नाम किया है", "मैंने Tum Hi Ho आपके नाम किया है"),
+    ],
+)
+def test_a_dedication_goes_to_the_one_it_is_for_in_the_words_it_was_written_in(
+    om, say, said, words
+):
+    sent = say(om, said, "Dadi", intent="send_thought", words_to_send=words).json()[1:]
+    assert [m["card"]["nickname"] for m in sent] == ["Dadi"]
+    assert sent[0]["card"]["words_to_send"] == words
+
+
 def test_words_for_one_person_never_reach_the_other(om, say, reader):
     async def fill_in(form, instructions, said):
         usual = {"intent": "send_thought", "is_new_request": True}

@@ -1,6 +1,6 @@
 import { request } from "../../voice/http";
 
-export type Kind = "film" | "book" | "outing";
+export type Kind = "film" | "book" | "outing" | "music";
 
 /** The film or book itself, as a search finds it. */
 export interface About {
@@ -19,10 +19,14 @@ export interface ItemInput extends About {
   state: "want" | "done";
   rating: number | null;
   review: string | null;
+  /** Music only: who it is for, such as "Dadi". Whoever sees the item sees this. */
+  dedicated_to: string | null;
 }
 
 export interface Item extends ItemInput {
   id: string;
+  /** When it went up on the board. */
+  created_at: string;
 }
 
 export interface LinkedPerson {
@@ -56,8 +60,8 @@ const send = (method: string, item: ItemInput): RequestInit => ({
 export const loadBoard = () => request<Board>("/v1/board");
 export const addItem = (item: ItemInput) => request<Item>("/v1/board", send("POST", item));
 export const changeItem = (item: Item) => {
-  const { kind, title, byline, year, picture, link, is_private, state, rating, review } = item;
-  const kept = { kind, title, byline, year, picture, link, is_private, state, rating, review };
+  const { kind, title, byline, year, picture, link, is_private, state, rating, review, dedicated_to } = item;
+  const kept = { kind, title, byline, year, picture, link, is_private, state, rating, review, dedicated_to };
   return request<Item>(`/v1/board/${item.id}`, send("PUT", kept));
 };
 export const removeItem = (id: string) => request<void>(`/v1/board/${id}`, { method: "DELETE" });

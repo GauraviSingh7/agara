@@ -76,7 +76,7 @@ export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookPr
       : null;
 
   return (
-    <section className="people" aria-labelledby="people-title">
+    <section className={`people${friend ? "" : " people--empty"}`} aria-labelledby="people-title">
       <div className="people__heading settle">
         <p className="eyebrow">{words.home.greeting(partOfDay(new Date().getHours()), name)}</p>
         <h1 id="people-title" className="display">
@@ -87,8 +87,21 @@ export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookPr
       {friend ? (
         <>
           <div className="people__focus" aria-live="polite">
-            <div className={`avatar avatar--${TONES[place % TONES.length]}`} aria-hidden="true">
-              <span>{friend.name.slice(0, 1)}</span>
+            <div className="people__portrait">
+              <div className={`avatar avatar--${TONES[place % TONES.length]}`} aria-hidden="true">
+                <span>{friend.name.slice(0, 1)}</span>
+              </div>
+              {/* Changing them is on their portrait, as a pencil, for the ones you added yourself. */}
+              {friend.canEdit && (
+                <Link
+                  to={`/people/${friend.id}`}
+                  className="people__edit"
+                  aria-label={words.home.editPerson(friend.name)}
+                  title={words.home.editPerson(friend.name)}
+                >
+                  <PencilIcon />
+                </Link>
+              )}
             </div>
             <p className="people__name">{friend.name}</p>
             <p className="note">{status(friend) ?? words.home.noCall}</p>
@@ -110,12 +123,9 @@ export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookPr
             </div>
             {/* Keyed, so what was opened or said for one person never shows under another. */}
             {friend.hasApp && <Nearby key={friend.id} personId={friend.id} name={friend.name} />}
-            {friend.canEdit && (
+            {friend.canEdit && !friend.hasApp && (
               <div className="people__more">
-                {!friend.hasApp && (
-                  <Link to={`/people/${friend.id}#link`}>{linking.linkWith(friend.name)}</Link>
-                )}
-                <Link to={`/people/${friend.id}`}>{words.home.editPerson(friend.name)}</Link>
+                <Link to={`/people/${friend.id}#link`}>{linking.linkWith(friend.name)}</Link>
               </div>
             )}
           </div>
@@ -203,6 +213,15 @@ export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookPr
   );
 }
 
+/** A pencil, drawn with a line as the other small pictures are. */
+function PencilIcon() {
+  return (
+    <svg className="people__pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 20l1-4.2L16.6 4.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20Zm10-14.4 4.4 4.4" />
+    </svg>
+  );
+}
+
 /** A telephone handset, drawn small, at the end of each entry. */
 function Handset() {
   return (
@@ -246,7 +265,7 @@ function AddPeople({ isFirst = false, inBook = false }: { isFirst?: boolean; inB
           }}
         >
           <GoogleMark />
-          {inBook ? (
+          {inBook || isFirst ? (
             <span className="people__google-label">
               <span>{circle.importLead}</span>
               <span>{circle.importSource}</span>
