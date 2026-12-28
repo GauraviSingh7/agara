@@ -4,6 +4,7 @@ import { useWords } from "../../voice/words";
 import { dayOf } from "../../voice/when";
 import { startImport } from "../circle/ImportContacts";
 import { useCircleWords } from "../circle/words";
+import { useLinkWords } from "../linking/words";
 import { Nearby } from "../nearby/Nearby";
 import type { Friend } from "./data";
 
@@ -30,6 +31,7 @@ const letterOf = (name: string): string => {
  */
 export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookProps) {
   const words = useWords();
+  const linking = useLinkWords();
   const book = useRef<HTMLDivElement>(null);
   // Filed the way an address book is, whatever order the server sent them in.
   const entries = useMemo(
@@ -110,6 +112,9 @@ export function PeopleBook({ name, friends, onSchedule, onRemind }: PeopleBookPr
             {friend.hasApp && <Nearby key={friend.id} personId={friend.id} name={friend.name} />}
             {friend.canEdit && (
               <div className="people__more">
+                {!friend.hasApp && (
+                  <Link to={`/people/${friend.id}#link`}>{linking.linkWith(friend.name)}</Link>
+                )}
                 <Link to={`/people/${friend.id}`}>{words.home.editPerson(friend.name)}</Link>
               </div>
             )}

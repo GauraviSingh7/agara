@@ -2,6 +2,7 @@ import { useWords } from "../../voice/words";
 
 const en = {
   title: "Link your accounts",
+  linkWith: (name: string) => `Link with ${name}`,
   why: (name: string) =>
     `Does ${name} use Agara too? Once you are linked, what you ask goes to their own chat, and your two agents find the time.`,
   invite: (name: string) => `Invite ${name}`,
@@ -54,6 +55,7 @@ const en = {
 
 const hi: typeof en = {
   title: "खाते जोड़ें",
+  linkWith: (name) => `${name} से खाता जोड़ें`,
   why: (name) =>
     `क्या ${name} भी Agara पर हैं? खाते जुड़ने के बाद आपका सवाल सीधे उनकी चैट में जाएगा, और दोनों के एजेंट मिलकर समय ढूँढेंगे।`,
   invite: (name) => `${name} को न्योता दें`,

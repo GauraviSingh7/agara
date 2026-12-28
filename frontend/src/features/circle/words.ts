@@ -2,7 +2,10 @@ import { useWords } from "../../voice/words";
 
 const en = {
   importTitle: "Add from Google Contacts",
-  importBody: "Tick the people you'd like to talk to more. Only they are added; the rest are not kept.",
+  importBody: "Tick the people you'd like to talk to more. Only they are added; the rest are not kept. For each, choose the language they read and hear.",
+  importLanguageOf: (name: string) => `${name}'s language`,
+  importWithoutNumber: (names: string[]) =>
+    `No country code in the number for ${names.join(", ")}, so it was left out. You can add it with Edit.`,
   importStart: "Import from Google Contacts",
   /** The same, in two lines on the book's footer: what to do, then where from. */
   importLead: "Import from",
@@ -61,7 +64,10 @@ const en = {
 
 const hi: typeof en = {
   importTitle: "Google Contacts से जोड़ें",
-  importBody: "जिनसे ज़्यादा बात करनी हो, उन्हें चुनिए। सिर्फ़ वही जुड़ेंगे; बाक़ी नहीं रखे जाते।",
+  importBody: "जिनसे ज़्यादा बात करनी हो, उन्हें चुनिए। सिर्फ़ वही जुड़ेंगे; बाक़ी नहीं रखे जाते। हर एक के लिए वह भाषा चुनिए जो वे पढ़ते और सुनते हैं।",
+  importLanguageOf: (name) => `${name} की भाषा`,
+  importWithoutNumber: (names) =>
+    `इनके नंबर में देश का कोड नहीं था, इसलिए नंबर नहीं जोड़ा गया: ${names.join(", ")}। इनकी जानकारी बदलकर आप नंबर जोड़ सकते हैं।`,
   importStart: "Google Contacts से लाएँ",
   importLead: "अपने लोग लाएँ",
   importSource: "Google Contacts",
