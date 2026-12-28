@@ -16,6 +16,7 @@ from pydantic import SecretStr
 from app.core import auth
 from app.core.config import Settings, get_settings
 from app.features.actions.service import propose_action
+from app.features.board.store import Item
 from app.features.calls import queries as calls
 from app.features.calls import talks
 from app.features.calls.models import CallLog
@@ -88,6 +89,10 @@ WITH_AN_ID = {
     "POST /v1/people/{added_id}/invite": None,
     "POST /v1/people/{added_id}/link": {"invite_id": str(uuid4())},
     "DELETE /v1/people/{added_id}/link": None,
+    "PUT /v1/board/{item_id}": {"kind": "film", "title": "changed"},
+    "DELETE /v1/board/{item_id}": None,
+    "PUT /v1/board/{item_id}/me-too": None,
+    "DELETE /v1/board/{item_id}/me-too": None,
 }
 # Deleting what isn't there is fine, so this says yes to anyone, and changes nothing.
 SAYS_NOTHING = ["DELETE /v1/memories/{fact_id}"]
@@ -101,6 +106,7 @@ THEIR_OWN = [
     "GET /v1/home/free-now",
     "GET /v1/people",
     "GET /v1/links",
+    "GET /v1/board",
     "GET /v1/me",
     "GET /v1/calendar",
     "GET /v1/calls/free-until",
@@ -121,6 +127,7 @@ FOR_THEMSELVES = [
     "POST /v1/reminders",
     "POST /v1/calls",
     "POST /v1/people",
+    "POST /v1/board",
     # The invite itself is the key, and is tested in tests/test_links.py.
     "POST /v1/links/look",
     "POST /v1/links/answer",
@@ -206,10 +213,14 @@ def ids(client) -> dict[str, UUID]:
         language="en-IN",
     )
 
+    item = Item(OM, "film", SECRET, state="done", rating=4, review=SECRET)
+
     async def add():
         await ctx.thoughts.add(thought)
         await ctx.chat.add(message)
         await ctx.reminders.save(reminder)
+        await ctx.board.add(item)
+        await ctx.board.me_too(item.id, RIYA, True)
         await ctx.moments.add(moment)
         await nudges().add(nudge)
         await ctx.memories.save(fact, [])
@@ -233,6 +244,7 @@ def ids(client) -> dict[str, UUID]:
         # Riya as Om knows her. Nobody else has anyone by this ID.
         "person_id": OMS_RIYA,
         "fact_id": fact.id,
+        "item_id": item.id,
         "call_id": call.id,
         "added_id": UUID(added["id"]),
         "action_id": propose_action(OM, "send_thought", {"words": SECRET}, SECRET),
@@ -257,6 +269,8 @@ def everything_of_oms(client, ids) -> list:
             await nudges().get(ids["nudge_id"]),
             await ctx.memories.get(OM, ids["fact_id"]),
             await ctx.weekly.get(OM, DADI),
+            await ctx.board.of(OM),
+            await ctx.board.said_to(OM),
             await talks.store().last_talked(OM, DADI),
             await ctx.suggestions.sets.get(ids["set_id"]),
             await ctx.suggestions.tastes.get(OM),
@@ -330,6 +344,7 @@ def test_nothing_opens_without_signing_in(tmp_path, monkeypatch):
             "fact_id",
             "action_id",
             "added_id",
+            "item_id",
         ),
         uuid4(),
     )

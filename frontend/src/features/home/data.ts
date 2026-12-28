@@ -82,10 +82,12 @@ export type CoverTone = "rust" | "blue" | "red" | "ink";
 
 export interface Recommendation {
   id: string;
-  kind: "book" | "film";
+  kind: "book" | "film" | "outing";
   title: string;
   byline: string;
-  year: number;
+  year: number | null;
+  /** Its poster or cover. Without one, it is a plain cover in its tone. */
+  picture?: string | null;
   /** Who suggested it, so a call with them is one tap away. */
   from: string;
   line: string;

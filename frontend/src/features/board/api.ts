@@ -1,0 +1,65 @@
+import { request } from "../../voice/http";
+
+export type Kind = "film" | "book" | "outing";
+
+/** The film or book itself, as a search finds it. */
+export interface About {
+  title: string;
+  byline: string | null;
+  year: number | null;
+  picture: string | null;
+}
+
+export interface ItemInput extends About {
+  kind: Kind;
+  link: string | null;
+  /** Only you see it. Otherwise everyone you're linked with does. */
+  is_private: boolean;
+  /** `want` is the watch list, and the reading list. */
+  state: "want" | "done";
+  rating: number | null;
+  review: string | null;
+}
+
+export interface Item extends ItemInput {
+  id: string;
+}
+
+export interface LinkedPerson {
+  person_id: string;
+  nickname: string;
+}
+
+export interface MyItem extends Item {
+  /** Who would like to do it too. */
+  me_too: LinkedPerson[];
+}
+
+/** Someone else's item, and who they are in your circle. */
+export interface TheirItem extends Item, LinkedPerson {
+  me_too: boolean;
+}
+
+export interface Board {
+  items: MyItem[];
+  shared: TheirItem[];
+  /** Who sees what you don't keep to yourself. */
+  linked: LinkedPerson[];
+}
+
+const send = (method: string, item: ItemInput): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(item),
+});
+
+export const loadBoard = () => request<Board>("/v1/board");
+export const addItem = (item: ItemInput) => request<Item>("/v1/board", send("POST", item));
+export const changeItem = (item: Item) => {
+  const { kind, title, byline, year, picture, link, is_private, state, rating, review } = item;
+  const kept = { kind, title, byline, year, picture, link, is_private, state, rating, review };
+  return request<Item>(`/v1/board/${item.id}`, send("PUT", kept));
+};
+export const removeItem = (id: string) => request<void>(`/v1/board/${id}`, { method: "DELETE" });
+export const sayMeToo = (id: string, on: boolean) =>
+  request<void>(`/v1/board/${id}/me-too`, { method: on ? "PUT" : "DELETE" });

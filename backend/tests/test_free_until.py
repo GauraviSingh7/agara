@@ -7,6 +7,7 @@ import pytest
 
 from app.features.calls import service
 from app.features.calls.api import router as calls_router
+from app.features.moments import queries
 from app.features.moments.models import Moment, Window, expiry_of, without
 from app.voice.context import NoCalendars, Profile
 
@@ -81,7 +82,8 @@ async def test_counts_in_their_own_time_zone(free, quiet):
     assert await free(at(18)) == datetime(2026, 12, 27, 21, 45, tzinfo=kathmandu)
 
 
-async def test_an_agreed_call_ends_it(context, free):
+async def test_an_agreed_call_ends_it(context, free, monkeypatch):
+    monkeypatch.setattr(queries, "now", lambda: at(18))
     moment = Moment(
         asker_id=OM,
         person_id=DADI.id,
