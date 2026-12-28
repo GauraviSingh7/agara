@@ -165,6 +165,11 @@ class GoogleCalendars:
     )
     # Google refused a key it gave (401): forget it, so the next one is fresh.
     on_refused: Callable[[UUID], None] = field(default=lambda _user_id: None)
+    # What the event is called, such as "Call with Dadi"; without it, "Agara call". Last, as the
+    # fields before it are given in order.
+    title_lookup: Callable[[Moment], Awaitable[str | None]] = field(
+        default_factory=lambda: _no_title
+    )
 
     async def _with_token(self, user_id: UUID, use: Callable[[str], Awaitable[T]]) -> T | None:
         """None if no calendar is linked. A refused key is renewed once, which also notices a link
@@ -273,7 +278,8 @@ class GoogleCalendars:
     async def _details(self, moment: Moment) -> dict:
         """What the event says. A meeting has a place and no Meet link."""
         details = {
-            "summary": "Agara meeting" if moment.is_meeting else "Agara call",
+            "summary": await self.title_lookup(moment)
+            or ("Agara meeting" if moment.is_meeting else "Agara call"),
             "start": {"dateTime": moment.chosen_start.isoformat()},
             "end": {
                 "dateTime": (
@@ -323,6 +329,10 @@ class GoogleCalendars:
     async def remove_own(self, user_id: UUID, key: UUID) -> None:
         if token := await self.token_provider(user_id):
             await _remove_own(token, _own_id(key))
+
+
+async def _no_title(_moment: Moment) -> str | None:
+    return None
 
 
 async def _no_email(_user_id: UUID) -> str | None:

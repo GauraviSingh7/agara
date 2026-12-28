@@ -33,7 +33,8 @@ beforeEach(() => {
     if (path === "/v1/contacts/add") {
       return json({
         added: [{ id: "p1", nickname: "Bua" }, { id: "p2", nickname: "Nani" }],
-        skipped: [{ name: "Chachi", why: "Write the number with its country code, such as +91 98765 43210." }],
+        skipped: [{ name: "Chachi", why: "Write the name you call them by." }],
+        without_number: ["Nani"],
       });
     }
     return new Response(null, { status: 204 });
@@ -75,6 +76,11 @@ test("adding people has its own place, apart from calling someone", () => {
   expect(within(calling).queryByRole("button", { name: "Import from Google Contacts" })).toBeNull();
 });
 
+test("someone who is not linked yet can be, straight from home", () => {
+  book();
+  expect(screen.getByRole("link", { name: "Link with bonda" }).getAttribute("href")).toBe("/people/p9#link");
+});
+
 test("importing goes to Google to ask for your contacts", async () => {
   book();
   await userEvent.click(screen.getByRole("button", { name: "Import from Google Contacts" }));
@@ -89,11 +95,15 @@ test("you tick who to add, and only they are added", async () => {
   await userEvent.click(screen.getByRole("checkbox", { name: /Nani/ }));
   await userEvent.click(screen.getByRole("checkbox", { name: /Bua/ }));
   await userEvent.click(screen.getByRole("checkbox", { name: /Chachi/ }));
+  // Each starts in the app's language, in plain sight, and Nani reads Hindi.
+  expect(screen.getByRole("combobox", { name: "Bua's language" })).toHaveProperty("value", "en-IN");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Nani's language" }), "hi-IN");
   await userEvent.click(screen.getByRole("button", { name: "Add 3 people" }));
   await waitFor(() => expect(sent.at(-1)?.path).toBe("/v1/contacts/add"));
-  expect(sent.at(-1)?.body).toEqual({ ids: ["c3", "c1", "c2"], language: "en-IN" });
+  expect(sent.at(-1)?.body).toEqual({ ids: ["c3", "c1", "c2"], language: "en-IN", languages: { c3: "hi-IN" } });
   expect(await screen.findByText("Added Bua and Nani.")).toBeTruthy();
-  expect(screen.getByText(/Chachi: Write the number with its country code/)).toBeTruthy();
+  expect(screen.getByText(/Chachi: Write the name you call them by/)).toBeTruthy();
+  expect(screen.getByText(/No country code in the number for Nani/)).toBeTruthy();
   expect(screen.getByRole("link", { name: "Back to your people" }).getAttribute("href")).toBe("/");
 });
 

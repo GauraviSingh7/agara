@@ -94,6 +94,7 @@ beforeEach(() => {
       return events ? json(events) : json({ detail: "down" }, 503);
     }
     if (path === "/v1/home") return isDown ? json({ detail: "down" }, 500) : json(home);
+    if (path === "/v1/board") return json({ items: [], shared: [], linked: [] });
     if (path === "/v1/home/free-now") return json(offers);
     if (path === "/v1/home/free-now/p1") {
       const until = new Date(Date.now() + 600000).toISOString();
@@ -250,7 +251,10 @@ test("the covers can be filtered, and a suggestion starts a call with who made i
   ];
   render(
     <WordsProvider value={wordsFor("en")}>
-      <Coverflow items={items} onSchedule={onSchedule} />
+      <Coverflow
+        items={items}
+        action={({ from }) => <button onClick={() => onSchedule(from)}>Schedule a call with {from}</button>}
+      />
     </WordsProvider>,
   );
   await userEvent.click(screen.getByRole("tab", { name: "Books" }));
@@ -280,6 +284,7 @@ test("the bar links to each page, and marks the one you are on", async () => {
   expect(bar.getAllByRole("link").map((link) => link.textContent)).toEqual([
     "Home",
     "Explore",
+    "Board",
     "Memories",
     "Settings",
   ]);
@@ -653,14 +658,14 @@ test("with samples off, nothing invented is shown anywhere", async () => {
     open();
     const updates = (await screen.findByRole("heading", { name: /^Updates/ })).closest("section") as HTMLElement;
     expect(within(updates).getByText("Nothing new right now.")).toBeTruthy();
-    expect(screen.getByText("Link with someone to share when you’re free.")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Explore" })).toBeNull();
+    expect(screen.getByText("To share when you’re free, first link with someone: choose them above, and tap “Link with…” under their name.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Explore" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Memories" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Notes" })).toBeNull();
     cleanup();
 
     open("/explore");
-    expect(await screen.findByText(/When someone suggests a book or a film/)).toBeTruthy();
+    expect(await screen.findByText(/When someone you’re linked with puts a film/)).toBeTruthy();
     cleanup();
 
     open("/memories");

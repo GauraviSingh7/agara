@@ -1,19 +1,21 @@
-import { useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useWords } from "../../voice/words";
 import type { Recommendation } from "./data";
+import { Picture } from "./Picture";
 
-type Filter = "all" | "book" | "film";
-const FILTERS: Filter[] = ["all", "book", "film"];
+type Filter = "all" | Recommendation["kind"];
+const FILTERS: Filter[] = ["all", "book", "film", "outing"];
 /** Open on the third, so there are covers on both sides of the one in front. */
 const FIRST = 2;
 
 interface CoverflowProps {
   items: Recommendation[];
-  onSchedule: (name: string) => void;
+  /** What to do about the one in front. */
+  action: (item: Recommendation) => ReactNode;
 }
 
-/** Books and films people have suggested, as a row of covers with one in front. */
-export function Coverflow({ items, onSchedule }: CoverflowProps) {
+/** Books, films and outings from your people, as a row of covers with one in front. */
+export function Coverflow({ items, action }: CoverflowProps) {
   const words = useWords().home;
   const [filter, setFilter] = useState<Filter>("all");
   const [index, setIndex] = useState(FIRST);
@@ -24,6 +26,8 @@ export function Coverflow({ items, onSchedule }: CoverflowProps) {
   const current = shown[Math.min(index, shown.length - 1)];
   if (!current) return null;
   const place = shown.indexOf(current);
+  // A filter that would show nothing is not offered.
+  const filters = FILTERS.filter((value) => value === "all" || items.some((item) => item.kind === value));
 
   const go = (to: number) => setIndex(Math.max(0, Math.min(shown.length - 1, to)));
   const onKeyDown = (event: KeyboardEvent) => {
@@ -33,7 +37,7 @@ export function Coverflow({ items, onSchedule }: CoverflowProps) {
     event.preventDefault();
   };
   const label = (value: Filter) =>
-    value === "all" ? words.all : value === "book" ? words.books : words.films;
+    ({ all: words.all, book: words.books, film: words.films, outing: words.outings })[value];
 
   return (
     <section className="flow haze haze--night" aria-labelledby="flow-title">
@@ -42,7 +46,7 @@ export function Coverflow({ items, onSchedule }: CoverflowProps) {
           {words.talkAbout}
         </h1>
         <div className="flow__filters" role="tablist">
-          {FILTERS.map((value) => (
+          {filters.map((value) => (
             <button
               key={value}
               type="button"
@@ -79,12 +83,13 @@ export function Coverflow({ items, onSchedule }: CoverflowProps) {
               style={{ "--offset": offset, "--distance": Math.abs(offset) } as CSSProperties}
               tabIndex={offset === 0 ? 0 : -1}
               aria-current={offset === 0 || undefined}
-              aria-label={`${item.title}, ${item.byline}`}
+              aria-label={[item.title, item.byline].filter(Boolean).join(", ")}
               onClick={() => go(at)}
             >
               <span className="cover__kind">{words.kinds[item.kind]}</span>
               <span className="cover__title">{item.title}</span>
               <span className="cover__byline">{item.byline}</span>
+              {item.picture && <Picture key={item.picture} className="cover__picture" src={item.picture} />}
             </button>
           );
         })}
@@ -103,16 +108,10 @@ export function Coverflow({ items, onSchedule }: CoverflowProps) {
         <div className="flow__text" aria-live="polite">
           <p className="flow__name">{current.title}</p>
           <p className="flow__meta">
-            {words.kinds[current.kind]}, {current.year}
+            {[words.kinds[current.kind], current.year].filter(Boolean).join(", ")}
           </p>
           <p className="flow__line">{current.line}</p>
-          <button
-            type="button"
-            className="button button--light button--inline flow__cta"
-            onClick={() => onSchedule(current.from)}
-          >
-            {words.scheduleWith(current.from)}
-          </button>
+          {action(current)}
         </div>
         <button
           type="button"

@@ -17,6 +17,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from app.calendar.api import router as calendar_router
 from app.calendar.calendars import GoogleCalendars
+from app.calendar.titles import title_of
 from app.calendar.tokens import GoogleTokens, MemoryCalendarAccounts, PostgresCalendarAccounts
 from app.core.config import Settings, get_settings
 from app.core.errors import install_error_handlers
@@ -27,6 +28,7 @@ from app.features.auth.api import ready_user
 from app.features.auth.api import router as account_router
 from app.features.auth.queries import MemoryAccounts, PostgresAccounts
 from app.features.auth.service import AccountDirectory, NoPeople
+from app.features.board.api import router as board_router
 from app.features.calls import talks
 from app.features.calls.api import router as calls_router
 from app.features.chat.demo import add_demo_chat
@@ -89,6 +91,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
         context.calendars = GoogleCalendars(
             google.access_token, google.email, partial(location_of, context), google.drop_key
         )
+        context.calendars.title_lookup = partial(title_of, context)
 
     nearby = nearby_service.build(context.directory, pool)
     nearby.on_match.append(partial(tell_match, context))
@@ -142,6 +145,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
     app.include_router(home_router)
     app.include_router(people_router)
     app.include_router(links_router)
+    app.include_router(board_router)
     app.include_router(calendar_router)
     app.include_router(contacts_router)
     app.include_router(actions_router)

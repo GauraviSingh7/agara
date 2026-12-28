@@ -2,6 +2,7 @@ import { useWords } from "../../voice/words";
 
 const en = {
   title: "Link your accounts",
+  linkWith: (name: string) => `Link with ${name}`,
   why: (name: string) =>
     `Does ${name} use Agara too? Once you are linked, what you ask goes to their own chat, and your two agents find the time.`,
   invite: (name: string) => `Invite ${name}`,
@@ -22,7 +23,7 @@ const en = {
   linked: (name: string) => `You and ${name} are linked. What you ask goes to their own chat.`,
   unlink: "Unlink",
   unlinkSure: (name: string) =>
-    `Unlink from ${name}? Calls and questions between you two are cancelled. ${name} stays in your people, and you can link again later.`,
+    `Unlink from ${name}? Calls and questions between you two are cancelled, and neither of you sees the other’s board any more. ${name} stays in your people, and you can link again later.`,
   unlinkYes: "Yes, unlink",
   unlinkNo: "Stay linked",
   failed: "That didn't work. Please try again.",
@@ -39,6 +40,7 @@ const en = {
   means: [
     "What they ask you comes here, to your own chat.",
     "They are only offered times when you are free. They never see your calendar.",
+    "You see each other’s boards: films, books and outings. You can keep any of yours to yourself.",
     "Nothing is agreed without your yes, unless you let your agent do it.",
     "Either of you can unlink at any time.",
   ],
@@ -54,6 +56,7 @@ const en = {
 
 const hi: typeof en = {
   title: "खाते जोड़ें",
+  linkWith: (name) => `${name} से खाता जोड़ें`,
   why: (name) =>
     `क्या ${name} भी Agara पर हैं? खाते जुड़ने के बाद आपका सवाल सीधे उनकी चैट में जाएगा, और दोनों के एजेंट मिलकर समय ढूँढेंगे।`,
   invite: (name) => `${name} को न्योता दें`,
@@ -74,7 +77,7 @@ const hi: typeof en = {
   linked: (name) => `आपका और ${name} का खाता जुड़ा है। आपका सवाल सीधे उनकी चैट में जाता है।`,
   unlink: "खाते अलग करें",
   unlinkSure: (name) =>
-    `${name} से खाता अलग करना है? आप दोनों के बीच की कॉल और सवाल रद्द हो जाएँगे। ${name} आपके लोगों में बने रहेंगे, और आप बाद में फिर जुड़ सकते हैं।`,
+    `${name} से खाता अलग करना है? आप दोनों के बीच की कॉल और सवाल रद्द हो जाएँगे, और एक-दूसरे का बोर्ड नहीं दिखेगा। ${name} आपके लोगों में बने रहेंगे, और आप बाद में फिर जुड़ सकते हैं।`,
   unlinkYes: "हाँ, अलग करें",
   unlinkNo: "जुड़े रहें",
   failed: "यह नहीं हो पाया। फिर से कोशिश कीजिए।",
@@ -91,6 +94,7 @@ const hi: typeof en = {
   means: [
     "उनके सवाल यहीं, आपकी अपनी चैट में आएँगे।",
     "उन्हें सिर्फ़ वही समय दिखेंगे जब आप खाली हों। आपका कैलेंडर उन्हें कभी नहीं दिखता।",
+    "आप दोनों को एक-दूसरे का बोर्ड दिखेगा: फ़िल्में, किताबें और घूमने की जगहें। जो चाहें, उसे सिर्फ़ अपने लिए रख सकते हैं।",
     "आपकी हाँ के बिना कुछ तय नहीं होता, जब तक आप अपने एजेंट को इसकी इजाज़त न दें।",
     "दोनों में से कोई भी, कभी भी खाते अलग कर सकता है।",
   ],
