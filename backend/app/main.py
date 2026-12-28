@@ -28,6 +28,7 @@ from app.features.auth.api import ready_user
 from app.features.auth.api import router as account_router
 from app.features.auth.queries import MemoryAccounts, PostgresAccounts
 from app.features.auth.service import AccountDirectory, NoPeople
+from app.features.board.api import router as board_router
 from app.features.calls import talks
 from app.features.calls.api import router as calls_router
 from app.features.chat.demo import add_demo_chat
@@ -144,6 +145,7 @@ def create_app(settings: Settings, voice: VoiceSettings) -> FastAPI:
     app.include_router(home_router)
     app.include_router(people_router)
     app.include_router(links_router)
+    app.include_router(board_router)
     app.include_router(calendar_router)
     app.include_router(contacts_router)
     app.include_router(actions_router)

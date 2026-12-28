@@ -142,6 +142,7 @@ Real phones are being tried next.
 | Both agents looking in both calendars until a time suits, and agreeing alone once you allow it | Works between the demo accounts, not tried with two real calendars |
 | A public address, with the data in Postgres on Supabase | Live in Singapore, see [docs/deploy.md](docs/deploy.md) |
 | Linking two accounts: an invite that works once, a yes from both, and unlinking at any time | Works, in English and Hindi. Tried with two new accounts on one computer, not yet with two Google sign-ins |
+| Board and Explore: the films, books and outings you'd like to get to, with stars and a review once you're done. Everyone you're linked with sees them in Explore, except what you keep to yourself. They tap "Me too", and one tap writes "find a time" in the chat | Works, in English and Hindi. Posters and covers come from Wikipedia and Open Library: your browser asks them, with only the title. Letterboxd, Goodreads and District are only linked to: nothing is read from them |
 | Adding people from Google Contacts: you tick who, and choose each one's language | Tested with a stand-in for Google |
 | Adding your own people, changing and removing them: name, language, WhatsApp or only a phone, and how often you'd like to talk | Works, in English and Hindi |
 
@@ -149,7 +150,6 @@ Real phones are being tried next.
 
 - Phone notifications.
 - Places to meet on the public address. Finding them with Sarvam's web search is built and tested with a stand-in, and needs setting up first: see [docs/places.md](docs/places.md).
-- The board of what you're watching and reading.
 
 ## Run it
 

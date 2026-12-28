@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from psycopg_pool import AsyncConnectionPool
 
+from app.features.board.store import MemoryBoard, PostgresBoard
 from app.features.chat import api as chat_api
 from app.features.chat.heard import offer_heard_time
 from app.features.chat.inbox import tell_reply
@@ -75,6 +76,7 @@ def build_context(
         chat=PostgresChat(pool) if pool else MemoryChat(),
         reminders=PostgresReminders(pool) if pool else MemoryReminders(),
         offers=PostgresOffers(pool) if pool else MemoryOffers(),
+        board=PostgresBoard(pool) if pool else MemoryBoard(),
         directory=directory,
         weekly=PostgresWeekly(pool) if pool else MemoryWeekly(),
         memories=_memories(settings, pool),

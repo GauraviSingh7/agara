@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 from fastapi import Depends, HTTPException, Request
 
 from app.core.rhythm import Rhythm
+from app.features.board.store import Board, MemoryBoard
 from app.features.home.offers import MemoryOffers, Offers
 
 from .files import Files
@@ -173,6 +174,8 @@ class VoiceContext:
     reminders: "ReminderStore"
     directory: Directory
     offers: Offers = field(default_factory=MemoryOffers)
+    # Films, books and outings to share with someone.
+    board: Board = field(default_factory=MemoryBoard)
     # What people said about others in their circle. None without a key to encrypt it.
     memories: "MemoryStore | None" = None
     # Places for two to meet, and each one's tastes. None without a key to encrypt their needs.

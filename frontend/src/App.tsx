@@ -7,6 +7,7 @@ import { useAuthWords } from "./features/auth/words";
 import { PersonPage } from "./features/circle/PersonPage";
 import { ImportContacts } from "./features/circle/ImportContacts";
 import { LeaveNote } from "./features/calls/LeaveNote";
+import { BoardPage } from "./features/board/BoardPage";
 import { ExplorePage } from "./features/home/ExplorePage";
 import { Home } from "./features/home/Home";
 import { MemoriesPage } from "./features/home/MemoriesPage";
@@ -96,6 +97,7 @@ function Inside({ account, invite, onInviteClosed }: InsideProps) {
       <Route path="/people/import" element={<ImportContacts />} />
       <Route path="/people/:id" element={<PersonPage />} />
       <Route path="/explore" element={<ExplorePage />} />
+      <Route path="/board" element={<BoardPage />} />
       <Route path="/memories" element={<MemoriesPage />} />
       <Route
         path="/settings"
