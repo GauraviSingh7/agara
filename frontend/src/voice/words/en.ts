@@ -182,7 +182,7 @@ export const en = {
     memoriesEmpty: "What your people tell you, and what you want to remember about them, will be kept here.",
     memories: "Worth remembering",
     memoriesBody: "What your people have told you, kept in one place.",
-    files: (count: number) => `${count} files`,
+    files: (count: number) => `${count} ${count === 1 ? "file" : "files"}`,
     record: (place: number, of: number) => `Note ${place} / ${of}`,
     open: (label: string) => `Open ${label}`,
     updates: "Updates",
