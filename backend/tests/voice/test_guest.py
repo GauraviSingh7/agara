@@ -9,7 +9,9 @@ from app.features.guest import wording
 from app.features.guest.attempts import WrongGuesses
 from app.voice.context import Profile
 from app.voice.errors import TooMany
+from app.voice.languages import NAMES
 from app.voice.logs import install_log_filter
+from app.voice.messages import MESSAGES
 from app.voice.phone import international
 
 from ..conftest import DADI, OM, WEBM, send
@@ -202,8 +204,18 @@ def test_messages_in_other_languages_are_whole(way, language, name, no_app):
         assert no_app in shown.description
 
 
-def test_a_language_with_no_words_of_ours_reads_english():
-    assert wording.preview("Om", "Paati", "ta-IN", "text").language == "en"
+def test_every_language_has_every_message():
+    assert set(MESSAGES) == set(NAMES)
+    for language, words in MESSAGES.items():
+        person = replace(DADI, language=language)
+        for way in (None, "meet", "in_person"):
+            for kind in ("voice", "photo", "text"):
+                message = wording.share_message(person, "Om", "https://agara.test/g/x", way, kind)
+                assert "Dadi" in message and "Om" in message and "{" not in message, language
+                assert wording.preview("Om", "Dadi", language, kind, way).language == language[:2]
+        assert "Om" in words.call.format(name="Om")
+        invite = words.invite.format(nickname="Dadi", name="Om")
+        assert invite.count("Om") >= 2 and "Dadi" in invite and len(invite.splitlines()) >= 2
 
 
 def test_whatsapp_opens_on_her_chat_when_her_number_is_known(om, context):
