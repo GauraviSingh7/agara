@@ -142,7 +142,7 @@ _LIVE = (*_OPEN, "agreed")
 # Nobody asks themselves, so these are the two of them, either way round.
 _PAIR = "asker_id = any(%s) and other_id = any(%s) and asker_id <> other_id"
 # What a new round may change.
-_ROUND = ("state", "minutes", "windows", "options", "refused", "expires_at")
+_ROUND = ("state", "minutes", "windows", "options", "refused", "expires_at", "moved_by")
 
 
 class PostgresMoments:
@@ -212,7 +212,7 @@ class PostgresMoments:
     async def next_round(self, moment, gives_up=None, reopens=False):
         return await self._one(
             "update moments set state = %s, windows = %s, options = %s, refused = %s,"
-            " expires_at = %s, round = round + 1, updated_at = now(),"
+            " expires_at = %s, moved_by = %s, round = round + 1, updated_at = now(),"
             " moved_from = coalesce(chosen_start, moved_from), chosen_start = null, join_url = null"
             " where id = %s and state = any(%s) and round = %s"
             " and chosen_start is not distinct from %s::timestamptz returning {}",
@@ -221,6 +221,7 @@ class PostgresMoments:
             moment.options,
             moment.refused,
             moment.expires_at,
+            moment.moved_by,
             moment.id,
             [*_LIVE, "closed"] if reopens else list(_LIVE),
             moment.round,

@@ -74,8 +74,11 @@ export function Bell() {
   };
 
   const line = (alert: Alert) =>
-    alert.kind === "linked" ? words.linked(alert.nickname) : words.board(alert.nickname, alert.title ?? "");
-  const to = (alert: Alert) => (alert.kind === "linked" ? `/people/${alert.person_id}` : "/board");
+    alert.kind === "board" ? words.board(alert.nickname, alert.title ?? "") : words[alert.kind](alert.nickname);
+  const to = (alert: Alert) => {
+    if (alert.kind === "linked") return `/people/${alert.person_id}`;
+    return alert.kind === "board" ? "/board" : "/";
+  };
 
   return (
     <div className="bell" ref={box}>

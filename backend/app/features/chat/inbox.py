@@ -2,19 +2,23 @@
 
 from uuid import UUID, uuid5
 
+from app.features.alerts.service import news
 from app.features.thoughts.models import Thought
 from app.voice.context import VoiceContext
 
-from .models import Card, ChatMessage, ThoughtCard
+from .models import Card, ChatMessage, TalkedCard, ThoughtCard
 
 
 async def tell(ctx: VoiceContext, user_id: UUID, card: Card, about: UUID, event: str) -> None:
     """`about` and `event` together happen once, so saying it twice adds nothing."""
     message_id = uuid5(about, f"{event}:{user_id}")
     await ctx.chat.add(ChatMessage(id=message_id, owner_id=user_id, author="agent", card=card))
+    if isinstance(card, TalkedCard):
+        await news(ctx, user_id, card.person_id, "talked", message_id)
 
 
 async def tell_reply(ctx: VoiceContext, reply: Thought) -> None:
     """A guest answered, and the words of the answer are written."""
     card = ThoughtCard(thought_id=reply.id, owner_id=reply.owner_id)
     await tell(ctx, reply.owner_id, card, reply.id, "replied")
+    await news(ctx, reply.owner_id, reply.person_id, "reply", reply.id)
