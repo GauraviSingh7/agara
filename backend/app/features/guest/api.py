@@ -108,7 +108,7 @@ async def guest_page(ctx: Context, token: str) -> HTMLResponse:
         shown = wording.preview(
             opened.sender.name,
             opened.person.nickname,
-            thought.listener_language,
+            opened.person.language,
             thought.kind,
             moment.way if moment else None,
         )

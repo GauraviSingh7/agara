@@ -78,9 +78,12 @@ async def for_each(
     heard = await asyncio.gather(
         *(understand(reader, part, [person], now, assumed=whole.intent) for person, part in parts)
     )
+    # "Tell Riya and Dadi in Punjabi" is for both, and "Riya in Punjabi and Dadi in Tamil" is not.
+    for_all = None if any(request.language for request in heard) else whole.language
     return [
         request.model_copy(
             update={
+                "language": request.language or for_all,
                 "person_id": person.id,
                 "name_said": person.nickname,
                 "when": _when(part, request),

@@ -252,6 +252,7 @@ export const hi: Words = {
     choices: (name) => `${name} को ये समय दिखेंगे:`,
     withNote: (name) => `${name} को यह सुनाई देगा:`,
     withLine: (name) => `${name} को यह मिलेगा:`,
+    inLanguage: (name, language) => `${name} को आपकी बात ${language} में मिलेगी।`,
     line: "हम कब बात कर सकते हैं? जो समय ठीक लगे, चुन लीजिए।",
     useLine: "इसकी जगह लिखकर भेजें",
     useNote: "इसकी जगह मेरी आवाज़ भेजें",

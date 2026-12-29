@@ -10,6 +10,7 @@ const thought = (changes: Partial<GuestThought> = {}): GuestThought => ({
   from_phone: null,
   nickname: "Dadi",
   listener_language: "hi-IN",
+  page_language: "hi-IN",
   kind: "voice",
   voice_url: "/f/voice.webm?sig=1",
   duration_ms: 4000,
@@ -337,6 +338,7 @@ function serveMeeting(language: string, moment: GuestMoment, settled = moment) {
   // Her page never gets a number for a meeting, and a text has no talk of its own.
   const letter = thought({
     listener_language: language,
+    page_language: language,
     kind: "text",
     voice_url: null,
     words: "See you?",
