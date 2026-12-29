@@ -453,7 +453,7 @@ Not checked yet, so people read English.
 | `recorder.yours` | Your recording | तुमचे रेकॉर्डिंग | |
 | `times.question` | When can you talk to {name} for {minutes} minutes? | {name} यांच्याशी {minutes} मिनिटे कधी बोलू शकाल? | |
 | `times.none` | None of these | यापैकी एकही नाही | |
-| `times.tapOne` | Tap a time that suits you. | तुम्हाला सोयीचा वेळ दाबा. | |
+| `times.tapOne` | Tap a time that suits you. | तुम्हाला सोयीची वेळ दाबा. | |
 | `times.listen` | Listen | ऐका | |
 | `times.stopListening` | Stop | थांबवा | |
 | `times.agreed` | You will talk to {name} | {name} यांच्याशी बोलण्याची वेळ ठरली | |
@@ -462,11 +462,11 @@ Not checked yet, so people read English.
 | `times.noneTitle` | None of these times suit you | यापैकी कोणतीही वेळ तुम्हाला सोयीची नाही | |
 | `times.over` | These times have passed | या वेळा होऊन गेल्या आहेत | |
 | `times.sayWhen` | Tell {name} below when you are free. | तुम्ही कधी मोकळे आहात ते खाली {name} यांना सांगा. | |
-| `times.wantsToMeet` | {name} wants to meet you | {name} ला तुम्हाला भेटायचं आहे | |
-| `times.willMeet` | You will meet {name} | {name} ला भेटायचं ठरलं | |
+| `times.wantsToMeet` | {name} wants to meet you | {name} यांना तुम्हाला भेटायचं आहे | |
+| `times.willMeet` | You will meet {name} | {name} यांना भेटायचं ठरलं | |
 | `times.at` | At {place} | ठिकाण: {place} | |
 | `times.yourHome` | At your home | ठिकाण: तुमचं घर | |
-| `times.theirHome` | At {name}'s home | ठिकाण: {name} चं घर | |
+| `times.theirHome` | At {name}'s home | ठिकाण: {name} यांचं घर | |
 | `times.noPlace` | Place not decided yet | ठिकाण अजून ठरलेलं नाही | |
 | `times.map` | Open in Maps | नकाशात पाहा | |
 | `guest.loading` | Opening your letter… | तुमचे पत्र उघडत आहे… | |
@@ -511,9 +511,9 @@ Dates and times come from the phone, and may differ a little between phones. In 
 
 | English | On the page | OK? |
 |---|---|---|
-| Sunday, 27 December, 8:30 am | रविवार, २७ डिसेंबर, ८:३० AM | |
-| Monday, 28 December, 12:30 pm | सोमवार, २८ डिसेंबर, १२:३० PM | |
-| Friday, 1 January, 7:00 pm | शुक्रवार, १ जानेवारी, ७:०० PM | |
+| Sunday, 27 December, 8:30 am | रविवार, २७ डिसेंबर, सकाळी ८:३० वा. | |
+| Monday, 28 December, 12:30 pm | सोमवार, २८ डिसेंबर, दुपारी १२:३० वा. | |
+| Friday, 1 January, 7:00 pm | शुक्रवार, १ जानेवारी, संध्याकाळी ७:०० वा. | |
 
 ## Odia (`od.ts`)
 
