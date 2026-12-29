@@ -2,6 +2,9 @@
 
 import re
 
+from .plain_words import known_words
+from .punjabi import in_hindi
+
 _YES = {
     "yes", "yeah", "yep", "yup", "ok", "okay", "sure", "haan", "han", "haa", "ha", "ji", "theek",
     "thik", "हाँ", "हां", "जी", "ठीक",
@@ -34,7 +37,7 @@ _DID_NOT = re.compile(
 
 
 def is_yes(said: str) -> bool:
-    words = _words(said)
+    words = known_words(said)
     return bool(words & _YES) and words <= _YES | _ALSO
 
 
@@ -46,22 +49,19 @@ _NEVER_MIND = re.compile(
 
 
 def is_no(said: str) -> bool:
-    if _NEVER_MIND.search(said):
+    if _NEVER_MIND.search(in_hindi(said)):
         return True
-    words = _words(said)
+    words = known_words(said)
     return bool(words & _NO) and words <= _NO | _ALSO
 
 
 def says_they_talked(said: str) -> bool | None:
     """The answer to "Did you two talk?". None when it is about something else."""
+    said = in_hindi(said)
     if _DID_NOT.search(said) or is_no(said):
         return False
     return True if _DID_TALK.search(said) or is_yes(said) else None
 
 
 def says_cancel(said: str) -> bool:
-    return "cancel" in _words(said)
-
-
-def _words(said: str) -> set[str]:
-    return set(re.split(r"[\s.,!?;:'\"“”‘’()।…-]+", said.casefold())) - {""}
+    return "cancel" in known_words(said)

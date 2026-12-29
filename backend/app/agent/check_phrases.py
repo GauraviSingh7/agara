@@ -3,7 +3,7 @@
 Sends each sentence in tests/phrases to Sarvam-105B and prints the fields that came back wrong.
 Takes about nine minutes and a few rupees. Run it after changing the instructions. After the
 command, name a file (listener, everyday, follow_up, last_person, heard_time, memory, several,
-wishes, outings), or words the phrases hold.
+wishes, outings, punjabi), or words the phrases hold.
 """
 
 import asyncio
@@ -251,7 +251,8 @@ async def main() -> int:
     files = {path.stem: json.loads(path.read_text()) for path in sorted(PHRASES.glob("*.json"))}
     phrases = [phrase | {"file": name} for name, rows in files.items() for phrase in rows]
     if only := sys.argv[1:]:
-        phrases = [p for p in phrases if any(word in json.dumps(p) for word in only)]
+        text = {id(p): json.dumps(p, ensure_ascii=False) for p in phrases}
+        phrases = [p for p in phrases if any(word in text[id(p)] for word in only)]
 
     async def check(calls_before: int, phrase: dict) -> dict[str, tuple] | str:
         await asyncio.sleep(calls_before * SECONDS_A_CALL)

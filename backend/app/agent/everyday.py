@@ -1,13 +1,14 @@
 """Everyday words that need no AI: thanks, "what did Riya say?", "cancel the milk reminder".
 
-These answer at once and for free, and work when Sarvam does not. They know English, and Hindi in
-both scripts. Anything else goes on to the AI.
+These answer at once and for free, and work when Sarvam does not. They know English, and Hindi
+and Punjabi in both scripts. Anything else goes on to the AI.
 """
 
 import re
 from typing import Literal
 
-from .plain_words import is_late, split_words
+from .plain_words import is_late, known_words
+from .punjabi import in_hindi
 from .repeats import repeats_said
 
 SmallTalk = Literal["hello", "thanks", "bye"]
@@ -79,9 +80,9 @@ _GOODBYE = re.compile(
 
 def small_talk(said: str) -> SmallTalk | None:
     """Only when there is nothing else in it."""
-    if _GOODBYE.search(said):
+    if _GOODBYE.search(in_hindi(said)):
         return "bye"
-    words = split_words(said)
+    words = known_words(said)
     for kind, known in (("hello", _HELLO), ("bye", _BYE), ("thanks", _THANKS)):
         if words & known and words <= _HELLO | _BYE | _THANKS | _ALSO:
             return kind
@@ -90,11 +91,12 @@ def small_talk(said: str) -> SmallTalk | None:
 
 def begins_as_small_talk(said: str) -> SmallTalk | None:
     """For "hi Agara", which nobody understood as anything else."""
-    first = next(iter(re.split(r"[\s,.!]+", said.strip())), "")
+    first = next(iter(re.split(r"[\s,.!]+", in_hindi(said).strip())), "")
     return small_talk(first)
 
 
 def what_they_ask(said: str) -> Ask | None:
+    said = in_hindi(said)
     if _WHAT_THEY_SAID.search(said):
         return "what_they_said"
     if _WHOM_TO_CALL.search(said):
@@ -104,11 +106,12 @@ def what_they_ask(said: str) -> Ask | None:
 
 def wants_a_new_one(said: str) -> bool:
     """ "Another call with Riya", when there is one already."""
-    return _A_NEW_ONE.search(said) is not None
+    return _A_NEW_ONE.search(in_hindi(said)) is not None
 
 
 def stops_weekly(said: str) -> bool:
     """ "Stop the weekly call with Riya". A reminder every week is another matter."""
+    said = in_hindi(said)
     return bool(
         _STOP.search(said)
         and _A_CALL.search(said)
@@ -119,6 +122,7 @@ def stops_weekly(said: str) -> bool:
 
 def reminder_change(said: str) -> Literal["remove", "move"] | None:
     """What to do with a reminder they have. "Remind me to cancel the milk" is a new one."""
+    said = in_hindi(said)
     if not _REMINDER.search(said):
         return None
     if _REMOVE.search(said):
@@ -128,6 +132,7 @@ def reminder_change(said: str) -> Literal["remove", "move"] | None:
 
 def new_length(said: str) -> int | None:
     """The minutes in "make the call 45 minutes", for a call that is already there."""
+    said = in_hindi(said)
     if is_late(said) or _A_NEW_ONE.search(said):
         return None
     if not (_RESIZE.search(said) and _A_CALL.search(said)):

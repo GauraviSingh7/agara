@@ -125,7 +125,7 @@ def is_name(form: str, nickname: str) -> bool:
     if are_different(form, nickname):
         return False
     # "Dadiji" is Dadi, and Ajji is still Ajji.
-    plain = re.sub(r"(?<=.)[\s-]*(ji|जी)$", "", form.strip().casefold())
+    plain = re.sub(r"(?<=.)[\s-]*(ji|जी|ਜੀ)$", "", form.strip().casefold())
     return any(_sounds_like(each, nickname) for each in (form.casefold(), plain))
 
 

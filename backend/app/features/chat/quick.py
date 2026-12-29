@@ -14,7 +14,7 @@ from app.agent.everyday import (
     what_they_ask,
 )
 from app.agent.names import one_named
-from app.agent.plain_words import PRONOUNS, split_words
+from app.agent.plain_words import PRONOUNS, known_words, split_words
 from app.agent.times import When, time_to_remind
 from app.agent.understand import LONGEST, SHORTEST, Request
 from app.features.moments import agents, weekly
@@ -156,11 +156,11 @@ def moved(reminder: Reminder, when: When, here: datetime) -> datetime | None:
 
 def _which(reminders: list[Reminder], said: str) -> Reminder | None:
     """The one whose words they used. If none fits best, they choose from the list."""
-    words = split_words(said) - _NOT_THE_THING
+    words = known_words(said) - _NOT_THE_THING
     # Of one that repeats, the one to come stands for all of them.
     coming = {(r.what, r.repeats) for r in reminders if r.repeats and r.state == "pending"}
     reminders = [r for r in reminders if r.state == "pending" or (r.what, r.repeats) not in coming]
-    fits = [(len(split_words(r.what) - _NOT_THE_THING & words), r) for r in reminders]
+    fits = [(len(known_words(r.what) - _NOT_THE_THING & words), r) for r in reminders]
     best = max((count for count, _ in fits), default=0)
     found = [reminder for count, reminder in fits if count == best]
     return found[0] if best and len(found) == 1 else None

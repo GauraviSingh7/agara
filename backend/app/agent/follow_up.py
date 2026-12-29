@@ -14,7 +14,8 @@ from uuid import UUID
 from app.voice.context import Person
 
 from .names import one_named
-from .plain_words import LAST_TIME, LIKING, days_in, is_late, part_said, split_words
+from .plain_words import LAST_TIME, LIKING, days_in, is_late, known_words, part_said
+from .punjabi import in_hindi
 from .relatives import is_someone_else
 from .shifts import says_same_time
 from .times import Day, Part, When
@@ -62,7 +63,8 @@ async def follow_up(
     `people` are the nicknames of everyone they know. `must_name` is for when a new plan waits for
     an answer: "no, Sunday" is then about the plan, unless they name the person with the call.
     """
-    if LIKING.search(said):
+    looked_at = in_hindi(said)
+    if LIKING.search(looked_at):
         return None
     numbered = [f"{number}. {call.nickname}: {call.status}" for number, call in _count(calls)]
     message = (
@@ -72,16 +74,16 @@ async def follow_up(
     )
     filled = await reader.fill_in(_form(len(calls)), _instructions(now), message)
     what = one_of_kind(Asked, filled.get("about"), None)
-    if what == "show" and (LAST_TIME.search(said) or _IF_FREE.search(said)):
+    if what == "show" and (LAST_TIME.search(looked_at) or _IF_FREE.search(looked_at)):
         return None
-    if what in ("show", "cancel") and _WANTS_TO_TALK.search(said):
+    if what in ("show", "cancel") and _WANTS_TO_TALK.search(looked_at):
         return None
     if _asks_to_move(said):
         what = what or "move"
-    elif what == "move" and _WANTS_TO_TALK.search(said) and _all_agreed(calls, said, people):
+    elif what == "move" and _WANTS_TO_TALK.search(looked_at) and _all_agreed(calls, said, people):
         # It is settled when they talk, so this is about one more time, or about that same call.
         return None
-    elif what != "cancel" and is_late(said) and (what or split_words(said) & _A_CALL):
+    elif what != "cancel" and is_late(said) and (what or known_words(said) & _A_CALL):
         what = "late"
     name = _name_in(said, people) or text_of(filled.get("name_said"))
     if what is None or (must_name and not name):
@@ -96,7 +98,7 @@ async def follow_up(
     if what == "move" and when == When() and (found := _TO_A_PART.search(said)):
         when = When(part=part_said(found[0]))
     is_busy = filled.get("is_busy_then") is True
-    if what == "move" and _CANT.search(said) and not _INSTEAD.search(said):
+    if what == "move" and _CANT.search(looked_at) and not _INSTEAD.search(looked_at):
         # "I can't do Sunday any more" once came back as wanting Sunday.
         days = days_in(said)
         if when == When() and len(days) == 1:
@@ -144,8 +146,8 @@ def _all_agreed(calls: list[Call], said: str, people: list[str]) -> bool:
 
 
 def _asks_to_move(said: str) -> bool:
-    words = split_words(said)
-    if _ANOTHER_TIME.search(said):
+    words = known_words(said)
+    if _ANOTHER_TIME.search(in_hindi(said)):
         return True
     return "reschedule" in words or bool(words & _CHANGE and words & _A_CALL)
 
