@@ -4,6 +4,7 @@ apart."""
 import asyncio
 from dataclasses import replace
 from datetime import timedelta
+from urllib.parse import unquote
 from uuid import UUID, uuid4
 
 import psycopg
@@ -141,6 +142,14 @@ def test_the_invite_never_reaches_a_log_or_the_database(client, asha):
     assert made["whatsapp_url"].startswith("https://wa.me/919876543210?text=")
     [kept] = client.portal.call(client.app.state.links.of, ASHA)
     assert token not in repr(kept)
+
+
+def test_an_invite_to_someone_who_reads_bengali_is_in_bengali(asha):
+    hers = asha.add("Bina di", language="bn-IN")
+    made = asha("POST", f"/people/{hers}/invite").json()
+    text = unquote(made["whatsapp_url"].split("text=")[1])
+    assert text.startswith("Bina di, Asha Agara-য় আপনাকে যুক্ত হওয়ার আমন্ত্রণ জানিয়েছেন।")
+    assert text.endswith(made["url"])
 
 
 def test_an_existing_person_can_be_chosen(asha, bina):

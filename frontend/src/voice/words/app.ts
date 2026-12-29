@@ -1,4 +1,5 @@
 import { type Words, useWords, wordsFor } from ".";
+import { bn } from "./bn";
 import { mr } from "./mr";
 import { pa } from "./pa";
 
@@ -8,10 +9,11 @@ export interface InEach<T> {
   hi: T;
   mr: T;
   pa: T;
+  bn: T;
 }
 
 /** Those that the guest page can't use yet. */
-const APP_ONLY: Record<string, Words> = { mr, pa };
+const APP_ONLY: Record<string, Words> = { mr, pa, bn };
 
 /**
  * The words of the whole app. The guest page has its own way to find them (guest/index.ts), so it
@@ -23,5 +25,7 @@ export const appWordsFor = (language: string | undefined): Words =>
 /** One feature's words in the language of the app, and English until a language has its own. */
 export function useOwnWords<T>(words: InEach<T>): T {
   const language = useWords().locale.slice(0, 2);
-  return language === "hi" || language === "mr" || language === "pa" ? words[language] : words.en;
+  return language === "hi" || language === "mr" || language === "pa" || language === "bn"
+    ? words[language]
+    : words.en;
 }

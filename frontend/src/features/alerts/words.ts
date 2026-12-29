@@ -33,6 +33,11 @@ const mr: typeof en = {
   bellNew: (count) => `सूचना, ${count} नवीन`,
   empty: "अजून नवीन काही नाही.",
   justNow: "आत्ताच",
+  reply: (name) => `${name} यांनी तुमच्या संदेशाला उत्तर दिलं.`,
+  moved: (name) => `${name} यांनी तुमचा प्लॅन बदलला.`,
+  cancelled: (name) => `${name} यांनी तुमचा प्लॅन रद्द केला.`,
+  talked: (name) => `तुमचं ${name} यांच्याशी बोलणं झालं का?`,
+  weekly: (name) => `${name} यांच्यासोबतचा तुमचा दर आठवड्याचा कॉल जवळ आला आहे.`,
   linked: (name) => `${name} यांनी तुमचं आमंत्रण स्वीकारलं. आता तुम्ही जोडलेले आहात 💙`,
   board: (name, title) => `${name} यांनी त्यांच्या बोर्डवर “${title}” जोडलं ✨`,
 };
@@ -42,8 +47,27 @@ const pa: typeof en = {
   bellNew: (count) => `ਸੂਚਨਾਵਾਂ, ${count} ਨਵੀਆਂ`,
   empty: "ਹਾਲੇ ਕੁਝ ਨਵਾਂ ਨਹੀਂ।",
   justNow: "ਹੁਣੇ",
+  reply: (name) => `${name} ਨੇ ਤੁਹਾਡੇ ਸੁਨੇਹੇ ਦਾ ਜਵਾਬ ਦਿੱਤਾ।`,
+  moved: (name) => `${name} ਨੇ ਤੁਹਾਡਾ ਪਲਾਨ ਬਦਲਿਆ।`,
+  cancelled: (name) => `${name} ਨੇ ਤੁਹਾਡਾ ਪਲਾਨ ਰੱਦ ਕੀਤਾ।`,
+  talked: (name) => `ਕੀ ਤੁਹਾਡੀ ${name} ਨਾਲ ਗੱਲ ਹੋਈ?`,
+  weekly: (name) => `${name} ਨਾਲ ਤੁਹਾਡੀ ਹਰ ਹਫ਼ਤੇ ਵਾਲੀ ਕਾਲ ਦਾ ਸਮਾਂ ਆ ਗਿਆ ਹੈ।`,
   linked: (name) => `${name} ਨੇ ਤੁਹਾਡਾ ਸੱਦਾ ਮੰਨ ਲਿਆ। ਹੁਣ ਤੁਸੀਂ ਜੁੜ ਗਏ ਹੋ 💙`,
   board: (name, title) => `${name} ਨੇ ਆਪਣੇ ਬੋਰਡ 'ਤੇ “${title}” ਜੋੜਿਆ ✨`,
 };
 
-export const useAlertWords = () => useOwnWords({ en, hi, mr, pa });
+const bn: typeof en = {
+  bell: "বিজ্ঞপ্তি",
+  bellNew: (count) => `বিজ্ঞপ্তি, ${count}টি নতুন`,
+  empty: "এখনও নতুন কিছু নেই।",
+  justNow: "এইমাত্র",
+  reply: (name) => `${name} আপনার মেসেজের উত্তর দিয়েছেন।`,
+  moved: (name) => `${name} আপনার পরিকল্পনা বদলেছেন।`,
+  cancelled: (name) => `${name} আপনার পরিকল্পনা বাতিল করেছেন।`,
+  talked: (name) => `${name}-এর সঙ্গে কি কথা হল?`,
+  weekly: (name) => `${name}-এর সঙ্গে আপনার প্রতি সপ্তাহের কল এসে গেছে।`,
+  linked: (name) => `${name} আপনার আমন্ত্রণ গ্রহণ করেছেন। এখন আপনারা যুক্ত 💙`,
+  board: (name, title) => `${name} নিজের বোর্ডে “${title}” যোগ করেছেন ✨`,
+};
+
+export const useAlertWords = () => useOwnWords({ en, hi, mr, pa, bn });

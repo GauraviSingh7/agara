@@ -243,4 +243,65 @@ const pa: typeof en = {
 };
 
 /** English until a language has its own words, as in the voice screens. */
-export const useCircleWords = () => useOwnWords({ en, hi, mr, pa });
+const bn: typeof en = {
+  importTitle: "Google Contacts থেকে যোগ করুন",
+  importBody: "যাঁদের সঙ্গে আরও কথা বলতে চান, তাঁদের টিক দিন। শুধু তাঁরাই যোগ হবেন, বাকিদের রাখা হয় না। প্রত্যেকের জন্য সেই ভাষা বেছে নিন, যা তাঁরা পড়েন ও শোনেন।",
+  importLanguageOf: (name) => `${name}-এর ভাষা`,
+  importWithoutNumber: (names) =>
+    `${names.join(", ")}-এর নম্বরে দেশের কোড নেই, তাই সেটা বাদ রাখা হয়েছে। বদলান থেকে যোগ করতে পারেন।`,
+  importStart: "Google Contacts থেকে আনুন",
+  importLead: "এখান থেকে আনুন",
+  importSource: "Google Contacts",
+  importFind: "কাউকে খুঁজুন",
+  importAdd: (count) => `${count} জনকে যোগ করুন`,
+  importAdded: (names) =>
+    names.length ? `যোগ হয়েছে: ${names.length > 1 ? `${names.slice(0, -1).join(", ")} আর ${names.at(-1)}` : names[0]}।` : "কাউকে যোগ করা হয়নি।",
+  importNoNumber: "নম্বর নেই",
+  importGone: "Google-এর তালিকা দশ মিনিট রাখা হয়, তারপর ভুলে যাওয়া হয়। আরও যোগ করতে আবার পড়ুন।",
+  importIncomplete: "Google Agara-কে সেগুলো পড়তে দেয়নি। আবার চেষ্টা করুন, আর আপনার কনট্যাক্টের ঘরে টিক দিন।",
+  importFailed: "আপনার কনট্যাক্ট পড়া গেল না। আবার চেষ্টা করুন।",
+  importAgain: "আবার চেষ্টা করুন",
+  importBack: "আপনার প্রিয়জনদের কাছে ফিরে যান",
+  importLoading: "আপনার কনট্যাক্ট পড়া হচ্ছে…",
+  add: "কাউকে যোগ করুন",
+  addBody: "এমন কেউ, যাঁর সঙ্গে আরও কথা বলতে চান। আপনার হ্যাঁ ছাড়া তাঁর কাছে কিছুই যায় না।",
+  edit: (name) => `${name}-এর তথ্য বদলান`,
+  who: "তিনি কে",
+  reach: "তাঁর সঙ্গে যোগাযোগ",
+  often: "যোগাযোগ রাখা",
+  nickname: "আপনি তাঁকে কী বলে ডাকেন?",
+  nicknameNote: "যে নামে আপনার এজেন্টকে বলবেন, যেমন দিদা বা রিয়া। শুধু আপনি দেখতে পাবেন।",
+  language: "তাঁর ভাষা",
+  languageNote: "আপনার কথা তাঁর কাছে এই ভাষায় পৌঁছাবে।",
+  gender: "তিনি",
+  genderNote: "হিন্দির মতো কিছু ভাষায় মানুষ অনুযায়ী শব্দ বদলায়। চাইলে এটা বাদ দিতে পারেন।",
+  how: "তিনি আপনার সঙ্গে কীভাবে কথা বলেন?",
+  whatsapp: "WhatsApp-এ: আপনি তাঁকে একটা লিংক পাঠান",
+  basic: "শুধু ফোনে: আপনি তাঁকে ফোন করেন",
+  phone: "চাইলে তাঁর ফোন নম্বর",
+  phoneNote: "দেশের কোড সমেত। এক ছোঁয়ায় ঠিক চ্যাট খোলে, বা ফোন যায়।",
+  rhythm: "কত দিন পর পর কথা বলতে চান?",
+  rhythmNote: "সময় হলে আপনার এজেন্ট আলতো করে কল করার কথা মনে করিয়ে দেয়।",
+  rhythms: {
+    daily: "প্রতিদিন",
+    weekly: "প্রতি সপ্তাহে",
+    fortnightly: "দু-সপ্তাহে একবার",
+    monthly: "প্রতি মাসে",
+  },
+  saveNew: "যোগ করুন",
+  save: "সেভ করুন",
+  cancel: "বাতিল",
+  remove: (name) => `${name}-কে সরান`,
+  removeSure: (name) =>
+    `${name}-কে সরাবেন? তাঁর সম্পর্কে আপনার এজেন্ট যা মনে রেখেছে, সেটাও চলে যাবে। এটা ফেরানো যাবে না।`,
+  removeYes: "হ্যাঁ, সরান",
+  removeNo: "থাক",
+  loading: "খুলছে…",
+  notFound: "এই মানুষটিকে খুঁজে পাওয়া গেল না।",
+  back: "হোমে ফিরে যান",
+  tryAgain: "আবার চেষ্টা করুন",
+  loadFailed: "এখন এটা খোলা যাচ্ছে না।",
+  failed: "হল না। আবার চেষ্টা করুন।",
+};
+
+export const useCircleWords = () => useOwnWords({ en, hi, mr, pa, bn });

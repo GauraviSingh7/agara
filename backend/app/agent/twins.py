@@ -1,15 +1,16 @@
-"""Reads Punjabi and Marathi with the rules that are written for Hindi.
+"""Reads Punjabi, Marathi and Bengali with the rules that are written for Hindi.
 
 The three put their words in the same order, so the few words the rules look for are swapped for
 their Hindi twins, and one set of rules serves them all. The result is only ever looked at: it must
-never be kept, sent or shown, as it is no longer what the person said.
+never be kept, sent or shown, as it is no longer what the person said. Bengali adds endings to
+words and writes its own digits, so `bengali.py` reads it first, in its own way.
 """
 
 import re
 import unicodedata
 from functools import lru_cache
 
-from . import marathi, punjabi
+from . import bengali, marathi, punjabi
 
 _GURMUKHI = re.compile("[\u0a00-\u0a7f]+")
 # Dots below a Punjabi letter and the mark that doubles one are often left out, so neither is
@@ -67,6 +68,7 @@ _KNOWN = re.compile(
 @lru_cache(maxsize=512)
 def in_hindi(said: str) -> str:
     """The same words, with the ones the rules know in Hindi. Only for a rule to look at."""
+    said = bengali.in_hindi(said)
     if _GURMUKHI.search(said):
         said = _plain(_PUNJABI_MEETS.sub("ਨਾਲ", said))
     for word, hindi in _MARATHI_IN_PLACE:

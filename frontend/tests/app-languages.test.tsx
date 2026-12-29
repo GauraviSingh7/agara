@@ -48,6 +48,8 @@ const SCREENS: [string, () => unknown][] = [
 const LETTERS: Record<string, { own: RegExp; never: RegExp }> = {
   "pa-IN": { own: /[\u0a00-\u0a7f]/, never: /undefined|[\u0900-\u0963\u0966-\u097f]/ },
   "mr-IN": { own: /[\u0900-\u097f]/, never: /undefined|।|[\u0a00-\u0a7f]/ },
+  // Bengali shares only "।" with Hindi.
+  "bn-IN": { own: /[\u0980-\u09ff]/, never: /undefined|[\u0900-\u0963\u0966-\u097f\u0a00-\u0a7f]/ },
 };
 
 // Names of products, and lines that are only a name with a number or a language's code.
@@ -95,6 +97,8 @@ test("the time is said as it is in each language", () => {
   expect(clockOf("2026-12-27T03:00:00Z", "mr-IN")).toBe("सकाळी ८:३० वा.");
   expect(clockOf(EVENING, "pa-IN")).toMatch(/^ਸ਼ਾਮ\S* 7:00 ਵਜੇ$/u);
   expect(whenOf(EVENING, "pa-IN")).toMatch(/^ਐਤਵਾਰ, 27 ਦਸੰਬਰ, /u);
+  expect(clockOf(EVENING, "bn-IN")).toBe("সন্ধ্যা ৭:০০");
+  expect(whenOf(EVENING, "bn-IN")).toMatch(/^রবিবার,? ২৭ ডিসেম্বর/u);
   expect(clockOf(EVENING, "hi-IN")).toBe("शाम 7:00 बजे");
   expect(clockOf(EVENING, "en-IN")).toMatch(/^7:00\spm$/i);
 });
@@ -102,6 +106,8 @@ test("the time is said as it is in each language", () => {
 test("the guest page's own words stay out until somebody has checked them", () => {
   expect(wordsFor("pa-IN").locale).toBe("en-IN");
   expect(wordsFor("mr-IN").locale).toBe("en-IN");
+  expect(wordsFor("bn-IN").locale).toBe("en-IN");
+  expect(appWordsFor("bn").locale).toBe("bn-IN");
   expect(appWordsFor("pa").locale).toBe("pa-IN");
   expect(appWordsFor("mr-IN").locale).toBe("mr-IN");
   expect(appWordsFor("ta-IN").locale).toBe("en-IN");
@@ -111,6 +117,7 @@ test("the guest page's own words stay out until somebody has checked them", () =
 test.each([
   ["pa-IN", "ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ"],
   ["mr-IN", "पुन्हा उघडा"],
+  ["bn-IN", "আবার খুলুন"],
 ])("a page that breaks says so in %s", (language, reload) => {
   document.documentElement.lang = language;
   const Broken = () => {

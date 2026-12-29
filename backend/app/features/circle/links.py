@@ -48,6 +48,12 @@ _MESSAGE = {
         "Agara वर आपल्या माणसांशी जोडलेले राहा: छोट्या छोट्या गोष्टी पाठवा आणि बोलण्याची वेळ ठरवा.\n"
         "स्वीकारण्यासाठी लिंक उघडा. तुम्ही {name} यांना ओळखत असाल तरच ती उघडा."
     ),
+    # Bengali verbs do not change with the sender, so this one can say who did it.
+    "bn": (
+        "{nickname}, {name} Agara-য় আপনাকে যুক্ত হওয়ার আমন্ত্রণ জানিয়েছেন।\n"
+        "Agara-য় প্রিয়জনদের কাছাকাছি থাকুন: ছোট ছোট কথা পাঠান আর কথা বলার সময় ঠিক করুন।\n"
+        "গ্রহণ করতে লিংকটা খুলুন। শুধু তখনই খুলুন যদি আপনি {name}-কে চেনেন।"
+    ),
     "en": (
         "Hi {nickname}, {name} has invited you to link on Agara, where the people you love stay "
         "close, share small thoughts and find a time to talk.\n"
