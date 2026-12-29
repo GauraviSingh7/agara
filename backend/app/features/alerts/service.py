@@ -1,0 +1,81 @@
+"""The bell. A line is kept when something happens, and shown only while it is still true for the
+one who reads it: an item on someone's board stops being told once it is gone, kept private, or
+the two are no longer linked.
+"""
+
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel
+
+from app.features.board.store import Item
+from app.voice.context import VoiceContext
+
+from .store import Alert, Kind
+
+
+class AlertOut(BaseModel):
+    id: UUID
+    kind: Kind
+    # As the reader knows them.
+    nickname: str
+    person_id: UUID
+    title: str | None
+    created_at: datetime
+    is_read: bool
+
+
+class AlertsOut(BaseModel):
+    unread: int
+    items: list[AlertOut]
+
+
+async def linked(ctx: VoiceContext, owner_id: UUID, person_id: UUID, invite_id: UUID) -> None:
+    """Someone answered the owner's invite, and that linked them."""
+    await ctx.alerts.add(Alert(owner_id, "linked", person_id, invite_id))
+
+
+async def put_up(ctx: VoiceContext, item: Item) -> None:
+    """Everyone linked with its owner hears of it, unless it is kept private."""
+    if item.is_private:
+        return
+    for person in await ctx.directory.people(item.owner_id):
+        if person.user_id in (None, item.owner_id):
+            continue
+        if owner := await _as_known(ctx, person.user_id, item.owner_id):
+            alert = Alert(person.user_id, "board", owner, item.id, item.title)
+            await ctx.alerts.add(alert)
+
+
+async def alerts(ctx: VoiceContext, me: UUID) -> AlertsOut:
+    people = {person.id: person for person in await ctx.directory.people(me)}
+    accounts = [p.user_id for p in people.values() if p.user_id not in (None, me)]
+    seen = {item.id for item in await ctx.board.open_of(accounts)} if accounts else set()
+    items = []
+    for alert in await ctx.alerts.latest(me):
+        person = people.get(alert.person_id)
+        if person is None:
+            continue
+        if alert.kind == "board" and (person.user_id is None or alert.about_id not in seen):
+            continue
+        items.append(
+            AlertOut(
+                id=alert.id,
+                kind=alert.kind,
+                nickname=person.nickname,
+                person_id=person.id,
+                title=alert.title,
+                created_at=alert.created_at,
+                is_read=alert.read_at is not None,
+            )
+        )
+    return AlertsOut(unread=sum(not item.is_read for item in items), items=items)
+
+
+async def read_all(ctx: VoiceContext, me: UUID) -> None:
+    await ctx.alerts.read_all(me)
+
+
+async def _as_known(ctx: VoiceContext, me: UUID, other: UUID) -> UUID | None:
+    """The other's row in my circle, if I have them linked back."""
+    return next((p.id for p in await ctx.directory.people(me) if p.user_id == other), None)
