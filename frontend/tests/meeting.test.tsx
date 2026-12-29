@@ -42,6 +42,7 @@ const plan = (changes: Partial<PlanCard> = {}): PlanCard => ({
 
 const moment = (changes: Partial<MomentCard> = {}): MomentCard => ({
   kind: "moment",
+  watching: null,
   moment_id: "m1",
   nickname: "Riya",
   is_mine: true,

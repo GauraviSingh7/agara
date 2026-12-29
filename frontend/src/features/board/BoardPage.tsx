@@ -20,8 +20,9 @@ export function BoardPage() {
   const [justDone, setJustDone] = useState("");
   const mine = board?.items.filter((item) => item.state === state) ?? [];
   /** The question is written in the chat, and sent only when you say so. */
-  const findTime = (item: Item) => (name: string) =>
-    navigate("/", { state: { draft: words.ask(item.kind, name, item.title) } });
+  const findTime = ({ kind, title }: Item) => (name: string) => {
+    if (kind !== "film") navigate("/", { state: { draft: words.ask(kind, name, title) } });
+  };
 
   return (
     <>

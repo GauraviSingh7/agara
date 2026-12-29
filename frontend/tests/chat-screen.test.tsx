@@ -33,6 +33,7 @@ const plan = (changes: Partial<PlanCard> = {}): PlanCard => ({
 
 const moment = (changes: Partial<MomentCard> = {}): MomentCard => ({
   kind: "moment",
+  watching: null,
   moment_id: "m1",
   nickname: "Riya",
   is_mine: true,
@@ -746,4 +747,12 @@ test("a weekly call says so to both, and either can stop it", async () => {
   expect(screen.getByText(/^Riya would like this every week/)).toBeTruthy();
   fireEvent.click(screen.getAllByRole("button", { name: "Stop asking every week" })[0] as HTMLElement);
   await waitFor(() => expect(chat.calls).toContain("DELETE /v1/moments/m1/weekly"));
+});
+
+test("a film booked from the board says what you will watch, with its link", async () => {
+  const join_url = "https://meet.google.com/abc-defg-hij";
+  serve([agent(moment({ state: "agreed", chosen_start: SUNDAY, join_url, watching: "Piku" }))]);
+  render(<ChatScreen />);
+  expect(await screen.findByText("You and Riya will watch Piku together on Google Meet")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Join the call" }).getAttribute("href")).toBe(join_url);
 });

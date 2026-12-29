@@ -68,6 +68,8 @@ class Moment:
     moved_from: datetime | None = None
     # Only for in_person.
     place: Place | None = None
+    # The film they watch together during the call, when it was booked from the board.
+    watching: str | None = None
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=now)
     updated_at: datetime = field(default_factory=now)

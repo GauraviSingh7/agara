@@ -294,13 +294,15 @@ async def _moment(ctx: VoiceContext, me: UUID, moment: Moment) -> MomentOut | No
         minutes=moment.minutes,
         way=moment.way,
         place=place_out(moment.way, moment.place, is_mine),
+        watching=moment.watching,
         state=state,
         round=moment.round,
         # A call that only got longer is still at its time.
         moved_from=moment.moved_from if moment.moved_from not in still else None,
         is_again=bool(moment.refused),
-        # A weekly call with the same person says nothing about a meeting.
-        is_weekly=not moment.is_meeting and await weekly.is_weekly(ctx, moment),
+        # A weekly call with the same person says nothing about a meeting, or a film.
+        is_weekly=not (moment.is_meeting or moment.watching)
+        and await weekly.is_weekly(ctx, moment),
         # No agent ever agrees to a meeting by itself.
         agent_may_agree=not is_mine
         and not moment.is_meeting

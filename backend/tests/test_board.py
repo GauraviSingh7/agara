@@ -59,7 +59,7 @@ def test_me_too_is_seen_by_both_and_can_be_taken_back(asha, bina, linked):  # no
     for method, on in (("PUT", True), ("PUT", True), ("DELETE", False), ("PUT", True)):
         assert bina(method, f"/board/{item}/me-too").status_code == 204
         assert shared(bina)[0]["me_too"] is on
-        named = [{"person_id": hers, "nickname": "Bina di"}] if on else []
+        named = [{"person_id": hers, "nickname": "Bina di", "watch": None}] if on else []
         assert mine(asha)[0]["me_too"] == named
     # It is not for the owner to say.
     assert asha("PUT", f"/board/{item}/me-too").status_code == 404
@@ -179,13 +179,11 @@ def test_a_poster_from_wikipedia(asha, host):  # noqa: F811
 @pytest.mark.parametrize(
     "said",
     [
-        "I want to meet Riya this week to watch Piku",
         "I want to meet Riya this week for Kala Ghoda Festival",
-        "इस हफ़्ते Riya से मिलना है, साथ में Piku देखने के लिए",
         "इस हफ़्ते Riya से मिलना है, साथ में Kala Ghoda Festival जाने के लिए",
     ],
 )
-def test_a_film_or_an_outing_is_a_meeting(said):
+def test_an_outing_is_a_meeting(said):
     assert asks_to_meet(said)
 
 

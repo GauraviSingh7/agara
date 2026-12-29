@@ -277,6 +277,8 @@ export const hi: Words = {
     getLink: "WhatsApp का लिंक बनाएँ",
     wantsToTalk: (name, minutes) => `${name} को आपसे ${minutes} मिनट बात करनी है`,
     agreed: (name) => `${name} से बात तय हो गई`,
+    watching: (name, film) => `आप और ${name} Google Meet पर साथ में ${film} देखेंगे`,
+    wantsToWatch: (name, film) => `आप ${name} के साथ ${film} कब देख सकते हैं?`,
     callThen: (name) => `उस समय ${name} को फ़ोन कीजिए।`,
     waitForCall: (name) => `उस समय ${name} का फ़ोन आएगा।`,
     noLink: "अभी Meet का लिंक नहीं है। Google Meet में लिंक बनाकर यहाँ डालिए, दोनों को मिल जाएगा।",

@@ -7,7 +7,7 @@ from fastapi import APIRouter
 from app.voice.context import Context, Owner
 
 from . import service
-from .models import BoardOut, ItemIn, ItemOut
+from .models import BoardOut, ItemIn, ItemOut, WatchIn, WatchOut
 
 router = APIRouter(prefix="/v1/board", tags=["board"])
 
@@ -42,3 +42,9 @@ async def me_too(ctx: Context, owner: Owner, item_id: UUID) -> None:
 @router.delete("/{item_id}/me-too", status_code=204)
 async def not_me(ctx: Context, owner: Owner, item_id: UUID) -> None:
     await service.me_too(ctx, owner, item_id, False)
+
+
+@router.post("/{item_id}/watch")
+async def watch_together(ctx: Context, owner: Owner, item_id: UUID, body: WatchIn) -> WatchOut:
+    """Your agent books a time to watch it together on Google Meet, and tells you both."""
+    return await service.watch_together(ctx, owner, item_id, body.person_id)

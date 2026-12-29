@@ -65,6 +65,12 @@ const en = {
   onMine: "On your board",
   wants: (name: string) => `${name} wants to, too`,
   findTime: (name: string) => `Find a time with ${name}`,
+  watch: (name: string) => `Watch with ${name} on Google Meet`,
+  finding: "Finding a time for you both…",
+  watching: (name: string) => `You and ${name} are watching this on Google Meet`,
+  joinMeet: "Open Google Meet",
+  noMeetLink: "There is no Meet link yet, as neither of you has connected Google Calendar. You can paste one in the chat.",
+  openChat: "Open the chat",
   markDone: { film: "I’ve watched it", book: "I’ve read it", music: "I’ve listened", outing: "I’ve been" },
   again: "Move to Want to",
   addReview: "Add a review",
@@ -96,9 +102,9 @@ const en = {
     outing: (title: string) => `Went to ${title}`,
   },
   talk: (name: string, title: string) => `I want to talk to ${name} this week about ${title}`,
-  ask: (kind: Kind, name: string, title: string) =>
+  /** A film is not asked for: it is booked at once, on Google Meet. */
+  ask: (kind: Exclude<Kind, "film">, name: string, title: string) =>
     ({
-      film: `I want to meet ${name} this week to watch ${title}`,
       book: `I want to talk to ${name} this week about ${title}`,
       // Listening together is a call, as talking about a book is.
       music: `I want to talk to ${name} this week about ${title}`,
@@ -166,6 +172,12 @@ const hi: typeof en = {
   onMine: "आपके बोर्ड पर है",
   wants: (name) => `${name} का भी मन है`,
   findTime: (name) => `${name} के साथ समय ढूँढें`,
+  watch: (name) => `${name} के साथ Google Meet पर देखें`,
+  finding: "आप दोनों के लिए समय ढूँढा जा रहा है…",
+  watching: (name) => `आप और ${name} इसे Google Meet पर साथ देखेंगे`,
+  joinMeet: "Google Meet खोलें",
+  noMeetLink: "अभी Meet का लिंक नहीं है, क्योंकि आप दोनों में से किसी का Google Calendar जुड़ा नहीं है। आप चैट में लिंक डाल सकते हैं।",
+  openChat: "चैट खोलें",
   markDone: { film: "देख ली", book: "पढ़ ली", music: "सुन लिया", outing: "हो आए" },
   again: "वापस “करना है” में डालें",
   addReview: "अपनी राय लिखें",
@@ -197,7 +209,6 @@ const hi: typeof en = {
   talk: (name, title) => `इस हफ़्ते ${name} से ${title} के बारे में बात करनी है`,
   ask: (kind, name, title) =>
     ({
-      film: `इस हफ़्ते ${name} से मिलना है, साथ में ${title} देखने के लिए`,
       book: `इस हफ़्ते ${name} से ${title} के बारे में बात करनी है`,
       music: `इस हफ़्ते ${name} से ${title} के बारे में बात करनी है`,
       outing: `इस हफ़्ते ${name} से मिलना है, साथ में ${title} जाने के लिए`,

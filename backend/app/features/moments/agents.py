@@ -2,7 +2,8 @@
 
 Each round looks in both calendars again, and never brings back a time that was turned down. It
 ends when a time is agreed, someone stops it, or the days the asker gave run out. Plain code: no
-AI ever picks a time. An agent only agrees by itself for someone who has allowed that.
+AI ever picks a time. An agent only agrees by itself for someone who has allowed that, or for a film
+that both have said they want to watch.
 """
 
 import logging
@@ -137,6 +138,25 @@ async def move(ctx: VoiceContext, moment: Moment, draft: Moment) -> Moment:
     return await _propose(ctx, draft, gives_up=moment if moment.chosen_start else None)
 
 
+async def book_now(ctx: VoiceContext, draft: Moment, hours: list[list[Window]]) -> Moment | None:
+    """Settle on a time without asking, for two who have both said yes to this already. `hours` are
+    the best windows first. None if nothing suits both, and then nobody hears of it."""
+    for windows in hours:
+        draft = replace(draft, windows=windows)
+        if options := await _times_for_both(ctx, draft):
+            break
+    else:
+        return None
+    draft = replace(draft, options=options, expires_at=expiry_of(options))
+    if not await ctx.moments.add(draft):
+        # The other one pressed it a moment ago.
+        return await ctx.moments.get(draft.id)
+    if agreed := await _take_first(ctx, draft):
+        return agreed
+    await ctx.moments.close(draft.id)
+    return None
+
+
 async def _look(ctx: VoiceContext, moment: Moment) -> Moment:
     return await _propose(ctx, replace(moment, options=await _times_for_both(ctx, moment)))
 
@@ -221,6 +241,10 @@ async def _agree_alone(ctx: VoiceContext, moment: Moment) -> Moment | None:
         return None
     if not await ctx.allowed.has(moment.other_id, moment.asker_id):
         return None
+    return await _take_first(ctx, moment)
+
+
+async def _take_first(ctx: VoiceContext, moment: Moment) -> Moment | None:
     for start in await moments.options_now(ctx, moment):
         try:
             # With a calendar that can't be read, only the person themselves can say yes.
