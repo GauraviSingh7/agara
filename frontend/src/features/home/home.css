@@ -1119,6 +1119,12 @@
   overflow-wrap: anywhere;
 }
 
+/* The small link under the note: a little smaller, and a long name is split evenly, not left alone on a line. */
+.postit .button--plain {
+  font-size: 15px;
+  text-wrap: balance;
+}
+
 /* ---------- Notes (on the memories page) ---------- */
 /* ---------- A page with nothing on it yet ---------- */
 
@@ -1334,7 +1340,7 @@
   min-height: 56px;
   padding: 0;
   border: 0;
-  background: transparent;
+  background-color: var(--color-paper);
   font: 400 22px / 1.25 var(--font-serif);
 }
 

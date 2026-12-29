@@ -219,7 +219,9 @@ export const en = {
     freeTimesBody: "Pick someone for a call. You’ll only see a match if you both share. Sharing lasts up to 30 minutes.",
     noFreeTimes: "To share when you’re free, first link with someone: choose them above, and tap “Link with…” under their name.",
     shareFree: (name: string) => `Share with ${name}`,
-    stopFree: (name: string) => `Stop sharing with ${name}`,
+    stopFree: () => "Stop sharing",
+    /** What a screen reader says, as the words on the button do not say whose note it is. */
+    stopFreeLabel: (name: string) => `Stop sharing with ${name}`,
     sharingUntil: (time: string) => `You’re sharing until ${time}.`,
     bothFree: (time: string) => `Both free until ${time}.`,
     askNow: (name: string) => `Ask to call ${name}`,

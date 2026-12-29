@@ -4,7 +4,7 @@ import { BrowserRouter, MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/App";
 import type { LinkState } from "../src/features/linking/api";
-import { LinkAnswers } from "../src/features/linking/LinkAnswers";
+import { Updates } from "../src/features/home/Updates";
 import { LinkSection } from "../src/features/linking/LinkSection";
 import { json } from "./media";
 
@@ -140,9 +140,11 @@ test("home says who answered, and nothing about the rest", async () => {
   links = [state({ state: "answered", answered_name: "Asha K", invite_id: "i1" }), state({ person_id: "p2", state: "waiting" })];
   render(
     <MemoryRouter>
-      <LinkAnswers />
+      <Updates updates={[]} reminders={[]} onCall={() => {}} onChanged={async () => {}} />
     </MemoryRouter>,
   );
   expect((await screen.findByRole("link", { name: "See who it is" })).getAttribute("href")).toBe("/people/p1");
-  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  // Only the answered one is a row: the invite still waiting is not shown.
+  expect(screen.getAllByRole("link", { name: "See who it is" })).toHaveLength(1);
+  expect(screen.getByText("Asha K answered your invite.")).toBeTruthy();
 });

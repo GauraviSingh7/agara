@@ -1,3 +1,4 @@
+import { BrandBar } from "../../ui/BrandBar";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { HttpError } from "../../voice/http";
 import { Letter } from "../../voice/Letter";
@@ -54,6 +55,7 @@ export function GuestPage({ token, firstLanguage }: GuestPageProps) {
 
   return (
     <WordsProvider value={words}>
+      <BrandBar />
       {opening.state === "open" ? (
         <OpenLetter token={token} initial={opening.thought} load={load} />
       ) : (

@@ -36,6 +36,18 @@ textarea {
   color: inherit;
 }
 
+/*
+ * A field has its own colours, ink on paper, and does not take them from what is behind it. A browser that
+ * darkens pages for its own dark mode then cannot leave the typed words dark on a page it made dark. Fields
+ * that sit on something else set their own colours below this, in their own rules.
+ */
+input:not([type="checkbox"], [type="radio"]),
+select,
+textarea {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
 a {
   color: inherit;
   text-underline-offset: 4px;

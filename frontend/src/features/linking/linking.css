@@ -1,19 +1,16 @@
-.link-answers {
-  display: grid;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* An answered invite, as the first row of Updates. The dot says that it waits for you. */
+.link-answer__text {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.link-answers li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-  padding: 18px 0;
-  border-block: 1.5px solid var(--color-line-strong);
+.link-answer__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-red);
 }
 
 /* Clear of the bar at the top, when home leads here. */
