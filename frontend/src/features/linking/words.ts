@@ -50,8 +50,8 @@ const en = {
   nicknameNote: "Only you see it.",
   accept: "Yes, link us",
   notNow: "Not now",
-  doneTitle: "Almost there",
-  done: (account: string) => `${account} now confirms that it is you. After that, you two are linked.`,
+  doneTitle: "You're linked",
+  done: (account: string) => `You and ${account} are linked now.`,
 };
 
 const hi: typeof en = {
@@ -104,8 +104,8 @@ const hi: typeof en = {
   nicknameNote: "यह सिर्फ़ आपको दिखता है।",
   accept: "हाँ, जोड़ दें",
   notNow: "अभी नहीं",
-  doneTitle: "बस थोड़ा और",
-  done: (account) => `अब ${account} को पक्का करना है कि ये आप ही हैं। उसके बाद आपके खाते जुड़ जाएँगे।`,
+  doneTitle: "खाते जुड़ गए",
+  done: (account) => `अब आप और ${account} जुड़ गए हैं।`,
 };
 
 /** English until a language has its own words, as in the voice screens. */

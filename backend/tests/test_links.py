@@ -1,4 +1,5 @@
-"""Linking two accounts: an invite that works once, an answer, a yes, and taking it all apart."""
+"""Linking two accounts: an invite that works once, an answer that links them, and taking it all
+apart."""
 
 import asyncio
 from dataclasses import replace
@@ -88,7 +89,6 @@ def linked(asha, bina):
     """Asha and Bina, linked. Each one's ID for the other."""
     hers = asha.add("Bina di")
     assert bina.answer(asha.invite(hers), nickname="Asha").status_code == 204
-    assert asha.confirm(hers).status_code == 204
     return hers, bina("GET", "/people").json()[0]["id"]
 
 
@@ -104,15 +104,8 @@ def test_the_whole_way(client, asha, bina):
     assert bina("POST", "/links/look", {"token": token}).json() == {"name": "Asha"}
     assert bina.answer(token).status_code == 204
 
-    # Nothing is linked before Asha says that this is Bina.
-    assert bina.states() == {"Asha": "waiting"}
-    [waiting] = asha("GET", "/links").json()
-    assert (waiting["state"], waiting["answered_name"]) == ("answered", "Bina")
+    # Sending the invite was Asha's yes, so Bina's answer links them both.
     theirs = bina("GET", "/people").json()[0]["id"]
-    assert person(client, ASHA, hers).user_id is None
-    assert person(client, BINA, theirs).user_id is None
-
-    assert asha.confirm(hers).status_code == 204
     assert asha.states() == {"Bina di": "linked"} and bina.states() == {"Asha": "linked"}
     assert person(client, ASHA, hers).user_id == BINA
     assert person(client, BINA, theirs).user_id == ASHA
@@ -150,7 +143,7 @@ def test_the_invite_never_reaches_a_log_or_the_database(client, asha):
 def test_an_existing_person_can_be_chosen(asha, bina):
     mine = bina.add("Asha didi")
     assert bina.answer(asha.invite(asha.add("Bina di")), person_id=mine).status_code == 204
-    assert bina.states() == {"Asha didi": "waiting"}
+    assert bina.states() == {"Asha didi": "linked"}
     assert len(bina("GET", "/people").json()) == 1
 
 
@@ -158,17 +151,17 @@ def test_an_invite_works_once(asha, bina, cara):
     token = asha.invite(asha.add("Bina di"))
     assert bina.answer(token).status_code == 204
     for path in ("look", "answer"):
-        assert cara("POST", f"/links/{path}", {"token": token}).status_code == 410
+        assert cara("POST", f"/links/{path}", {"token": token}).status_code == 404
     # Whoever was too late has nobody new in their circle.
     assert cara("GET", "/people").json() == []
-    assert bina.answer(token).status_code == 422
+    assert bina.answer(token).status_code == 404
 
 
-def test_the_wrong_person_is_turned_away(client, asha, bina, cara):
+def test_the_wrong_person_can_be_unlinked(client, asha, bina, cara):
     hers = asha.add("Bina di")
     token = asha.invite(hers)
     cara.answer(token)
-    assert asha("GET", "/links").json()[0]["answered_name"] == "Cara"
+    assert person(client, ASHA, hers).user_id == CARA
     assert asha("DELETE", f"/people/{hers}/link").status_code == 204
     assert asha.states() == {} and cara.states() == {}
     assert person(client, ASHA, hers).user_id is None
@@ -176,21 +169,36 @@ def test_the_wrong_person_is_turned_away(client, asha, bina, cara):
     assert bina.answer(token).status_code == 404
 
 
-def test_only_the_answer_that_was_seen_is_confirmed(asha, bina, cara):
+def answered_earlier(client, owner, person_id, by):
+    """An invite answered before answering linked by itself, still waiting for a yes."""
+    theirs = As(client, by).add(NAMES[owner])
+    made = Invite(owner, UUID(person_id), "hash", now() + timedelta(days=1), by, UUID(theirs))
+    client.portal.call(client.app.state.links.invite, made)
+    return theirs
+
+
+def test_an_answer_from_before_can_still_be_confirmed(client, asha, bina):
     hers = asha.add("Bina di")
-    bina.answer(asha.invite(hers))
+    answered_earlier(client, ASHA, hers, BINA)
+    assert asha.states() == {"Bina di": "answered"} and bina.states() == {"Asha": "waiting"}
+    assert asha.confirm(hers).status_code == 204
+    assert asha.states() == {"Bina di": "linked"} and bina.states() == {"Asha": "linked"}
+
+
+def test_only_the_answer_that_was_seen_is_confirmed(client, asha, bina, cara):
+    hers = asha.add("Bina di")
+    answered_earlier(client, ASHA, hers, BINA)
     seen = asha("GET", "/links").json()[0]["invite_id"]
     # In another tab, a new invite was made, and somebody else answered it.
-    cara.answer(asha.invite(hers))
+    answered_earlier(client, ASHA, hers, CARA)
     assert asha("POST", f"/people/{hers}/link", {"invite_id": seen}).status_code == 422
     assert "linked" not in [*asha.states().values(), *cara.states().values()]
 
 
 def test_the_one_who_answered_cannot_confirm_it(client, asha, bina):
     hers = asha.add("Bina di")
-    bina.answer(asha.invite(hers))
+    theirs = answered_earlier(client, ASHA, hers, BINA)
     invite_id = asha("GET", "/links").json()[0]["invite_id"]
-    theirs = bina("GET", "/people").json()[0]["id"]
     for person_id, status in ((hers, 404), (theirs, 422)):
         tried = bina("POST", f"/people/{person_id}/link", {"invite_id": invite_id})
         assert tried.status_code == status
@@ -232,10 +240,8 @@ def test_each_can_invite_the_other(asha, bina):
     hers, theirs = asha.add("Bina di"), bina.add("Asha")
     one, two = asha.invite(hers), bina.invite(theirs)
     assert bina.answer(one, person_id=theirs).status_code == 204
-    assert asha.answer(two, person_id=hers).status_code == 204
-    # Either of them can say yes, and that settles both.
-    assert asha.states() == {"Bina di": "answered"} and bina.states() == {"Asha": "answered"}
-    assert bina.confirm(theirs).status_code == 204
+    # The first answer links them, and that settles both invites.
+    assert asha.answer(two, person_id=hers).status_code == 404
     assert asha.states() == {"Bina di": "linked"} and bina.states() == {"Asha": "linked"}
 
 
@@ -299,7 +305,7 @@ def test_unlinking_ends_everything_between_them(client, asha, bina, linked, who)
     # Undoing it again changes nothing, and they can be linked once more.
     assert user("DELETE", f"/people/{person_id}/link").status_code == 204
     assert bina.answer(asha.invite(hers), person_id=theirs).status_code == 204
-    assert asha.confirm(hers).status_code == 204
+    assert asha.states() == {"Bina di": "linked"}
 
 
 def test_changing_someone_keeps_the_link(client, asha, linked):
@@ -332,6 +338,20 @@ def test_removing_who_you_answered_for_takes_the_answer_back(asha, bina):
     theirs = bina("GET", "/people").json()[0]["id"]
     assert bina("DELETE", f"/people/{theirs}").status_code == 204
     assert asha.states() == {}
+
+
+def test_an_answer_that_cannot_link_leaves_nothing_behind(client, asha, bina, monkeypatch):
+    hers = asha.add("Bina di")
+    token = asha.invite(hers)
+
+    async def cannot(*_):
+        return None
+
+    # Such as when something linked one of the two a moment before.
+    monkeypatch.setattr(client.app.state.links, "link", cannot)
+    assert bina.answer(token).status_code == 422
+    assert bina("GET", "/people").json() == [] and bina.states() == {}
+    assert person(client, ASHA, hers).user_id is None
 
 
 async def test_at_the_same_moment_only_one_answers(database_url):

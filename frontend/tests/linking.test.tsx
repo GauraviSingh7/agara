@@ -65,14 +65,14 @@ test("an invite is kept through signing in, and leaves the address at once", asy
   expect(sent).toEqual([{ method: "POST", path: "/v1/links/look", body: { token: "secret" } }]);
 });
 
-test("the one invited says who it is, and is told what comes next", async () => {
+test("the one invited says who it is, and is linked at once", async () => {
   sessionStorage.setItem("agara-demo-user", "u2");
   openInvite();
   const name = await screen.findByLabelText(/What do you call them/);
   expect(name).toHaveProperty("value", "Asha");
   await userEvent.selectOptions(screen.getByLabelText(/Who is Asha to you/), "Asha masi");
   await userEvent.click(screen.getByRole("button", { name: "Yes, link us" }));
-  expect(await screen.findByText(/Asha now confirms that it is you/)).toBeTruthy();
+  expect(await screen.findByText("You and Asha are linked now.")).toBeTruthy();
   expect(sent.at(-1)?.body).toEqual({ token: "secret", person_id: "p1" });
   await userEvent.click(screen.getByRole("button", { name: "Go to home" }));
   expect(location.pathname).toBe("/");
