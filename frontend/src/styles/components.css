@@ -63,6 +63,29 @@
   color: var(--color-ink);
 }
 
+/*
+ * The quieter main button, for where a button sits inside something else: in an agent's message, on a
+ * sticky note. A message inside a message should not shout. It is lighter, smaller, at the start of the
+ * line, and its outline darkens when pressed on. The black ones stay for the page itself.
+ */
+.chat__message--agent .card .button--main,
+.postit .button--main {
+  align-self: flex-start;
+  min-height: 44px;
+  padding-inline: 22px;
+  border: 1.5px solid color-mix(in srgb, var(--color-ink) 45%, transparent);
+  background: color-mix(in srgb, #fff 55%, transparent);
+  color: var(--color-ink);
+  font-size: 16px;
+}
+
+.chat__message--agent .card .button--main:hover:not(:disabled),
+.postit .button--main:hover:not(:disabled) {
+  border-color: var(--color-ink);
+  background: color-mix(in srgb, #fff 85%, transparent);
+  color: var(--color-ink);
+}
+
 /* For dark surfaces. */
 .button--light {
   background: var(--color-paper);
@@ -115,7 +138,8 @@
   border: 0;
   border-bottom: 1.5px solid var(--color-line-strong);
   border-radius: 0;
-  background: transparent;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
   font-size: 20px;
   appearance: none;
   -webkit-appearance: none;

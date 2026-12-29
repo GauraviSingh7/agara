@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import "../auth/auth.css";
+import { AppNav } from "../../ui/AppNav";
 import { Field } from "../../ui/Field";
 import { HttpError } from "../../voice/http";
 import { type AddedPerson, listPeople } from "../circle/api";
@@ -53,6 +54,8 @@ export function LinkPage({ token, onClose }: { token: string; onClose: () => voi
     );
   }
   return (
+    <>
+    <AppNav />
     <main className="screen screen--center">
       {now.step === "opening" && (
         <p className="note" role="status">
@@ -84,6 +87,7 @@ export function LinkPage({ token, onClose }: { token: string; onClose: () => voi
         </button>
       )}
     </main>
+    </>
   );
 }
 
@@ -119,6 +123,8 @@ function Asked({ token, account, people, onDone, onClose }: AskedProps) {
   };
 
   return (
+    <>
+    <AppNav />
     <main className="setup setup--short">
       <header className="setup__aside haze haze--day">
         <div className="stack settle">
@@ -175,5 +181,6 @@ function Asked({ token, account, people, onDone, onClose }: AskedProps) {
         </div>
       </form>
     </main>
+    </>
   );
 }

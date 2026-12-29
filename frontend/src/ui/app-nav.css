@@ -50,3 +50,9 @@
     overflow-x: auto;
   }
 }
+
+/* Only the name: nothing to press, so it scrolls away and does not stay over the page. */
+.app-nav--plain {
+  position: static;
+  backdrop-filter: none;
+}

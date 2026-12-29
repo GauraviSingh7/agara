@@ -123,9 +123,10 @@ export function PostIts({ friends, onAsk }: PostItsProps) {
                 type="button"
                 className="button button--plain"
                 disabled={saving}
+                aria-label={mine ? words.stopFreeLabel(name) : undefined}
                 onClick={() => void change(friend, mine ? "stop" : "share")}
               >
-                {mine ? words.stopFree(name) : words.shareFree(name)}
+                {mine ? words.stopFree() : words.shareFree(name)}
               </button>
             </li>
           );
