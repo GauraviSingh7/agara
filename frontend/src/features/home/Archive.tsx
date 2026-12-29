@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { whenOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
 import type { TheirItem } from "../board/api";
@@ -16,6 +16,7 @@ export function Archive({
   onForget?: (id: string) => Promise<void>;
 }) {
   const words = useWords().home;
+  const stack = useRoomForNotes(files.map((file) => file.id).join());
   const [openId, setOpenId] = useState<string | undefined>(files[0]?.id);
 
   return (
@@ -27,7 +28,7 @@ export function Archive({
         <p className="note">{words.memoriesBody}</p>
       </header>
 
-      <div className="bundle">
+      <div ref={stack} className="bundle">
         <ul className="envelopes">
           {files.map((file, index) => {
             const isOpen = file.id === openId;
@@ -46,12 +47,14 @@ export function Archive({
                 >
                   <span aria-hidden="true">{file.label}</span>
                 </button>
-                <Note
-                  file={file}
-                  heading={words.record(index + 1, files.length)}
-                  isOpen={isOpen}
-                  onForget={file.canForget || file.told ? onForget : undefined}
-                />
+                <div className="envelope__pocket">
+                  <Note
+                    file={file}
+                    heading={words.record(index + 1, files.length)}
+                    isOpen={isOpen}
+                    onForget={file.canForget || file.told ? onForget : undefined}
+                  />
+                </div>
                 <div className="envelope__front" aria-hidden="true" />
               </li>
             );
@@ -63,6 +66,34 @@ export function Archive({
       </div>
     </section>
   );
+}
+
+/** Between the title and the highest note. */
+const GAP = 24;
+const LEAST_ROOM = 280;
+
+/** Keeps enough room above the stack for any of the notes, before one is opened. */
+function useRoomForNotes(ids: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const bundle = ref.current;
+    if (!bundle || typeof ResizeObserver === "undefined") return;
+    const notes = [...bundle.querySelectorAll<HTMLElement>(".note-card")];
+    const measure = () => {
+      // An envelope lower in the stack has those above it to rise past, and needs less.
+      const needed = notes.map((note) => {
+        const envelope = note.closest<HTMLElement>(".envelope")!;
+        const first = bundle.querySelector<HTMLElement>(".envelope")!;
+        return note.offsetHeight - (envelope.offsetTop - first.offsetTop) + GAP;
+      });
+      bundle.style.setProperty("--room", `${Math.max(LEAST_ROOM, ...needed)}px`);
+    };
+    measure();
+    const watcher = new ResizeObserver(measure);
+    notes.forEach((note) => watcher.observe(note));
+    return () => watcher.disconnect();
+  }, [ids]);
+  return ref;
 }
 
 /** The card inside an envelope. Only an open one is read out, and only it types itself. */

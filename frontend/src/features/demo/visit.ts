@@ -29,6 +29,9 @@ function start(): Promise<void> {
   return starting;
 }
 
+/** The app for real accounts is a page of its own, so the browser opens it afresh. */
+export const leaveDemo = () => window.location.assign("/");
+
 /** Nobody signs in: opening the page starts a visit. */
 export function visitSession(): Session {
   const current = () => sessionStorage.getItem(CURRENT);

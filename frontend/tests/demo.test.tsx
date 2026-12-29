@@ -1,14 +1,16 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, expect, test, vi } from "vitest";
 import { SignInScreen } from "../src/features/auth/SignInScreen";
 import { openSession } from "../src/features/auth/session";
 import { DemoBar } from "../src/features/demo/DemoBar";
-import { demoPeople } from "../src/features/demo/visit";
+import { type SignedIn, useAccount } from "../src/features/auth/useAccount";
+import * as visit from "../src/features/demo/visit";
 import { baseOf } from "../src/voice/base";
 import { request } from "../src/voice/http";
 
+const { demoPeople } = visit;
 const PEOPLE = [
   { id: "a", name: "Aarav" },
   { id: "r", name: "Riya" },
@@ -69,6 +71,28 @@ test("the bar changes who you are, and puts a line in the chat", async () => {
   expect(onBe).toHaveBeenLastCalledWith("r");
   await userEvent.click(screen.getByRole("button", { name: "Start again" }));
   expect(onBe).toHaveBeenLastCalledWith(undefined);
+});
+
+test("signing out of the demo leaves it, for the page with Google", async () => {
+  const left = vi.spyOn(visit, "leaveDemo").mockImplementation(() => {});
+  const me = { user_id: "a", suggested_name: "Aarav", account: null };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string) =>
+      Response.json(path.endsWith("/login") ? VISIT : path.endsWith("/visit") ? { people: PEOPLE } : me),
+    ),
+  );
+  const { result } = renderHook(() => useAccount());
+  await waitFor(() => expect(result.current.step).toBe("signedIn"));
+  await act(() => (result.current as SignedIn).signOut());
+  expect(left).toHaveBeenCalledOnce();
+  expect(demoPeople()).toEqual([]);
+});
+
+test("a visit that has ended still offers Google", () => {
+  render(<SignInScreen isDemo isVisit hasFailed onSignIn={async () => {}} />);
+  const google = screen.getByRole("link", { name: "Continue with Google" });
+  expect(google.getAttribute("href")).toBe("/#sign-in");
 });
 
 test("the first page offers the demo only where there is one", async () => {

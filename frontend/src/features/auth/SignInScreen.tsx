@@ -211,14 +211,20 @@ export function SignInScreen({
             </p>
           )}
           {isVisit ? (
-            <button
-              type="button"
-              className="button button--light button--inline"
-              disabled={isBusy}
-              onClick={() => void signIn()}
-            >
-              {demoWords.open}
-            </button>
+            <>
+              <button
+                type="button"
+                className="button button--light button--inline"
+                disabled={isBusy}
+                onClick={() => void signIn()}
+              >
+                {demoWords.open}
+              </button>
+              {/* When a visit has ended by itself. Real accounts are outside the demo. */}
+              <a className="button button--light button--inline" href="/#sign-in">
+                {words.google}
+              </a>
+            </>
           ) : isDemo ? (
             <>
               <ul className="start__who">

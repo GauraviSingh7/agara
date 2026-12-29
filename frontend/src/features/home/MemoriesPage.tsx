@@ -14,14 +14,16 @@ export function MemoriesPage() {
   const words = useWords().home;
   const { home, hasFailed, reload } = useHome();
   // What the people you are linked with have put up. The page still shows without it, if it cannot be read.
-  const { board, reload: reloadBoard } = useBoard();
-  const files = home ? filesForPage(home, board) : [];
+  const { board, hasFailed: hasNoBoard, reload: reloadBoard } = useBoard();
+  // All the files at once: ones that came later would push the folder down the page.
+  const isReady = home !== null && (board !== null || hasNoBoard);
+  const files = isReady ? filesForPage(home, board) : [];
   return (
     <>
       <AppNav />
       <main className="page">
         {hasFailed && !home && <LoadProblem onRetry={() => void reload()} />}
-        {home &&
+        {isReady &&
           (files.length > 0 ? (
             <Archive
               files={files}
