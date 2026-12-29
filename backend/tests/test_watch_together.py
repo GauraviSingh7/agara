@@ -7,7 +7,7 @@ import pytest
 
 from app.calendar.titles import title_of
 from app.features.moments.models import now
-from app.voice.context import NoCalendars
+from app.voice.context import INDIA, NoCalendars
 
 from .test_board import PIKU, mine, put_up, shared
 from .test_calendar_booking import MEET, calendars, google, moment, seen  # noqa: F401
@@ -69,8 +69,8 @@ def test_both_get_the_time_and_the_link_at_once(asha, bina, linked, film, meet):
 def test_it_is_in_the_evening(asha, linked, film, meet):  # noqa: F811
     watch(asha, film, linked[0])
     [call] = meet.booked
-    zone = call.options[0].tzinfo
-    start = call.chosen_start.astimezone(zone)
+    # Postgres gives times back in UTC, and both of them live in India.
+    start = call.chosen_start.astimezone(INDIA)
     assert start > now() and start.time() >= time(17)
     assert (start + timedelta(minutes=call.minutes)).time() <= time(22)
 
