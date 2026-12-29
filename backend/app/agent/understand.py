@@ -496,7 +496,8 @@ def _near_day_said(day: Day, said: str) -> Day:
     if is_made_up and len(days := days_in(said)) == 1:
         # On a Sunday the AI may take "on Sunday" for today or this week, which nobody said.
         return days[0]
-    return named[0] if day in NEAR_DAYS and len(named) == 1 else day
+    # Bengali "কাল" is yesterday and tomorrow both, and then the AI may leave the day out.
+    return named[0] if day in (*NEAR_DAYS, "any") and len(named) == 1 else day
 
 
 def one_of_kind(kind: Any, value: Any, otherwise: Any) -> Any:
