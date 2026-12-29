@@ -44,7 +44,8 @@ def tell_agent(reader, say):
 def agreed(om, riya, plan, yes, calendars):
     """Om and Riya have agreed on a call. Returns its card."""
     card = yes(om, plan(om), "When can we talk?").json()["card"]
-    respond(riya, card, start=card["options"][0])
+    # Not the first, which in the evening is today, with no time left before it to move to.
+    respond(riya, card, start=card["options"][1])
     return cards(om)[-1]
 
 
