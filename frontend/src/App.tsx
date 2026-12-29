@@ -13,7 +13,8 @@ import { Home } from "./features/home/Home";
 import { MemoriesPage } from "./features/home/MemoriesPage";
 import { forgetInvite, takeInvite } from "./features/linking/invite";
 import { LinkPage } from "./features/linking/LinkPage";
-import { useWords, WordsProvider, wordsFor } from "./voice/words";
+import { useWords, WordsProvider } from "./voice/words";
+import { appWordsFor } from "./voice/words/app";
 
 /** Sign in, then set up your agent, then talk to it. */
 export function App() {
@@ -31,7 +32,7 @@ export function App() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname, account.step, isSetUp]);
 
-  const words = wordsFor(
+  const words = appWordsFor(
     account.step === "signedIn" && account.me.account
       ? account.me.account.language
       : navigator.language,

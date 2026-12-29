@@ -4,12 +4,20 @@ export const dayOf = (start: string, locale: string): string =>
     new Date(start),
   );
 
-/** "7:00 pm", or "शाम 7:00 बजे", which is how the time is said in Hindi. */
+/** What follows the hour where the part of the day comes first: "शाम 7:00 बजे", "ਸ਼ਾਮੀਂ 7:00 ਵਜੇ". */
+const OCLOCK: Record<string, string> = { hi: "बजे", pa: "ਵਜੇ" };
+
+/** "7:00 pm", or the way the time is said in Hindi and Punjabi. */
 export function clockOf(start: string, locale: string): string {
   const date = new Date(start);
   const clock: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
-  if (!locale.startsWith("hi")) return new Intl.DateTimeFormat(locale, clock).format(date);
-  return `${new Intl.DateTimeFormat(locale, { ...clock, dayPeriod: "short" }).format(date)} बजे`;
+  const oclock = OCLOCK[locale.slice(0, 2)];
+  if (!oclock) return new Intl.DateTimeFormat(locale, clock).format(date);
+  const parts = new Intl.DateTimeFormat(locale, { ...clock, dayPeriod: "short" }).formatToParts(date);
+  const partOfDay = parts.find((part) => part.type === "dayPeriod")?.value ?? "";
+  // Punjabi is written "7:00 ਸ਼ਾਮੀਂ" by the browser, and said the other way round.
+  const time = parts.filter((part) => part.type !== "dayPeriod").map((part) => part.value);
+  return `${partOfDay} ${time.join("").trim()} ${oclock}`.trim();
 }
 
 /** "Sunday", for something that is every week. */

@@ -1,4 +1,4 @@
-import { useWords } from "../../voice/words";
+import { useOwnWords } from "../../voice/words/app";
 
 const en = {
   opening: "Opening…",
@@ -80,5 +80,45 @@ const hi: typeof en = {
   signOut: "साइन आउट",
 };
 
+const pa: typeof en = {
+  opening: "ਖੁੱਲ੍ਹ ਰਿਹਾ ਹੈ…",
+  welcome: "ਆਪਣਿਆਂ ਨਾਲ ਗੱਲ ਕਰੋ",
+  welcomeBody: "ਤੁਹਾਡਾ ਏਜੰਟ ਦੋਵਾਂ ਲਈ ਸਹੀ ਸਮਾਂ ਲੱਭਦਾ ਹੈ। ਤੁਸੀਂ ਬੱਸ ਗੱਲ ਕਰਨੀ ਹੈ।",
+  begin: "ਸ਼ੁਰੂ ਕਰੋ",
+  google: "Google ਨਾਲ ਅੱਗੇ ਵਧੋ",
+  signInFailed: "ਤੁਸੀਂ ਸਾਈਨ ਇਨ ਨਹੀਂ ਹੋ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  tryAs: (name) => `${name} ਬਣ ਕੇ ਦੇਖੋ`,
+  demoNote: "ਇਹ ਇਸੇ ਕੰਪਿਊਟਰ 'ਤੇ ਡੈਮੋ ਹੈ। ਦੂਜੇ ਵਿਅਕਤੀ ਲਈ ਇੱਕ ਹੋਰ ਟੈਬ ਖੋਲ੍ਹੋ।",
+  setUp: "ਆਪਣਾ ਏਜੰਟ ਤਿਆਰ ਕਰੋ",
+  setUpBody: "ਇਹ ਗੱਲ ਕਰਨ ਦਾ ਸਮਾਂ ਲੱਭਦਾ ਹੈ, ਅਤੇ ਤੁਹਾਡੀ ਹਾਂ ਤੋਂ ਬਿਨਾਂ ਕੁਝ ਨਹੀਂ ਭੇਜਦਾ।",
+  settings: "ਸੈਟਿੰਗ",
+  back: "ਆਪਣੇ ਏਜੰਟ 'ਤੇ ਵਾਪਸ",
+  groupYou: "ਤੁਹਾਡੇ ਬਾਰੇ",
+  groupVoice: "ਤੁਸੀਂ ਕਿਵੇਂ ਬੋਲਦੇ ਹੋ",
+  groupReach: "ਤੁਹਾਡੇ ਤੱਕ ਪਹੁੰਚਣਾ",
+  name: "ਤੁਹਾਡਾ ਨਾਂ",
+  agentName: "ਤੁਹਾਡੇ ਏਜੰਟ ਦਾ ਨਾਂ",
+  agentNameNote: "ਜੋ ਵੀ ਤੁਹਾਨੂੰ ਪਸੰਦ ਹੋਵੇ। ਇਹ ਸਿਰਫ਼ ਤੁਹਾਨੂੰ ਦਿਸਦਾ ਹੈ।",
+  language: "ਤੁਹਾਡੀ ਭਾਸ਼ਾ",
+  gender: "ਤੁਸੀਂ ਹੋ",
+  genderNote: "ਪੰਜਾਬੀ ਵਰਗੀਆਂ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਬੋਲਣ ਵਾਲੇ ਦੇ ਹਿਸਾਬ ਨਾਲ ਸ਼ਬਦ ਬਦਲਦੇ ਹਨ। ਇਸ ਨੂੰ ਛੱਡ ਵੀ ਸਕਦੇ ਹੋ।",
+  notSaid: "ਨਹੀਂ ਦੱਸਣਾ",
+  female: "ਔਰਤ",
+  male: "ਮਰਦ",
+  phone: "ਤੁਹਾਡਾ ਫ਼ੋਨ ਨੰਬਰ, ਜੇ ਦੇਣਾ ਚਾਹੋ",
+  phoneNote: "ਇਹ ਉਦੋਂ ਹੀ ਦਿਸਦਾ ਹੈ ਜਦੋਂ ਤੁਸੀਂ ਕਿਸੇ ਨੂੰ ਵਾਪਸ ਫ਼ੋਨ ਕਰਨ ਦੇਣਾ ਚਾਹੋ।",
+  quiet: "ਆਰਾਮ ਦਾ ਸਮਾਂ",
+  quietNote: "ਇਸ ਦੌਰਾਨ ਏਜੰਟ ਗੱਲ ਦਾ ਸਮਾਂ ਨਹੀਂ ਸੁਝਾਏਗਾ, ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਆਪ ਉਹੀ ਸਮਾਂ ਨਾ ਮੰਗੋ।",
+  from: "ਕਦੋਂ ਤੋਂ",
+  until: "ਕਦੋਂ ਤੱਕ",
+  timeZone: "ਤੁਹਾਡਾ ਟਾਈਮ ਜ਼ੋਨ",
+  agree:
+    "ਮੇਰੀ ਸਹਿਮਤੀ ਹੈ ਕਿ ਭਾਰਤ ਦੀ ਕੰਪਨੀ Sarvam AI ਮੇਰੀਆਂ ਕਹੀਆਂ ਅਤੇ ਲਿਖੀਆਂ ਗੱਲਾਂ ਨੂੰ ਪ੍ਰੋਸੈਸ ਕਰੇ, ਤਾਂ ਜੋ ਮੇਰਾ ਏਜੰਟ ਉਨ੍ਹਾਂ ਨੂੰ ਸਮਝ ਸਕੇ ਅਤੇ ਉਨ੍ਹਾਂ ਦਾ ਅਨੁਵਾਦ ਕਰ ਸਕੇ।",
+  finish: "ਗੱਲ ਸ਼ੁਰੂ ਕਰੋ",
+  save: "ਸੇਵ ਕਰੋ",
+  failed: "ਇਹ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  signOut: "ਸਾਈਨ ਆਊਟ",
+};
+
 /** English until a language has its own words, as in the voice screens. */
-export const useAuthWords = () => (useWords().locale.startsWith("hi") ? hi : en);
+export const useAuthWords = () => useOwnWords({ en, hi, pa });

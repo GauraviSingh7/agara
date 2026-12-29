@@ -1,4 +1,4 @@
-import { useWords } from "../../voice/words";
+import { useOwnWords } from "../../voice/words/app";
 
 const en = {
   importTitle: "Add from Google Contacts",
@@ -122,5 +122,65 @@ const hi: typeof en = {
   failed: "यह नहीं हो पाया। फिर से कोशिश कीजिए।",
 };
 
+const pa: typeof en = {
+  importTitle: "Google Contacts ਤੋਂ ਜੋੜੋ",
+  importBody: "ਜਿਨ੍ਹਾਂ ਨਾਲ ਜ਼ਿਆਦਾ ਗੱਲ ਕਰਨੀ ਹੋਵੇ, ਉਨ੍ਹਾਂ ਨੂੰ ਚੁਣੋ। ਸਿਰਫ਼ ਉਹੀ ਜੁੜਨਗੇ; ਬਾਕੀ ਨਹੀਂ ਰੱਖੇ ਜਾਂਦੇ। ਹਰ ਇੱਕ ਲਈ ਉਹ ਭਾਸ਼ਾ ਚੁਣੋ ਜੋ ਉਹ ਪੜ੍ਹਦੇ ਅਤੇ ਸੁਣਦੇ ਹਨ।",
+  importLanguageOf: (name) => `${name} ਦੀ ਭਾਸ਼ਾ`,
+  importWithoutNumber: (names) =>
+    `ਇਨ੍ਹਾਂ ਦੇ ਨੰਬਰ ਵਿੱਚ ਦੇਸ਼ ਦਾ ਕੋਡ ਨਹੀਂ ਸੀ, ਇਸ ਲਈ ਨੰਬਰ ਨਹੀਂ ਜੋੜਿਆ ਗਿਆ: ${names.join(", ")}। ਇਨ੍ਹਾਂ ਦੀ ਜਾਣਕਾਰੀ ਬਦਲ ਕੇ ਤੁਸੀਂ ਨੰਬਰ ਜੋੜ ਸਕਦੇ ਹੋ।`,
+  importStart: "Google Contacts ਤੋਂ ਲਿਆਓ",
+  importLead: "ਆਪਣੇ ਲੋਕ ਲਿਆਓ",
+  importSource: "Google Contacts",
+  importFind: "ਕਿਸੇ ਨੂੰ ਲੱਭੋ",
+  importAdd: (count) => (count === 1 ? "1 ਜਣੇ ਨੂੰ ਜੋੜੋ" : `${count} ਜਣਿਆਂ ਨੂੰ ਜੋੜੋ`),
+  importAdded: (names) => (names.length ? `ਜੋੜੇ ਗਏ: ${names.join(", ")}।` : "ਕੋਈ ਨਹੀਂ ਜੋੜਿਆ ਗਿਆ।"),
+  importNoNumber: "ਨੰਬਰ ਨਹੀਂ",
+  importGone: "Google ਦੀ ਸੂਚੀ ਦਸ ਮਿੰਟ ਰੱਖੀ ਜਾਂਦੀ ਹੈ, ਫਿਰ ਭੁਲਾ ਦਿੱਤੀ ਜਾਂਦੀ ਹੈ। ਹੋਰ ਜੋੜਨ ਲਈ ਦੁਬਾਰਾ ਲਿਆਓ।",
+  importIncomplete: "Google ਨੇ ਪੜ੍ਹਨ ਨਹੀਂ ਦਿੱਤਾ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ, ਅਤੇ ਕਾਨਟੈਕਟਸ ਵਾਲਾ ਬਾਕਸ ਚੁਣੋ।",
+  importFailed: "ਤੁਹਾਡੇ ਕਾਨਟੈਕਟਸ ਨਹੀਂ ਪੜ੍ਹੇ ਜਾ ਸਕੇ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  importAgain: "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+  importBack: "ਆਪਣੇ ਲੋਕਾਂ 'ਤੇ ਵਾਪਸ",
+  importLoading: "ਤੁਹਾਡੇ ਕਾਨਟੈਕਟਸ ਪੜ੍ਹੇ ਜਾ ਰਹੇ ਹਨ…",
+  add: "ਕਿਸੇ ਨੂੰ ਜੋੜੋ",
+  addBody: "ਕੋਈ ਜਿਨ੍ਹਾਂ ਨਾਲ ਤੁਸੀਂ ਜ਼ਿਆਦਾ ਗੱਲ ਕਰਨੀ ਚਾਹੁੰਦੇ ਹੋ। ਤੁਹਾਡੀ ਹਾਂ ਤੋਂ ਬਿਨਾਂ ਉਨ੍ਹਾਂ ਨੂੰ ਕੁਝ ਨਹੀਂ ਭੇਜਿਆ ਜਾਂਦਾ।",
+  edit: (name) => `${name} ਦੀ ਜਾਣਕਾਰੀ ਬਦਲੋ`,
+  who: "ਉਹ ਕੌਣ ਹਨ",
+  reach: "ਉਨ੍ਹਾਂ ਤੱਕ ਪਹੁੰਚਣਾ",
+  often: "ਜੁੜੇ ਰਹਿਣਾ",
+  nickname: "ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਨੂੰ ਕੀ ਕਹਿ ਕੇ ਬੁਲਾਉਂਦੇ ਹੋ?",
+  nicknameNote: "ਉਹੀ ਨਾਂ ਜੋ ਤੁਸੀਂ ਆਪਣੇ ਏਜੰਟ ਨੂੰ ਕਹੋਗੇ, ਜਿਵੇਂ ਦਾਦੀ ਜਾਂ ਰੀਆ। ਇਹ ਸਿਰਫ਼ ਤੁਹਾਨੂੰ ਦਿਸਦਾ ਹੈ।",
+  language: "ਉਨ੍ਹਾਂ ਦੀ ਭਾਸ਼ਾ",
+  languageNote: "ਤੁਹਾਡੀ ਗੱਲ ਉਨ੍ਹਾਂ ਤੱਕ ਇਸੇ ਭਾਸ਼ਾ ਵਿੱਚ ਪਹੁੰਚੇਗੀ।",
+  gender: "ਉਹ ਹਨ",
+  genderNote: "ਪੰਜਾਬੀ ਵਰਗੀਆਂ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਵਿਅਕਤੀ ਦੇ ਹਿਸਾਬ ਨਾਲ ਸ਼ਬਦ ਬਦਲਦੇ ਹਨ। ਇਸ ਨੂੰ ਛੱਡ ਵੀ ਸਕਦੇ ਹੋ।",
+  how: "ਉਨ੍ਹਾਂ ਨਾਲ ਗੱਲ ਕਿਵੇਂ ਹੁੰਦੀ ਹੈ?",
+  whatsapp: "WhatsApp 'ਤੇ: ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਨੂੰ ਲਿੰਕ ਭੇਜੋਗੇ",
+  basic: "ਸਿਰਫ਼ ਫ਼ੋਨ 'ਤੇ: ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਨੂੰ ਫ਼ੋਨ ਕਰੋਗੇ",
+  phone: "ਉਨ੍ਹਾਂ ਦਾ ਫ਼ੋਨ ਨੰਬਰ, ਜੇ ਦੇਣਾ ਚਾਹੋ",
+  phoneNote: "ਦੇਸ਼ ਦੇ ਕੋਡ ਨਾਲ। ਇਸ ਨਾਲ ਇੱਕੋ ਵਾਰ ਦਬਾਉਣ 'ਤੇ ਸਹੀ ਚੈਟ ਖੁੱਲ੍ਹਦੀ ਹੈ ਜਾਂ ਫ਼ੋਨ ਲੱਗਦਾ ਹੈ।",
+  rhythm: "ਤੁਸੀਂ ਕਿੰਨੀ ਵਾਰ ਗੱਲ ਕਰਨੀ ਚਾਹੋਗੇ?",
+  rhythmNote: "ਸਮਾਂ ਹੋਣ 'ਤੇ ਤੁਹਾਡਾ ਏਜੰਟ ਪਿਆਰ ਨਾਲ ਯਾਦ ਕਰਾਏਗਾ।",
+  rhythms: {
+    daily: "ਹਰ ਰੋਜ਼",
+    weekly: "ਹਰ ਹਫ਼ਤੇ",
+    fortnightly: "ਹਰ ਦੋ ਹਫ਼ਤੇ",
+    monthly: "ਹਰ ਮਹੀਨੇ",
+  },
+  saveNew: "ਜੋੜੋ",
+  save: "ਸੇਵ ਕਰੋ",
+  cancel: "ਰਹਿਣ ਦਿਓ",
+  remove: (name) => `${name} ਨੂੰ ਹਟਾਓ`,
+  removeSure: (name) =>
+    `${name} ਨੂੰ ਹਟਾਉਣਾ ਹੈ? ਏਜੰਟ ਨੂੰ ਉਨ੍ਹਾਂ ਬਾਰੇ ਜੋ ਯਾਦ ਹੈ, ਉਹ ਵੀ ਹਟ ਜਾਵੇਗਾ। ਇਹ ਵਾਪਸ ਨਹੀਂ ਆਵੇਗਾ।`,
+  removeYes: "ਹਾਂ, ਹਟਾਓ",
+  removeNo: "ਰਹਿਣ ਦਿਓ",
+  loading: "ਖੁੱਲ੍ਹ ਰਿਹਾ ਹੈ…",
+  notFound: "ਇਹ ਵਿਅਕਤੀ ਨਹੀਂ ਮਿਲਿਆ।",
+  back: "ਹੋਮ 'ਤੇ ਵਾਪਸ",
+  tryAgain: "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+  loadFailed: "ਇਹ ਹੁਣੇ ਨਹੀਂ ਖੁੱਲ੍ਹ ਰਿਹਾ।",
+  failed: "ਇਹ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+};
+
 /** English until a language has its own words, as in the voice screens. */
-export const useCircleWords = () => (useWords().locale.startsWith("hi") ? hi : en);
+export const useCircleWords = () => useOwnWords({ en, hi, pa });

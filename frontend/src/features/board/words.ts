@@ -1,4 +1,4 @@
-import { useWords } from "../../voice/words";
+import { useOwnWords } from "../../voice/words/app";
 import type { Kind } from "./api";
 
 const en = {
@@ -215,7 +215,110 @@ const hi: typeof en = {
     })[kind],
 };
 
+const pa: typeof en = {
+  title: "ਤੁਹਾਡਾ ਬੋਰਡ",
+  lede: "ਜੋ ਫ਼ਿਲਮਾਂ, ਕਿਤਾਬਾਂ, ਸੰਗੀਤ ਅਤੇ ਘੁੰਮਣ ਵਾਲੀਆਂ ਥਾਂਵਾਂ ਤੁਹਾਡੇ ਮਨ ਵਿੱਚ ਹਨ, ਅਤੇ ਉਨ੍ਹਾਂ ਬਾਰੇ ਤੁਹਾਡੀ ਰਾਏ।",
+  what: "ਨਾਂ ਜਾਂ ਲਿੰਕ",
+  whatNote: "ਜਿਵੇਂ Piku ਜਾਂ Tum Hi Ho, ਜਾਂ Letterboxd, Goodreads, Spotify, Apple Music ਜਾਂ District ਦਾ ਲਿੰਕ।",
+  called: "ਇਸ ਦਾ ਨਾਂ ਕੀ ਹੈ?",
+  kindLabel: "ਇਹ ਕੀ ਹੈ?",
+  kind: { film: "ਫ਼ਿਲਮ", book: "ਕਿਤਾਬ", music: "ਸੰਗੀਤ", outing: "ਘੁੰਮਣਾ" },
+  musicIs: { song: "ਗੀਤ", album: "ਐਲਬਮ" },
+  dedicatedTo: "ਇਹ ਕਿਸ ਲਈ ਹੈ?",
+  dedicatedNote: "ਜਿਸ ਨੂੰ ਮਨ ਵਿੱਚ ਰੱਖ ਕੇ ਤੁਸੀਂ ਇਹ ਲਾ ਰਹੇ ਹੋ, ਜਿਵੇਂ ਦਾਦੀ। ਤੁਹਾਡੇ ਬੋਰਡ 'ਤੇ ਜੋ ਵੀ ਇਸ ਨੂੰ ਦੇਖੇਗਾ, ਉਸ ਨੂੰ ਇਹ ਨਾਂ ਦਿਸੇਗਾ।",
+  added: (date) => `${date} ਨੂੰ ਜੋੜਿਆ`,
+  heartCaption: "ਸਮਰਪਿਤ ਕਰੋ",
+  heartCaptionOn: "ਸਮਰਪਿਤ",
+  tell: (name) => `${name} ਨੂੰ ਦੱਸੋ`,
+  tellDraft: (name, title) => `${name} ਨੂੰ ਦੱਸੋ ਕਿ ਮੈਂ ${title} ਤੁਹਾਡੇ ਨਾਂ ਕੀਤਾ ਹੈ`,
+  heartAdd: "ਕਿਸੇ ਨੂੰ ਸਮਰਪਿਤ ਕਰੋ",
+  heartChange: (name) => `${name} ਨੂੰ ਸਮਰਪਿਤ। ਬਦਲੋ`,
+  takeOff: "ਹਟਾਓ",
+  callAbout: (name) => `${name} ਨੂੰ ਇਸ ਬਾਰੇ ਫ਼ੋਨ ਕਰੋ`,
+  forName: (name) => `${name} ਲਈ`,
+  add: "ਬੋਰਡ 'ਤੇ ਲਾਓ",
+  adding: "ਲੱਗ ਰਿਹਾ ਹੈ…",
+  looking: "ਇਸ ਦੀ ਤਸਵੀਰ ਲੱਭੀ ਜਾ ਰਹੀ ਹੈ…",
+  whichList: "ਕੀ ਇਹ ਹੋ ਚੁੱਕਾ ਹੈ?",
+  wantTo: { film: "ਦੇਖਣੀ ਹੈ", book: "ਪੜ੍ਹਨੀ ਹੈ", music: "ਸੁਣਨਾ ਹੈ", outing: "ਜਾਣਾ ਹੈ" },
+  findPicture: "ਤਸਵੀਰ ਲੱਭੋ",
+  noPicture: "ਇਸ ਨਾਂ ਦੀ ਤਸਵੀਰ ਨਹੀਂ ਮਿਲੀ। ਨਾਂ ਦੇ ਅੱਖਰ ਦੇਖ ਲਵੋ, ਜਾਂ ਇਸ ਨੂੰ ਹਟਾ ਕੇ ਦੁਬਾਰਾ ਜੋੜੋ।",
+  show: "ਦਿਖਾਓ",
+  want: "ਕਰਨਾ ਹੈ",
+  done: "ਹੋ ਗਿਆ",
+  noWant: "ਇੱਥੇ ਹਾਲੇ ਕੁਝ ਨਹੀਂ ਹੈ। ਜੋ ਦੇਖਣਾ, ਪੜ੍ਹਨਾ, ਸੁਣਨਾ ਜਾਂ ਘੁੰਮਣਾ ਹੋਵੇ, ਉਹ ਜੋੜੋ।",
+  noDone: "ਜੋ ਤੁਸੀਂ ਦੇਖ, ਪੜ੍ਹ, ਸੁਣ ਜਾਂ ਘੁੰਮ ਚੁੱਕੇ ਹੋਵੋ, ਉਹ ਤੁਹਾਡੀ ਰਾਏ ਨਾਲ ਇੱਥੇ ਆ ਜਾਵੇਗਾ।",
+  onlyYou: "ਇਹ ਸਿਰਫ਼ ਤੁਹਾਨੂੰ ਦਿਸਦਾ ਹੈ।",
+  linkedWillSee: "ਤੁਹਾਡੇ ਨਾਲ ਜੁੜੇ ਲੋਕਾਂ ਨੂੰ ਇਹ ਦਿਸੇਗਾ।",
+  keepPrivate: "ਸਿਰਫ਼ ਆਪਣੇ ਲਈ ਰੱਖੋ",
+  whoSees: {
+    linked: "ਤੁਹਾਡੇ ਨਾਲ ਜੁੜੇ ਲੋਕਾਂ ਨੂੰ ਇਹ ਦਿਸੇਗਾ",
+    onlyYou: "ਇਹ ਸਿਰਫ਼ ਤੁਹਾਨੂੰ ਦਿਸੇਗਾ",
+    linkedNow: "ਤੁਹਾਡੇ ਨਾਲ ਜੁੜੇ ਲੋਕਾਂ ਨੂੰ ਇਹ ਦਿਸਦਾ ਹੈ",
+    onlyYouNow: "ਇਹ ਸਿਰਫ਼ ਤੁਹਾਨੂੰ ਦਿਸਦਾ ਹੈ",
+  },
+  which: "ਕੀ ਇਹ ਇਨ੍ਹਾਂ ਵਿੱਚੋਂ ਹੈ?",
+  seeTheirs: "ਦੇਖੋ ਤੁਹਾਡੇ ਲੋਕਾਂ ਨੇ ਕੀ ਲਾਇਆ ਹੈ",
+  theyWant: {
+    film: (name) => `${name} ਦਾ ਇਹ ਦੇਖਣ ਦਾ ਮਨ ਹੈ`,
+    book: (name) => `${name} ਦਾ ਇਹ ਪੜ੍ਹਨ ਦਾ ਮਨ ਹੈ`,
+    music: (name) => `${name} ਦਾ ਇਹ ਸੁਣਨ ਦਾ ਮਨ ਹੈ`,
+    outing: (name) => `${name} ਦਾ ਇੱਥੇ ਜਾਣ ਦਾ ਮਨ ਹੈ`,
+  },
+  theyDid: {
+    film: (name) => `${name} ਨੇ ਇਹ ਦੇਖੀ ਹੈ`,
+    book: (name) => `${name} ਨੇ ਇਹ ਪੜ੍ਹੀ ਹੈ`,
+    music: (name) => `${name} ਨੇ ਇਹ ਸੁਣਿਆ ਹੈ`,
+    outing: (name) => `${name} ਇੱਥੇ ਹੋ ਆਏ`,
+  },
+  addToMine: "ਮੇਰੇ ਬੋਰਡ 'ਤੇ ਲਾਓ",
+  onMine: "ਤੁਹਾਡੇ ਬੋਰਡ 'ਤੇ ਹੈ",
+  wants: (name) => `${name} ਦਾ ਵੀ ਮਨ ਹੈ`,
+  findTime: (name) => `${name} ਨਾਲ ਸਮਾਂ ਲੱਭੋ`,
+  watch: (name) => `${name} ਨਾਲ Google Meet 'ਤੇ ਦੇਖੋ`,
+  finding: "ਤੁਹਾਡੇ ਦੋਵਾਂ ਲਈ ਸਮਾਂ ਲੱਭਿਆ ਜਾ ਰਿਹਾ ਹੈ…",
+  watching: (name) => `ਤੁਸੀਂ ਅਤੇ ${name} ਇਹ Google Meet 'ਤੇ ਇਕੱਠੇ ਦੇਖੋਗੇ`,
+  joinMeet: "Google Meet ਖੋਲ੍ਹੋ",
+  noMeetLink: "ਹਾਲੇ Meet ਦਾ ਲਿੰਕ ਨਹੀਂ ਹੈ, ਕਿਉਂਕਿ ਤੁਹਾਡੇ ਦੋਵਾਂ ਵਿੱਚੋਂ ਕਿਸੇ ਦਾ Google Calendar ਜੁੜਿਆ ਨਹੀਂ ਹੈ। ਤੁਸੀਂ ਚੈਟ ਵਿੱਚ ਲਿੰਕ ਪਾ ਸਕਦੇ ਹੋ।",
+  openChat: "ਚੈਟ ਖੋਲ੍ਹੋ",
+  markDone: { film: "ਦੇਖ ਲਈ", book: "ਪੜ੍ਹ ਲਈ", music: "ਸੁਣ ਲਿਆ", outing: "ਹੋ ਆਏ" },
+  again: "ਵਾਪਸ “ਕਰਨਾ ਹੈ” ਵਿੱਚ ਪਾਓ",
+  addReview: "ਆਪਣੀ ਰਾਏ ਲਿਖੋ",
+  editReview: "ਆਪਣੀ ਰਾਏ ਬਦਲੋ",
+  stars: "ਤੁਹਾਡੇ ਤਾਰੇ",
+  star: (count) => (count === 1 ? "1 ਤਾਰਾ" : `${count} ਤਾਰੇ`),
+  review: "ਦੋ ਸ਼ਬਦ",
+  save: "ਸੇਵ ਕਰੋ",
+  cancel: "ਰਹਿਣ ਦਿਓ",
+  remove: "ਹਟਾਓ",
+  removeSure: (title) => `${title} ਨੂੰ ਹਟਾਉਣਾ ਹੈ? ਤੁਹਾਡੀ ਰਾਏ ਵੀ ਹਟ ਜਾਵੇਗੀ, ਅਤੇ ਇਹ ਕਿਸੇ ਨੂੰ ਨਹੀਂ ਦਿਸੇਗਾ।`,
+  removeYes: "ਹਾਂ, ਹਟਾਓ",
+  removeNo: "ਰਹਿਣ ਦਿਓ",
+  look: (site) => `${site} ਖੋਲ੍ਹੋ`,
+  meToo: "ਮੇਰਾ ਵੀ ਮਨ ਹੈ",
+  failed: "ਇਹ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  memoryWant: {
+    film: (title) => `${title} ਦੇਖਣੀ ਚਾਹੁੰਦੇ ਹਨ`,
+    book: (title) => `${title} ਪੜ੍ਹਨੀ ਚਾਹੁੰਦੇ ਹਨ`,
+    music: (title) => `${title} ਸੁਣਨਾ ਚਾਹੁੰਦੇ ਹਨ`,
+    outing: (title) => `${title} ਜਾਣਾ ਚਾਹੁੰਦੇ ਹਨ`,
+  },
+  memoryDid: {
+    film: (title) => `${title} ਦੇਖੀ`,
+    book: (title) => `${title} ਪੜ੍ਹੀ`,
+    music: (title) => `${title} ਸੁਣਿਆ`,
+    outing: (title) => `${title} ਹੋ ਆਏ`,
+  },
+  talk: (name, title) => `ਇਸ ਹਫ਼ਤੇ ${name} ਨਾਲ ${title} ਬਾਰੇ ਗੱਲ ਕਰਨੀ ਹੈ`,
+  ask: (kind, name, title) =>
+    ({
+      book: `ਇਸ ਹਫ਼ਤੇ ${name} ਨਾਲ ${title} ਬਾਰੇ ਗੱਲ ਕਰਨੀ ਹੈ`,
+      music: `ਇਸ ਹਫ਼ਤੇ ${name} ਨਾਲ ${title} ਬਾਰੇ ਗੱਲ ਕਰਨੀ ਹੈ`,
+      outing: `ਇਸ ਹਫ਼ਤੇ ${name} ਨੂੰ ਮਿਲਣਾ ਹੈ, ਇਕੱਠੇ ${title} ਜਾਣ ਲਈ`,
+    })[kind],
+};
+
 export type BoardWords = typeof en;
 
 /** English until a language has its own words, as in the voice screens. */
-export const useBoardWords = () => (useWords().locale.startsWith("hi") ? hi : en);
+export const useBoardWords = () => useOwnWords({ en, hi, pa });
