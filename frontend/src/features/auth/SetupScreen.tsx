@@ -52,6 +52,22 @@ export function SetupScreen({ me, onSave, onSignOut, onStepAway, isDemoVisit = f
     if (isFirstTime) sessionStorage.setItem(draftKey, JSON.stringify(setup));
   }, [draftKey, isFirstTime, setup]);
 
+  useEffect(() => {
+    if (!isLeaving) return;
+    // Like the bell's panel: a tap anywhere else, or Escape, closes it.
+    const outside = (event: MouseEvent) => {
+      const isInside = (event.target as Element).closest(".setup__leaving, .setup__signout");
+      if (!isInside) setIsLeaving(false);
+    };
+    const escape = (event: KeyboardEvent) => event.key === "Escape" && setIsLeaving(false);
+    document.addEventListener("mousedown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("mousedown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [isLeaving]);
+
   const change = (changes: Partial<Setup>) => setSetup((before) => ({ ...before, ...changes }));
 
   const attempt = async (work: () => Promise<void>) => {
