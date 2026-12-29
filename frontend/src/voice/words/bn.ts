@@ -192,7 +192,7 @@ export const bn: Words = {
     choices: (name) => `${name} এই সময়গুলো দেখবেন:`,
     withNote: (name) => `${name} এটা শুনবেন:`,
     withLine: (name) => `${name} এটা পাবেন:`,
-    inLanguage: (name, language) => `${name} আপনার কথা ${language} ভাষায় পাবেন।`,
+    inLanguage: (name, language) => `${name} আপনার কথা ${language}-য় পাবেন।`,
     line: "আমরা কখন কথা বলতে পারি? যে সময়টা সুবিধা, বেছে নিন।",
     useLine: "এর বদলে লিখে পাঠান",
     useNote: "এর বদলে আমার কণ্ঠ পাঠান",

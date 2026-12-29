@@ -263,3 +263,14 @@ def test_the_lines_the_app_writes_are_understood():
 def test_the_phrases_for_the_ai_are_whole():
     phrases = Path(__file__).resolve().parents[1] / "phrases" / "bengali.json"
     assert all(phrase["said"] for phrase in json.loads(phrases.read_text(encoding="utf-8")))
+
+
+def test_a_near_day_the_ai_left_out_is_taken_from_their_words_in_bengali_only():
+    """Bengali "কাল" is yesterday and tomorrow both, so the AI may leave it out."""
+    from app.agent.understand import when_of
+
+    assert when_of({"at": "18:00"}, "কাল ৬টায় মনে করিয়ে দিও", TODAY).day == "tomorrow"
+    assert when_of({"part": "evening"}, "কাল সন্ধ্যায় রিয়ার সঙ্গে কথা বলতে চাই", TODAY).day == "tomorrow"
+    assert when_of({"at": "18:00"}, "৬টায় মনে করিয়ে দিও", TODAY).day == "any"
+    # Elsewhere a day the AI left out stays out: "Riya is busy tomorrow" is no request.
+    assert when_of({}, "Riya is busy tomorrow", TODAY).day == "any"

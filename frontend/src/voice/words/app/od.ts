@@ -404,6 +404,11 @@ const alerts: OwnWords["alerts"] = {
   bellNew: (count) => `ନୋଟିଫିକେସନ୍, ${count} ନୂଆ`,
   empty: "ଏପର୍ଯ୍ୟନ୍ତ କିଛି ନୂଆ ନାହିଁ.",
   justNow: "ଏବେ ଏବେ",
+  reply: (name) => `${name} ଆପଣଙ୍କ ବାର୍ତ୍ତାର ଉତ୍ତର ଦେଇଛନ୍ତି।`,
+  moved: (name) => `${name} ଆପଣଙ୍କ ପ୍ଲାନ୍ ବଦଳାଇଛନ୍ତି।`,
+  cancelled: (name) => `${name} ଆପଣଙ୍କ ପ୍ଲାନ୍ ରଦ୍ଦ କରିଛନ୍ତି।`,
+  talked: (name) => `${name}ଙ୍କ ସହ ଆପଣଙ୍କ କଥା ହେଲା କି?`,
+  weekly: (name) => `${name}ଙ୍କ ସହ ଆପଣଙ୍କ ପ୍ରତି ସପ୍ତାହର କଲ୍ ପାଖେଇ ଆସୁଛି।`,
   linked: (name) => `${name} ଆପଣଙ୍କ ନିମନ୍ତ୍ରଣ ଗ୍ରହଣ କଲେ। ଆପଣ ସଂଯୁକ୍ତ ହେଲେ 💙`,
   board: (name, title) => `${name} ସେମାନଙ୍କ ବୋର୍ଡରେ “${title}” ଯୋଡ଼ିଲେ ✨`,
 };

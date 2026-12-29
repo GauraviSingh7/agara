@@ -404,6 +404,11 @@ const alerts: OwnWords["alerts"] = {
   bellNew: (count) => `నోటిఫికేషన్లు, ${count} కొత్తవి`,
   empty: "ఇంకా కొత్తగా ఏమీ లేదు.",
   justNow: "ఇప్పుడే",
+  reply: (name) => `${name} మీ సందేశానికి జవాబు ఇచ్చారు.`,
+  moved: (name) => `${name} మీ ప్లాన్‌ను మార్చారు.`,
+  cancelled: (name) => `${name} మీ ప్లాన్‌ను రద్దు చేశారు.`,
+  talked: (name) => `మీరు ${name} తో మాట్లాడారా?`,
+  weekly: (name) => `${name} తో మీ ప్రతి వారం కాల్ దగ్గర పడుతోంది.`,
   linked: (name) => `${name} మీ ఆహ్వానాన్ని అంగీకరించారు. మీరు కనెక్ట్ అయ్యారు 💙`,
   board: (name, title) => `${name} వారి బోర్డుకు “${title}”ని జోడించారు ✨`,
 };

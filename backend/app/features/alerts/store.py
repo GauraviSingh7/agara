@@ -9,7 +9,7 @@ from psycopg import sql
 from psycopg.rows import class_row
 from psycopg_pool import AsyncConnectionPool
 
-Kind = Literal["linked", "board"]
+Kind = Literal["linked", "board", "reply", "moved", "cancelled", "talked", "weekly"]
 # The bell shows this many, and older ones are never read.
 SHOWN = 30
 

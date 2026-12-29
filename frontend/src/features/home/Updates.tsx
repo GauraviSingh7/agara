@@ -56,18 +56,8 @@ export function Updates({ updates, reminders, onCall, onChanged }: UpdatesProps)
         return update.isMeeting
           ? words.meet.updateRequest(update.person)
           : words.updateRequest(update.person, update.minutes);
-      case "thought":
-        return words.updateThought[update.what](update.person);
-      case "moved":
-        return said.updateMoved(update.person, when(update.start));
-      case "cancelled":
-        return said.updateCancelled(update.person, when(update.start));
       case "dropped":
         return said.updateDropped(update.person, when(update.start));
-      case "talked":
-        return said.updateTalked(update.person);
-      case "weekly":
-        return words.updateWeekly(update.person);
     }
   };
 

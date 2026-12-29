@@ -2,7 +2,8 @@
 
 They put their words in the same order, so the few words the rules look for are swapped for
 their Hindi twins, and one set of rules serves them all. The result is only ever looked at: it must
-never be kept, sent or shown, as it is no longer what the person said.
+never be kept, sent or shown, as it is no longer what the person said. Bengali adds endings to
+words and writes its own digits, so `bengali.py` reads it first, in its own way.
 """
 
 import re

@@ -492,6 +492,7 @@ def _question_for(said: str, person: Person | None, people: list[Person]) -> str
 
 
 _JOINED = re.compile(r"\b(and|also|then)\b", re.IGNORECASE)
+_BENGALI = re.compile("[\u0980-\u09ff]")
 
 
 def when_of(filled: dict[str, Any], said: str, today: date) -> When:
@@ -541,7 +542,10 @@ def _near_day_said(day: Day, said: str) -> Day:
     if is_made_up and len(days := days_in(said)) == 1:
         # On a Sunday the AI may take "on Sunday" for today or this week, which nobody said.
         return days[0]
-    return named[0] if day in NEAR_DAYS and len(named) == 1 else day
+    # Bengali "কাল" is yesterday and tomorrow both, so the AI may leave the day out. Only there:
+    # elsewhere a day it left out stays out, as "Riya is busy tomorrow" is no request.
+    is_left_out = day == "any" and _BENGALI.search(said) is not None
+    return named[0] if (day in NEAR_DAYS or is_left_out) and len(named) == 1 else day
 
 
 def one_of_kind(kind: Any, value: Any, otherwise: Any) -> Any:

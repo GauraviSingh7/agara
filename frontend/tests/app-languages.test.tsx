@@ -48,6 +48,8 @@ const SCREENS: [string, () => unknown][] = [
 const LETTERS: Record<string, { own: RegExp; never: RegExp }> = {
   "pa-IN": { own: /[\u0a00-\u0a7f]/, never: /undefined|[\u0900-\u0963\u0966-\u097f]/ },
   "mr-IN": { own: /[\u0900-\u097f]/, never: /undefined|।|[\u0a00-\u0a7f]/ },
+  // Bengali shares only "।" with Hindi.
+  "bn-IN": { own: /[\u0980-\u09ff]/, never: /undefined|[\u0900-\u0963\u0966-\u097f\u0a00-\u0a7f]/ },
   "gu-IN": { own: /[\u0a80-\u0aff]/, never: /undefined|[\u0900-\u0963\u0966-\u097f\u0980-\u0a7f\u0b00-\u0d7f]/ },
   "od-IN": { own: /[\u0b00-\u0b7f]/, never: /undefined|[\u0900-\u0963\u0966-\u097f\u0980-\u0aff\u0b80-\u0d7f]/ },
   "ta-IN": { own: /[\u0b80-\u0bff]/, never: /undefined|[\u0900-\u097f\u0980-\u0b7f\u0c00-\u0d7f]/ },
@@ -102,6 +104,8 @@ test("the time is said as it is in each language", () => {
   expect(clockOf("2026-12-27T03:00:00Z", "mr-IN")).toBe("सकाळी ८:३० वा.");
   expect(clockOf(EVENING, "pa-IN")).toMatch(/^ਸ਼ਾਮ\S* 7:00 ਵਜੇ$/u);
   expect(whenOf(EVENING, "pa-IN")).toMatch(/^ਐਤਵਾਰ, 27 ਦਸੰਬਰ, /u);
+  expect(clockOf(EVENING, "bn-IN")).toBe("সন্ধ্যা ৭:০০");
+  expect(whenOf(EVENING, "bn-IN")).toMatch(/^রবিবার,? ২৭ ডিসেম্বর/u);
   expect(clockOf(EVENING, "hi-IN")).toBe("शाम 7:00 बजे");
   expect(clockOf(EVENING, "gu-IN")).toBe("સાંજે 7:00");
   expect(clockOf(EVENING, "kn-IN")).toBe("ಸಂಜೆ 7:00");
@@ -132,6 +136,8 @@ test("Odia is kept by the code that Sarvam has for it", () => {
 test("the guest page's own words stay out until somebody has checked them", () => {
   expect(wordsFor("pa-IN").locale).toBe("en-IN");
   expect(wordsFor("mr-IN").locale).toBe("en-IN");
+  expect(wordsFor("bn-IN").locale).toBe("en-IN");
+  expect(appWordsFor("bn").locale).toBe("bn-IN");
   expect(appWordsFor("pa").locale).toBe("pa-IN");
   expect(appWordsFor("mr-IN").locale).toBe("mr-IN");
   expect(appWordsFor(undefined).locale).toBe("en-IN");
@@ -140,6 +146,7 @@ test("the guest page's own words stay out until somebody has checked them", () =
 test.each([
   ["pa-IN", "ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ"],
   ["mr-IN", "पुन्हा उघडा"],
+  ["bn-IN", "আবার খুলুন"],
   ["ta-IN", "மீண்டும் திறங்கள்"],
   ["or-IN", "ପୁଣି ଖୋଲନ୍ତୁ"],
 ])("a page that breaks says so in %s", (language, reload) => {

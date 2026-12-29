@@ -84,3 +84,19 @@ def test_a_broken_bell_never_stops_the_board(client, asha, bina, linked, monkeyp
     monkeypatch.setattr(client.app.state.voice.alerts, "add", broken)
     put_up(asha, title="Piku")
     assert [item["title"] for item in bina("GET", "/board").json()["shared"]] == ["Piku"]
+
+
+async def test_after_call_retries_leave_one_bell_line(context):
+    from uuid import uuid4
+
+    from app.features.alerts.service import alerts
+    from app.features.chat.inbox import tell
+    from app.features.chat.models import TalkedCard
+
+    from .conftest import DADI, OM
+
+    call = uuid4()
+    for _ in range(2):
+        await tell(context, OM, TalkedCard(person_id=DADI.id), call, "talked?")
+    found = await alerts(context, OM)
+    assert [(item.kind, item.person_id) for item in found.items] == [("talked", DADI.id)]
