@@ -7,8 +7,8 @@ from datetime import datetime, timedelta
 from uuid import UUID, uuid5
 
 from app.agent.times import quiet_windows
-from app.features.alerts.service import call_changed
-from app.features.chat.inbox import tell
+from app.features.alerts.service import call_changed, news
+from app.features.chat.inbox import message_of, tell
 from app.features.chat.models import MomentCard
 from app.features.suggestions.offered import offered_for
 from app.voice.context import VoiceContext
@@ -153,8 +153,14 @@ async def answer(
     event = f"{settled.state} {settled.round}"
     for user_id in {settled.asker_id, settled.other_id} - {None}:
         await tell(ctx, user_id, MomentCard(moment_id=settled.id), settled.id, event)
-    if settled.state == "agreed" and settled.moved_by:
-        await call_changed(ctx, settled, settled.moved_by, "moved", uuid5(settled.id, event), event)
+    if settled.state == "agreed":
+        about = uuid5(settled.id, event)
+        if settled.moved_by:
+            await call_changed(ctx, settled, settled.moved_by, "moved", about, event)
+        # The one who asked hears the yes. If the other one moved it, they have just heard that.
+        if settled.moved_by is None or settled.moved_by == settled.asker_id:
+            card = message_of(settled.id, event, settled.asker_id)
+            await news(ctx, settled.asker_id, settled.person_id, "agreed", about, card)
     return settled
 
 

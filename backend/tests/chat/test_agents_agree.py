@@ -238,3 +238,30 @@ def test_dadi_still_ends_it_with_none_of_these(om, guest, plan, yes, calendars):
     shown = guest.post(f"/v1/guest/{token}/time", json={"start": None}).json()
     # She has no calendar or agent, so she says when she is free in her own words.
     assert shown["none_suited"] and cards(om)[-1]["state"] == "none_suited"
+
+
+def bell(client):
+    items = client.get("/v1/alerts").json()["items"]
+    return [(item["kind"], item["nickname"], item["message_id"]) for item in items]
+
+
+def test_a_yes_rings_the_bell_of_the_one_who_asked(om, riya, ask, calendars):
+    ask()
+    card = turn_down(riya, cards(riya)[-1])
+    # New times are no yes.
+    assert bell(om) == []
+    for _ in range(2):  # a second tap says nothing new
+        respond(riya, card, start=card["options"][0], round=card["round"])
+    [(kind, nickname, message_id)] = bell(om)
+    assert (kind, nickname) == ("agreed", "Riya")
+    # It opens the chat at the card with the time.
+    [message] = [m for m in om.get("/v1/chat/messages").json() if m["id"] == message_id]
+    assert message["card"]["state"] == "agreed"
+    # She said it herself.
+    assert bell(riya) == []
+
+
+def test_a_no_does_not_ring_as_a_yes(om, riya, ask, calendars):
+    ask()
+    respond(riya, cards(riya)[-1], "decline")
+    assert bell(om) == bell(riya) == []

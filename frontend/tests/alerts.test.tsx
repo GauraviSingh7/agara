@@ -100,6 +100,7 @@ test("when the bell can't be reached, the bar still works", async () => {
 
 test.each([
   ["reply", "Om replied to your note."],
+  ["agreed", "Om said yes to your plan."],
   ["moved", "Om changed your plan."],
   ["cancelled", "Om cancelled your plan."],
   ["talked", "Did you and Om talk?"],

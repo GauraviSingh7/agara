@@ -406,6 +406,7 @@ const alerts: OwnWords["alerts"] = {
   empty: "અત્યારે કંઈ નવું નથી.",
   justNow: "હમણાં જ",
   reply: (name) => `${name} એ તમારા સંદેશનો જવાબ આપ્યો.`,
+  agreed: (name) => `${name} એ તમારા પ્લાન માટે હા પાડી.`,
   moved: (name) => `${name} એ તમારો પ્લાન બદલ્યો.`,
   cancelled: (name) => `${name} એ તમારો પ્લાન રદ કર્યો.`,
   talked: (name) => `શું તમારી ${name} સાથે વાત થઈ?`,
