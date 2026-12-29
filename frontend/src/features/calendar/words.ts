@@ -47,6 +47,30 @@ const hi: typeof en = {
   tryAgain: "फिर से कोशिश करें",
 };
 
+const bn: typeof en = {
+  title: "Google Calendar",
+  why: "তাহলে আপনার এজেন্ট আপনাকে বলতে পারবে কী কী ঠিক আছে, শুধু আপনার ফাঁকা সময়ই প্রস্তাব করবে, আর আপনার কলে Google Meet লিংক যোগ করবে। আপনার ক্যালেন্ডার আর কেউ দেখতে পায় না।",
+  connect: "Google Calendar যুক্ত করুন",
+  connected: (email) => (email ? `${email} হিসেবে যুক্ত` : "যুক্ত"),
+  disconnect: "বিচ্ছিন্ন করুন",
+  failed: "আপনার ক্যালেন্ডার যুক্ত হয়নি। আবার চেষ্টা করুন।",
+  incomplete:
+    "Google-এ ক্যালেন্ডারের দুটো ঘরেই টিক দিতে হবে। আবার চেষ্টা করুন, আর Google-এর পাতায় সেগুলোতে টিক দিন।",
+  viewTitle: "আপনার ক্যালেন্ডার",
+  linkToSee: "আপনার সপ্তাহ আর ফাঁকা সময় এখানে দেখতে Google Calendar যুক্ত করুন।",
+  notSetUp: "এই সার্ভারে এখনও ক্যালেন্ডার যুক্ত করার ব্যবস্থা নেই।",
+  today: "আজ",
+  before: "আগের সপ্তাহ",
+  after: "পরের সপ্তাহ",
+  allDay: "সারাদিন",
+  unnamed: "ব্যস্ত",
+  nothing: "কিছু ঠিক নেই",
+  loading: "আপনার ক্যালেন্ডার দেখা হচ্ছে…",
+  open: "Google Calendar খুলুন",
+  unreachable: "এখন আপনার ক্যালেন্ডারে পৌঁছানো যাচ্ছে না।",
+  tryAgain: "আবার চেষ্টা করুন",
+};
+
 const mr: typeof en = {
   title: "Google Calendar",
   why: "मग तुमचा काय प्लॅन आहे ते एजंट सांगू शकेल, फक्त तुमच्या मोकळ्या वेळा सुचवेल, आणि कॉलमध्ये Google Meet ची लिंक जोडेल. तुमचं कॅलेंडर इतर कोणालाही दिसत नाही.",
@@ -93,4 +117,6 @@ const pa: typeof en = {
   tryAgain: "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
 };
 
-export const useCalendarWords = () => useOwnWords({ en, hi, mr, pa });
+export type CalendarWords = typeof en;
+
+export const useCalendarWords = () => useOwnWords("calendar", { en, hi, bn, mr, pa });

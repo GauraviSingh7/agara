@@ -6,6 +6,7 @@ import { Field } from "../../ui/Field";
 import { HttpError } from "../../voice/http";
 import { useWords } from "../../voice/words";
 import type { Gender } from "../auth/api";
+import { languageOf } from "../../voice/words/app";
 import { LANGUAGES } from "../auth/SetupScreen";
 import { useAuthWords } from "../auth/words";
 import { LinkSection } from "../linking/LinkSection";
@@ -84,7 +85,7 @@ function PersonForm({ person }: { person?: AddedPerson }) {
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const [details, setDetails] = useState<PersonDetails>(
-    () => person ?? start(query.get("name") ?? "", locale),
+    () => person ?? start(query.get("name") ?? "", languageOf(locale)),
   );
   const [isBusy, setIsBusy] = useState(false);
   const [isAsking, setIsAsking] = useState(false);

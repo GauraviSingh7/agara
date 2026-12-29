@@ -2,8 +2,7 @@
 
 This is the one word rule for it. `outings.py` asks the AI where only when this says yes. Planning a
 lunch for someone who asked for a call would be worse than missing a rare phrase, so the words are
-few, and any word for a call wins. English, and Hindi, Punjabi and Marathi in both
-scripts.
+few, and any word for a call wins. English and Hindi, and through `twins.py` the others.
 """
 
 import re

@@ -1,0 +1,11 @@
+[
+  {"said": "দিদার সঙ্গে কথা বলতে চাই", "person": "Dadi"},
+  {"said": "এই সপ্তাহে রিয়ার সঙ্গে কথা বলতে চাই", "person": "Riya", "day": "this_week"},
+  {"said": "কাল সন্ধ্যায় রিয়ার সঙ্গে কথা বলতে চাই", "person": "Riya", "day": "tomorrow", "part": "evening"},
+  {"said": "পরশু সকালে নানার সঙ্গে কথা বলতে চাই", "person": "Nana", "day": "day_after_tomorrow", "part": "morning"},
+  {"said": "রবিবারে ৭টার পরে দিদার সঙ্গে কথা বলতে চাই", "person": "Dadi", "day": "sunday"},
+  {"said": "রিয়াকে এখনই ফোন করো", "person": "Riya", "day": "today"},
+  {"said": "কাল ৬টায় ওষুধ খাওয়ার কথা মনে করিয়ে দিও"},
+  {"said": "দিদা সকালে কথা বলতে ভালোবাসেন", "person": "Dadi"},
+  {"said": "Riyar sathe kal kotha bolte chai", "person": "Riya", "day": "tomorrow"}
+]

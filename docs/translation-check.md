@@ -107,9 +107,9 @@ Dates and times come from the phone, and may differ a little between phones. In 
 
 | English | On the page | OK? |
 |---|---|---|
-| Sunday, 27 December, 8:30 am | রবিবার ২৭ ডিসেম্বর, ৮:৩০ AM | |
-| Monday, 28 December, 12:30 pm | সোমবার ২৮ ডিসেম্বর, ১২:৩০ PM | |
-| Friday, 1 January, 7:00 pm | শুক্রবার ১ জানুয়ারী, ৭:০০ PM | |
+| Sunday, 27 December, 8:30 am | রবিবার ২৭ ডিসেম্বর, সকাল ৮:৩০ | |
+| Monday, 28 December, 12:30 pm | সোমবার ২৮ ডিসেম্বর, দুপুর ১২:৩০ | |
+| Friday, 1 January, 7:00 pm | শুক্রবার ১ জানুয়ারী, সন্ধ্যা ৭:০০ | |
 
 ## Gujarati (`gu.ts`)
 
@@ -208,9 +208,9 @@ Dates and times come from the phone, and may differ a little between phones. In 
 
 | English | On the page | OK? |
 |---|---|---|
-| Sunday, 27 December, 8:30 am | રવિવાર, 27 ડિસેમ્બર, 8:30 AM | |
-| Monday, 28 December, 12:30 pm | સોમવાર, 28 ડિસેમ્બર, 12:30 PM | |
-| Friday, 1 January, 7:00 pm | શુક્રવાર, 1 જાન્યુઆરી, 7:00 PM | |
+| Sunday, 27 December, 8:30 am | રવિવાર, 27 ડિસેમ્બર, સવારે 8:30 | |
+| Monday, 28 December, 12:30 pm | સોમવાર, 28 ડિસેમ્બર, બપોરે 12:30 | |
+| Friday, 1 January, 7:00 pm | શુક્રવાર, 1 જાન્યુઆરી, સાંજે 7:00 | |
 
 ## Kannada (`kn.ts`)
 
@@ -309,9 +309,9 @@ Dates and times come from the phone, and may differ a little between phones. In 
 
 | English | On the page | OK? |
 |---|---|---|
-| Sunday, 27 December, 8:30 am | ಭಾನುವಾರ, 27 ಡಿಸೆಂಬರ್, 8:30 AM | |
-| Monday, 28 December, 12:30 pm | ಸೋಮವಾರ, 28 ಡಿಸೆಂಬರ್, 12:30 PM | |
-| Friday, 1 January, 7:00 pm | ಶುಕ್ರವಾರ, 1 ಜನವರಿ, 7:00 PM | |
+| Sunday, 27 December, 8:30 am | ಭಾನುವಾರ, 27 ಡಿಸೆಂಬರ್, ಬೆಳಗ್ಗೆ 8:30 | |
+| Monday, 28 December, 12:30 pm | ಸೋಮವಾರ, 28 ಡಿಸೆಂಬರ್, ಮಧ್ಯಾಹ್ನ 12:30 | |
+| Friday, 1 January, 7:00 pm | ಶುಕ್ರವಾರ, 1 ಜನವರಿ, ಸಂಜೆ 7:00 | |
 
 ## Malayalam (`ml.ts`)
 
@@ -410,9 +410,9 @@ Dates and times come from the phone, and may differ a little between phones. In 
 
 | English | On the page | OK? |
 |---|---|---|
-| Sunday, 27 December, 8:30 am | ഡിസംബർ 27, ഞായറാഴ്‌ച, 8:30 AM | |
-| Monday, 28 December, 12:30 pm | ഡിസംബർ 28, തിങ്കളാഴ്‌ച, 12:30 PM | |
-| Friday, 1 January, 7:00 pm | ജനുവരി 1, വെള്ളിയാഴ്‌ച, 7:00 PM | |
+| Sunday, 27 December, 8:30 am | ഡിസംബർ 27, ഞായറാഴ്‌ച, രാവിലെ 8:30 | |
+| Monday, 28 December, 12:30 pm | ഡിസംബർ 28, തിങ്കളാഴ്‌ച, ഉച്ചയ്ക്ക് 12:30 | |
+| Friday, 1 January, 7:00 pm | ജനുവരി 1, വെള്ളിയാഴ്‌ച, വൈകുന്നേരം 7:00 | |
 
 ## Marathi (`mr.ts`)
 
@@ -612,9 +612,9 @@ Dates and times come from the phone, and may differ a little between phones. In 
 
 | English | On the page | OK? |
 |---|---|---|
-| Sunday, 27 December, 8:30 am | ରବିବାର, ଡିସେମ୍ବର 27, 8:30 AM | |
-| Monday, 28 December, 12:30 pm | ସୋମବାର, ଡିସେମ୍ବର 28, 12:30 PM | |
-| Friday, 1 January, 7:00 pm | ଶୁକ୍ରବାର, ଜାନୁଆରୀ 1, 7:00 PM | |
+| Sunday, 27 December, 8:30 am | ରବିବାର, ଡିସେମ୍ବର 27, ସକାଳ 8:30 | |
+| Monday, 28 December, 12:30 pm | ସୋମବାର, ଡିସେମ୍ବର 28, ଅପରାହ୍ନ 12:30 | |
+| Friday, 1 January, 7:00 pm | ଶୁକ୍ରବାର, ଜାନୁଆରୀ 1, ସନ୍ଧ୍ୟା 7:00 | |
 
 ## Punjabi (`pa.ts`)
 
@@ -814,9 +814,9 @@ Dates and times come from the phone, and may differ a little between phones. In 
 
 | English | On the page | OK? |
 |---|---|---|
-| Sunday, 27 December, 8:30 am | டிசம்பர் 27, ஞாயிறு, 8:30 AM | |
-| Monday, 28 December, 12:30 pm | டிசம்பர் 28, திங்கள், 12:30 PM | |
-| Friday, 1 January, 7:00 pm | ஜனவரி 1, வெள்ளி, 7:00 PM | |
+| Sunday, 27 December, 8:30 am | டிசம்பர் 27, ஞாயிறு, காலை 8:30 மணி | |
+| Monday, 28 December, 12:30 pm | டிசம்பர் 28, திங்கள், மதியம் 12:30 மணி | |
+| Friday, 1 January, 7:00 pm | ஜனவரி 1, வெள்ளி, மாலை 7:00 மணி | |
 
 ## Telugu (`te.ts`)
 
@@ -915,6 +915,6 @@ Dates and times come from the phone, and may differ a little between phones. In 
 
 | English | On the page | OK? |
 |---|---|---|
-| Sunday, 27 December, 8:30 am | 27 డిసెంబర్, ఆదివారం, 8:30 AM | |
-| Monday, 28 December, 12:30 pm | 28 డిసెంబర్, సోమవారం, 12:30 PM | |
-| Friday, 1 January, 7:00 pm | 1 జనవరి, శుక్రవారం, 7:00 PM | |
+| Sunday, 27 December, 8:30 am | 27 డిసెంబర్, ఆదివారం, ఉదయం 8:30 | |
+| Monday, 28 December, 12:30 pm | 28 డిసెంబర్, సోమవారం, మధ్యాహ్నం 12:30 | |
+| Friday, 1 January, 7:00 pm | 1 జనవరి, శుక్రవారం, సాయంత్రం 7:00 | |

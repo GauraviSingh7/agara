@@ -18,6 +18,15 @@ const hi: typeof en = {
   board: (name, title) => `${name} ने अपने बोर्ड पर “${title}” जोड़ा ✨`,
 };
 
+const bn: typeof en = {
+  bell: "বিজ্ঞপ্তি",
+  bellNew: (count) => `বিজ্ঞপ্তি, ${count}টি নতুন`,
+  empty: "এখনও নতুন কিছু নেই।",
+  justNow: "এইমাত্র",
+  linked: (name) => `${name} আপনার আমন্ত্রণ গ্রহণ করেছেন। এখন আপনারা যুক্ত 💙`,
+  board: (name, title) => `${name} নিজের বোর্ডে “${title}” যোগ করেছেন ✨`,
+};
+
 const mr: typeof en = {
   bell: "सूचना",
   bellNew: (count) => `सूचना, ${count} नवीन`,
@@ -36,4 +45,6 @@ const pa: typeof en = {
   board: (name, title) => `${name} ਨੇ ਆਪਣੇ ਬੋਰਡ 'ਤੇ “${title}” ਜੋੜਿਆ ✨`,
 };
 
-export const useAlertWords = () => useOwnWords({ en, hi, mr, pa });
+export type AlertWords = typeof en;
+
+export const useAlertWords = () => useOwnWords("alerts", { en, hi, bn, mr, pa });

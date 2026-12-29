@@ -79,7 +79,8 @@ def test_hindi_words_are_compared_whole():
         ("Riya se kal baat karni hai", "tomorrow"),
         ("रिया से परसों बात करनी है", "day_after_tomorrow"),
         ("aaj ya kal, jab bhi", "today"),  # two days were named, so the AI's choice stands
-        ("ನಾಳೆ", "today"),  # a word we don't know, so the AI's choice stands
+        ("ನಾಳೆ", "tomorrow"),
+        ("یکم", "today"),  # a word we don't know, so the AI's choice stands
     ],
 )
 def test_near_days_are_settled_by_the_word_itself(said, day):
@@ -571,8 +572,9 @@ def test_asking_to_see_each_other_is_noticed(said, in_person):
         ("मुझे आज रिया से बात करनी है", "today"),
         ("रिया से थोड़ी देर में बात करनी है", "today"),
         ("Riya se thodi der mein baat karni hai", "today"),
-        # We don't know the words for today in Tamil letters, so the AI is believed.
-        ("ரியாவிடம் பேசணும்", "today"),
+        ("ரியாவிடம் பேசணும்", "any"),
+        # We don't know the words for today in Urdu letters, so the AI is believed.
+        ("مجھے Riya سے بات کرنی ہے", "today"),
     ],
 )
 def test_today_that_nobody_said_in_hindi(said, day):

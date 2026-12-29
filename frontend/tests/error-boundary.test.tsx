@@ -55,7 +55,7 @@ test("it is said in Hindi on a page in Hindi", () => {
 });
 
 test("it is said in English on any language it does not have, and does not need the app's words to do so", () => {
-  document.documentElement.lang = "ta-IN";
+  document.documentElement.lang = "ur-IN";
   render(
     <ErrorBoundary>
       <Broken />

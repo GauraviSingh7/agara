@@ -5,7 +5,7 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta, tzinfo
 from typing import Literal, get_args
 
-from .plain_words import MONTHS, MONTHS_HINDI, days_in, is_again_and_again
+from .plain_words import MONTHS, MONTHS_HINDI, days_in, is_again_and_again, is_only_a_time
 from .twins import in_hindi
 
 Repeats = Literal["daily", "weekdays", "weekly", "monthly", "yearly"]
@@ -45,6 +45,8 @@ _WHEN_FIRST = re.compile(
     r"|सकाळी|दुपारी|संध्याकाळी|रात्री|\d{1,2}(?::\d\d)?\s*वाजता)\s+(?=\S)",
     re.IGNORECASE,
 )
+# Those that `_WHEN_FIRST` does not know.
+_LATER_ALPHABETS = re.compile("[\\d\\s]*[\u0980-\u09ff\u0a80-\u0dff]")
 _BIRTHDAY = re.compile(
     r"\b(birthday|bday|anniversary|janamdin|janmdin)\b|जन्मदिन|सालगिरह", re.IGNORECASE
 )
@@ -76,10 +78,25 @@ def first_day_of(said: str, repeats: Repeats | None, today: date) -> date | None
     return coming if coming > today else _step(today, "monthly", day)
 
 
+def _is_when(words: list[str]) -> bool:
+    said = " ".join(words)
+    return is_only_a_time(said) or re.fullmatch(r"रोज|हर \S+", in_hindi(said).strip()) is not None
+
+
 def without_when(what: str) -> str:
     """ "Water the plants" of "every evening at 6 water the plants". The card shows when."""
     while (rest := _WHEN_FIRST.sub("", what)) and rest != what:
         what = rest
+    if not _LATER_ALPHABETS.match(what):
+        return what
+    # The other languages are read word by word, each with its Hindi twin.
+    words = what.split()
+    while len(words) > 1:
+        length = next((n for n in (3, 2, 1) if n < len(words) and _is_when(words[:n])), 0)
+        if not length:
+            break
+        words = words[length:]
+    return " ".join(words)
     return what
 
 

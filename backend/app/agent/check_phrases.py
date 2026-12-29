@@ -3,7 +3,7 @@
 Sends each sentence in tests/phrases to Sarvam-105B and prints the fields that came back wrong.
 Takes about nine minutes and a few rupees. Run it after changing the instructions. After the
 command, name a file (listener, everyday, follow_up, last_person, heard_time, memory, several,
-wishes, outings, marathi, punjabi, language), or words the phrases hold.
+wishes, outings, language, or one of a language, as in punjabi), or words the phrases hold.
 """
 
 import asyncio

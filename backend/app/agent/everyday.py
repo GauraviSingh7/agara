@@ -1,7 +1,7 @@
 """Everyday words that need no AI: thanks, "what did Riya say?", "cancel the milk reminder".
 
-These answer at once and for free, and work when Sarvam does not. They know English, and Hindi,
-Punjabi and Marathi in both scripts. Anything else goes on to the AI.
+These answer at once and for free, and work when Sarvam does not. They know English and
+Hindi, and through `twins.py` the others. Anything else goes on to the AI.
 """
 
 import re
