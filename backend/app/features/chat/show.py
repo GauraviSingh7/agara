@@ -32,6 +32,8 @@ from .models import (
     DroppedOut,
     HelpCard,
     HelpOut,
+    LinkedCard,
+    LinkedOut,
     MemoriesCard,
     MemoriesOut,
     MemoryCard,
@@ -200,6 +202,9 @@ async def _card(
         case NearbyCard():
             person = await ctx.directory.person(me, card.person_id)
             return person and NearbyOut(nickname=person.nickname, person_id=person.id)
+        case LinkedCard():
+            person = await ctx.directory.person(me, card.person_id)
+            return person and LinkedOut(nickname=person.nickname, person_id=person.id)
 
 
 async def _suggestions(ctx: VoiceContext, me: UUID, card: SuggestionsCard) -> CardOut | None:

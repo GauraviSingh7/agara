@@ -249,6 +249,14 @@ class NearbyCard(_Kept):
     person_id: UUID
 
 
+class LinkedCard(_Kept):
+    """Someone answered the reader's invite, and that linked them."""
+
+    kind: Literal["linked"] = "linked"
+    # Who the invite was for, in the reader's circle.
+    person_id: UUID
+
+
 Card = Annotated[
     WhoCard
     | PlanCard
@@ -267,7 +275,8 @@ Card = Annotated[
     | MemoriesCard
     | CalendarCard
     | SuggestionsCard
-    | NearbyCard,
+    | NearbyCard
+    | LinkedCard,
     Field(discriminator="kind"),
 ]
 
@@ -524,6 +533,12 @@ class NearbyOut(BaseModel):
     person_id: UUID
 
 
+class LinkedOut(BaseModel):
+    kind: Literal["linked"] = "linked"
+    nickname: str
+    person_id: UUID
+
+
 CardOut = Annotated[
     WhoOut
     | PlanOut
@@ -542,7 +557,8 @@ CardOut = Annotated[
     | MemoriesOut
     | CalendarCard
     | SuggestionsOut
-    | NearbyOut,
+    | NearbyOut
+    | LinkedOut,
     Field(discriminator="kind"),
 ]
 

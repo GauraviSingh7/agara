@@ -110,6 +110,10 @@ def test_the_whole_way(client, asha, bina):
     assert person(client, ASHA, hers).user_id == BINA
     assert person(client, BINA, theirs).user_id == ASHA
     assert asha("GET", "/home").json()["people"][-1]["has_app"] is True
+    # Asha hears of it in her chat, and Bina, who did it, hears nothing.
+    [note] = [m["card"] for m in asha("GET", "/chat/messages").json() if m["card"]]
+    assert note == {"kind": "linked", "nickname": "Bina di", "person_id": hers}
+    assert [m for m in bina("GET", "/chat/messages").json() if m["card"]] == []
 
 
 def test_a_request_goes_to_the_others_own_chat(client, asha, bina, linked):
@@ -301,7 +305,10 @@ def test_unlinking_ends_everything_between_them(client, asha, bina, linked, who)
     # Both hear of the two that were ahead, and nothing of the older ones.
     for one in (asha, bina):
         cards = [m["card"] for m in one("GET", "/chat/messages").json() if m["card"]]
-        assert [card["state"] for card in cards] == ["cancelled", "cancelled"]
+        assert [card.get("state") for card in cards if card["kind"] != "linked"] == [
+            "cancelled",
+            "cancelled",
+        ]
     # Undoing it again changes nothing, and they can be linked once more.
     assert user("DELETE", f"/people/{person_id}/link").status_code == 204
     assert bina.answer(asha.invite(hers), person_id=theirs).status_code == 204

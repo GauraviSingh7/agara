@@ -17,6 +17,7 @@ from .models import (
     Card,
     ChatMessage,
     DroppedCard,
+    LinkedCard,
     MemoriesCard,
     MemoryCard,
     MomentCard,
@@ -210,7 +211,9 @@ async def _person_of(
             person_id = card.request and card.request.person_id
         case PlanCard() | NoTimesCard() | WhoCard():
             person_id = card.request.person_id
-        case CallCard() | TalkedCard() | MemoryCard() | MemoriesCard() | NearbyCard():
+        case (
+            CallCard() | TalkedCard() | MemoryCard() | MemoriesCard() | NearbyCard() | LinkedCard()
+        ):
             person_id = card.person_id
         case ThoughtCard():
             thought = await ctx.thoughts.get(card.owner_id, card.thought_id)
@@ -255,6 +258,8 @@ async def _told(
             return f"Places to meet {name}, to choose from on the card."
         case NearbyCard():
             return f"You and {name} are both up for a plan."
+        case LinkedCard():
+            return f"{name} answered your invite, and you two are linked now."
         case TalkedCard():
             return f"Did you and {name} talk?"
         case WhoCard():

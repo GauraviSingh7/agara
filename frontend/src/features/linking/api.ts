@@ -1,9 +1,17 @@
 import { request } from "../../voice/http";
 
 /**
- * How things stand with one of your people. `invited`: nobody has answered yet. `answered`: somebody
- * did, and you say whether it is them. `waiting`: you answered theirs, and they have not said yes yet.
+ * How things stand with one of your people. `invited`: nobody has answered yet. An answer links you
+ * at once, so `answered` and `waiting` are only for invites answered before that: `answered`, you
+ * say whether it was them; `waiting`, you answered theirs, and they have not said yes yet.
  */
+/** In the chat of the one who sent the invite: who answered it, as they know them. */
+export interface LinkedCard {
+  kind: "linked";
+  nickname: string;
+  person_id: string;
+}
+
 export interface LinkState {
   person_id: string;
   nickname: string;
