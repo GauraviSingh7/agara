@@ -1,3 +1,4 @@
+import { base } from "../../voice/base";
 import { clockOf, dayOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
 import type { CalendarCard } from "./api";
@@ -9,7 +10,7 @@ export function CalendarView({ card }: { card: CalendarCard }) {
     return (
       <>
         <p>{words.calendarOff}</p>
-        <a className="button button--main" href="/settings">
+        <a className="button button--main" href={`${base()}/settings`}>
           {words.connectCalendar}
         </a>
       </>

@@ -1,5 +1,7 @@
 /** Small fetch wrapper for the voice half. The shared api client can replace it later. */
 
+import { base } from "./base";
+
 export class HttpError extends Error {
   constructor(
     readonly status: number,
@@ -34,7 +36,7 @@ export function whenSignedOut(told: () => void): void {
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = { ...(await signedInHeaders()), ...(init.headers as Record<string, string>) };
-  const response = await fetch(path, { ...init, headers });
+  const response = await fetch(base() + path, { ...init, headers });
   if (response.status === 401) onSignedOut();
   if (!response.ok) throw new HttpError(response.status, await readDetail(response));
   return (response.status === 204 ? undefined : await response.json()) as T;

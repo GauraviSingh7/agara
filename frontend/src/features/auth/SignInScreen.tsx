@@ -4,6 +4,8 @@ import { Tile, type TileKind } from "../../ui/Tile";
 import { useScrollProgress } from "../../ui/useScrollProgress";
 import "./auth.css";
 import { useLinkWords } from "../linking/words";
+import { useDemoWords } from "../demo/words";
+import { DEMO_BASE } from "../../voice/base";
 import { DEMO_PEOPLE } from "./session";
 import { useAuthWords } from "./words";
 
@@ -89,14 +91,26 @@ function fly(flyers: Flyer[], progress: number, isNarrow: boolean): void {
 
 interface Props {
   isDemo: boolean;
+  /** At /demo: one button starts it, and nobody chooses who to be. */
+  isVisit?: boolean;
+  /** Offer /demo too, next to signing in. */
+  hasVisitorDemo?: boolean;
   hasFailed: boolean;
   /** They came from someone's invite, and see it once they are signed in. */
   isInvited?: boolean;
   onSignIn: (person?: string) => Promise<void>;
 }
 
-export function SignInScreen({ isDemo, hasFailed, isInvited = false, onSignIn }: Props) {
+export function SignInScreen({
+  isDemo,
+  isVisit = false,
+  hasVisitorDemo = false,
+  hasFailed,
+  isInvited = false,
+  onSignIn,
+}: Props) {
   const words = useAuthWords();
+  const demoWords = useDemoWords();
   const { signInFirst } = useLinkWords();
   const [isBusy, setIsBusy] = useState(false);
   const [failedNow, setFailedNow] = useState(false);
@@ -196,7 +210,16 @@ export function SignInScreen({ isDemo, hasFailed, isInvited = false, onSignIn }:
               {words.signInFailed}
             </p>
           )}
-          {isDemo ? (
+          {isVisit ? (
+            <button
+              type="button"
+              className="button button--light button--inline"
+              disabled={isBusy}
+              onClick={() => void signIn()}
+            >
+              {demoWords.open}
+            </button>
+          ) : isDemo ? (
             <>
               <ul className="start__who">
                 {DEMO_PEOPLE.map((person) => (
@@ -222,6 +245,15 @@ export function SignInScreen({ isDemo, hasFailed, isInvited = false, onSignIn }:
             </>
           ) : (
             google
+          )}
+          {hasVisitorDemo && (
+            <>
+              {/* Another copy of the app, so the browser opens it afresh. */}
+              <a className="button button--light button--inline" href={`${DEMO_BASE}/`}>
+                {demoWords.open}
+              </a>
+              <p className="note">{demoWords.openNote}</p>
+            </>
           )}
         </div>
       </section>

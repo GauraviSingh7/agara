@@ -1,0 +1,92 @@
+/* Not part of the app itself, so it is dark where the app is light. */
+.demo {
+  position: relative;
+  z-index: 30;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-size: var(--text-small);
+}
+
+.demo__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 6px var(--gutter);
+}
+
+.demo__about,
+.demo__ideas > p {
+  margin: 0;
+}
+
+.demo__people {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo button {
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.demo button:hover,
+.demo__person[aria-pressed="true"] {
+  border-bottom-color: currentcolor;
+}
+
+.demo__person[aria-pressed="true"],
+.demo .demo__try {
+  font-weight: 700;
+}
+
+.demo button:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: -2px;
+}
+
+.demo .demo__try {
+  margin-left: auto;
+}
+
+.demo__ideas {
+  padding: 8px var(--gutter) 20px;
+}
+
+.demo__ideas ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 0 24px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo .demo__idea {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 0;
+  text-align: left;
+}
+
+.demo__idea small {
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+@media (max-width: 699px) {
+  .demo .demo__try {
+    margin-left: 0;
+  }
+}

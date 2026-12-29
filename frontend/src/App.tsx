@@ -8,6 +8,8 @@ import { PersonPage } from "./features/circle/PersonPage";
 import { ImportContacts } from "./features/circle/ImportContacts";
 import { LeaveNote } from "./features/calls/LeaveNote";
 import { BoardPage } from "./features/board/BoardPage";
+import { DemoBar } from "./features/demo/DemoBar";
+import { demoPeople } from "./features/demo/visit";
 import { ExplorePage } from "./features/home/ExplorePage";
 import { Home } from "./features/home/Home";
 import { MemoriesPage } from "./features/home/MemoriesPage";
@@ -48,10 +50,15 @@ export function App() {
       {account.step === "signedOut" && (
         <SignInScreen
           isDemo={account.isDemo}
+          isVisit={account.isVisit}
+          hasVisitorDemo={account.hasVisitorDemo}
           hasFailed={account.hasFailed}
           isInvited={invite !== null}
           onSignIn={account.signIn}
         />
+      )}
+      {account.step === "signedIn" && account.be && (
+        <DemoBar people={demoPeople()} current={account.me.user_id} onBe={account.be} />
       )}
       {/* The key drops everything on screen when someone else signs in. */}
       {account.step === "signedIn" && (
