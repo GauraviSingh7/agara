@@ -7,8 +7,8 @@ more than one kind of wish, and code checks that every part is in their own word
 import re
 from typing import Any
 
-from .punjabi import in_hindi
 from .several import in_whole_words
+from .twins import in_hindi
 from .understand import Reader, text_of
 
 MOST_WISHES = 3
@@ -25,10 +25,10 @@ _KINDS = [
     )
 ]
 _JOINED = re.compile(r"\b(and|also|then|plus|aur|phir|but)\b|और|फिर|[.;!?,।]\s*\S", re.IGNORECASE)
-_AND = re.compile(r"(?<!\S)(?:and|aur|और|ਅਤੇ|ਤੇ)(?!\S)", re.IGNORECASE)
+_AND = re.compile(r"(?<!\S)(?:and|aur|और|ਅਤੇ|ਤੇ|आणि)(?!\S)", re.IGNORECASE)
 _HAS_WORDS = re.compile(r"\w")
 _BEGINS = re.compile(
-    r"^(?:and|also|then|plus|aur|phir|but|और|फिर|ਅਤੇ|ਤੇ|ਫਿਰ|[\s,.;।])+\s*", re.IGNORECASE
+    r"^(?:and|also|then|plus|aur|phir|but|और|फिर|ਅਤੇ|ਤੇ|ਫਿਰ|आणि|मग|[\s,.;।])+\s*", re.IGNORECASE
 )
 
 

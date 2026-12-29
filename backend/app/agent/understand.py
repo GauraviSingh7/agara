@@ -18,7 +18,7 @@ from app.features.moments.models import Place
 from app.voice.context import Person
 
 from . import outings
-from .in_person import asks_for_call
+from .in_person import asks_for_call, asks_to_meet
 from .meeting_times import Meal, meal_in
 from .names import any_of, is_name, names_in, one_named
 from .plain_words import (
@@ -44,11 +44,11 @@ from .plain_words import (
     without_words,
     words_for_one,
 )
-from .punjabi import in_hindi
 from .relatives import are_different
 from .repeats import Repeats, repeats_said
 from .their_words import only_their_words
 from .times import Day, Part, When
+from .twins import in_hindi
 
 # What the form below can hold. `errands.py` reads the others.
 TalkIntent = Literal["find_moment", "send_thought", "start_now", "something_else"]
@@ -361,6 +361,8 @@ def _checked(
     intent = one_of_kind(TalkIntent, filled.get("intent"), "something_else")
     if intent == "find_moment" and LIKING.search(in_hindi(said)):
         intent = "something_else"
+    if intent == "send_thought" and _is_no_message(text_of(filled.get("words_to_send")), said):
+        intent, filled = "find_moment", filled | {"words_to_send": None}
     question = _question_for(said, named[0] if is_sure else None, people)
     if intent == "find_moment" and question:
         # "Ask Riya if she wants to see a film on Saturday" is for Riya to answer, and no call then.
@@ -413,6 +415,18 @@ def _checked(
         meal=meeting and meal_in(asked),
         when=when,
         words_to_send=words_to_send,
+    )
+
+
+# What Marathi writes after a name, typed apart from one in English letters.
+_ENDING_FIRST = re.compile(r"^(?:ला|शी|ना|यांना|यांच्याशी)\s+(?!सांग|कळव|विचार)")
+
+
+def _is_no_message(words: str | None, said: str) -> bool:
+    """Of "Riya ला भेटायचं आहे" the AI makes a message, "ला भेटायचं आहे". Words that begin with the
+    ending of a name were said to the agent, and ask to meet or to talk."""
+    return bool(words and _ENDING_FIRST.search(words)) and (
+        asks_to_meet(said) or asks_for_call(said)
     )
 
 

@@ -180,6 +180,7 @@ def test_a_poster_from_wikipedia(asha, host):  # noqa: F811
         "I want to meet Riya this week for Kala Ghoda Festival",
         "इस हफ़्ते Riya से मिलना है, साथ में Kala Ghoda Festival जाने के लिए",
         "ਇਸ ਹਫ਼ਤੇ Riya ਨੂੰ ਮਿਲਣਾ ਹੈ, ਇਕੱਠੇ Kala Ghoda Festival ਜਾਣ ਲਈ",
+        "या आठवड्यात Riya यांना भेटायचं आहे, सोबत Kala Ghoda Festival ला जाण्यासाठी",
     ],
 )
 def test_an_outing_is_a_meeting(said):
@@ -192,6 +193,7 @@ def test_an_outing_is_a_meeting(said):
         "I want to talk to Riya this week about The Hobbit",
         "इस हफ़्ते Riya से The Hobbit के बारे में बात करनी है",
         "ਇਸ ਹਫ਼ਤੇ Riya ਨਾਲ The Hobbit ਬਾਰੇ ਗੱਲ ਕਰਨੀ ਹੈ",
+        "या आठवड्यात Riya यांच्याशी The Hobbit बद्दल बोलायचं आहे",
     ],
 )
 def test_a_book_is_a_call(said):
@@ -252,6 +254,7 @@ def test_music_has_stars_and_a_review_like_the_rest(asha, bina, linked):  # noqa
         "I want to talk to Riya this week about Tum Hi Ho",
         "इस हफ़्ते Riya से Tum Hi Ho के बारे में बात करनी है",
         "ਇਸ ਹਫ਼ਤੇ Riya ਨਾਲ Tum Hi Ho ਬਾਰੇ ਗੱਲ ਕਰਨੀ ਹੈ",
+        "या आठवड्यात Riya यांच्याशी Tum Hi Ho बद्दल बोलायचं आहे",
     ],
 )
 def test_music_is_a_call(said):

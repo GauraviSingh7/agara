@@ -17,9 +17,9 @@ from app.voice.context import Person
 from .in_person import asks_to_meet
 from .names import in_order
 from .plain_words import hour_said, is_again_and_again, without_words
-from .punjabi import in_hindi
 from .repeats import first_day_of, repeats_said, without_when
 from .times import Day, Part, When
+from .twins import in_hindi
 from .understand import (
     Reader,
     Request,
@@ -46,7 +46,7 @@ _NEXT_FREE = re.compile(
 _CALL = re.compile(r"\b(?:call|ring|phone|talk to|baat)\b|कॉल|फ़ोन|फोन|बात", re.IGNORECASE)
 _NOTE_THIS = re.compile(
     r"^\W*(?:please\s+)?(?:note\s+kar\s*(?:lo|lena|do)|note\s+(?:this|down)|नोट\s+कर\s*(?:लो|लेना|दो)"
-    r"|ਨੋਟ\s+ਕਰ\s*(?:ਲਓ|ਲਵੋ|ਲੈਣਾ|ਦਿਓ))[\s,:-]+",
+    r"|ਨੋਟ\s+ਕਰ\s*(?:ਲਓ|ਲਵੋ|ਲੈਣਾ|ਦਿਓ)|नोंद\s+(?:करा|ठेवा))[\s,:-]+",
     re.IGNORECASE,
 )
 _WAKES = re.compile(
