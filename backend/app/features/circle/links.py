@@ -29,10 +29,20 @@ NO_INVITE = "This invite doesn't work any more. Ask for a new one."
 ALREADY = "You two are linked already."
 CANNOT_LINK = "That can't be linked any more. Ask for a new invite."
 
-# Said without a verb that would need the sender's gender.
+# What goes into WhatsApp with the invite: who it is from, what Agara is for, what the link does,
+# and a line for someone who does not know the sender. No emoji, which some versions of WhatsApp
+# on a computer showed as a broken character. Said without a verb that needs the sender's gender.
 _MESSAGE = {
-    "hi": "{nickname}, {name} की ओर से Agara पर जुड़ने का न्योता 💙",
-    "en": "{nickname}, {name} would like to link with you on Agara 💙",
+    "hi": (
+        "{nickname}, {name} की ओर से Agara पर जुड़ने का न्योता।\n"
+        "Agara पर अपनों के साथ जुड़े रहिए: छोटी-छोटी बातें भेजिए और बात करने का समय तय कीजिए।\n"
+        "स्वीकार करने के लिए लिंक खोलिए। इसे तभी खोलिए जब आप {name} को जानते हों।"
+    ),
+    "en": (
+        "Hi {nickname}, {name} has invited you to link on Agara, where the people you love stay "
+        "close, share small thoughts and find a time to talk.\n"
+        "Open the link to accept. Only do this if you know {name}."
+    ),
 }
 
 
@@ -52,7 +62,7 @@ async def invite(
     url = f"{ctx.settings.public_url.rstrip('/')}/link#{token}"
     name = (await ctx.directory.profile(me)).name
     line = _MESSAGE["hi" if person.language == "hi-IN" else "en"]
-    message = f"{line.format(nickname=person.nickname, name=name)}\n{url}"
+    message = f"{line.format(nickname=person.nickname, name=name)}\n\n{url}"
     phone = international(person.phone) if person.has_whatsapp else None
     return InviteOut(
         url=url, whatsapp_url=whatsapp_link(message, phone), expires_at=new.expires_at

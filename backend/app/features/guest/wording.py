@@ -24,11 +24,50 @@ _ACTION: dict[str, dict[Kind, str]] = {
     "en": {"voice": "Tap to listen.", "photo": "Tap to see.", "text": "Tap to read."},
 }
 _NO_APP = {"hi": "कोई ऐप नहीं चाहिए।", "en": "No app needed."}
-_SHARE = {"hi": "{nickname}, यह आपके लिए है 💙", "en": "{nickname}, this is for you 💙"}
-# Hindi verbs would need the sender's gender here, so this is said without one.
+# What goes into WhatsApp with the link. It says who it is from, what it is, and that nothing has to
+# be installed, so that it reads as a message from someone they know and not as a link from a
+# stranger. It has a plain :) and no emoji, which some versions of WhatsApp on a computer showed
+# as a broken character. Hindi verbs would need the sender's gender, so those lines are said
+# without one.
+_SHARE = {
+    "hi": "{nickname}, {name} ने आपके लिए {thing} है :)\n{action} किसी ऐप की ज़रूरत नहीं।",
+    "en": "Hi {nickname}, {name} sent you {thing} on Agara :)\n{action} No app or sign-up needed.",
+}
+_THING = {
+    "hi": {"voice": "एक वॉइस नोट भेजा", "photo": "एक तस्वीर भेजी", "text": "एक संदेश भेजा"},
+    "en": {"voice": "a voice note", "photo": "a photo", "text": "a message"},
+}
+_OPEN = {
+    "hi": {
+        "voice": "सुनने के लिए लिंक खोलिए।",
+        "photo": "देखने के लिए लिंक खोलिए।",
+        "text": "पढ़ने के लिए लिंक खोलिए।",
+    },
+    "en": {
+        "voice": "Open the link to listen.",
+        "photo": "Open the link to see it.",
+        "text": "Open the link to read it.",
+    },
+}
 _SHARE_TIMES = {
-    "hi": "{nickname}, {name} से बात करने का समय चुनिए 💙",
-    "en": "{nickname}, pick a time to talk to {name} 💙",
+    "hi": (
+        "{nickname}, {name} से बात करने का समय चुनिए :)\n"
+        "जो समय आपको ठीक लगे, वही चुनिए। किसी ऐप की ज़रूरत नहीं।"
+    ),
+    "en": (
+        "Hi {nickname}, {name} would like to talk to you :)\n"
+        "Pick a time that suits you. No app or sign-up needed."
+    ),
+}
+_SHARE_MEET = {
+    "hi": (
+        "{nickname}, {name} से मिलने का समय चुनिए :)\n"
+        "जो समय आपको ठीक लगे, वही चुनिए। किसी ऐप की ज़रूरत नहीं।"
+    ),
+    "en": (
+        "Hi {nickname}, {name} would like to meet you :)\n"
+        "Pick a time that suits you. No app or sign-up needed."
+    ),
 }
 # A preview and a message show on a locked phone, so neither ever says where.
 _MEET_TITLE = {
@@ -44,14 +83,19 @@ def _interface(language: str) -> str:
     return "hi" if language == "hi-IN" else "en"
 
 
-def share_message(person: Person, sender_name: str, url: str, way: Way | None) -> str:
+def share_message(
+    person: Person, sender_name: str, url: str, way: Way | None, kind: Kind = "text"
+) -> str:
     """`way` is how they are asked to get together. None for a thought with no question."""
     code = _interface(person.language)
     if way == "in_person":
-        line = f"{_MEET_TITLE[code]} 💙"
+        line = _SHARE_MEET[code]
+    elif way is not None:
+        line = _SHARE_TIMES[code]
     else:
-        line = (_SHARE if way is None else _SHARE_TIMES)[code]
-    return f"{line.format(nickname=person.nickname, name=sender_name)}\n{url}"
+        line = _SHARE[code].replace("{thing}", _THING[code][kind])
+        line = line.replace("{action}", _OPEN[code][kind])
+    return f"{line.format(nickname=person.nickname, name=sender_name)}\n\n{url}"
 
 
 def preview(

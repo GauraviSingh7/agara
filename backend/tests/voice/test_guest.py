@@ -180,7 +180,7 @@ def test_preview_escapes_names_and_hides_them_on_a_dead_link(guest, context, lin
 def test_share_message_is_in_her_language(om):
     thought_id = send(om, "text", None, words="hi").json()["id"]
     share = om.post(f"/v1/thoughts/{thought_id}/link").json()
-    assert share["message"].startswith("Dadi, यह आपके लिए है")
+    assert share["message"].startswith("Dadi, Om ने आपके लिए एक संदेश भेजा है :)\n")
     assert share["whatsapp_url"].startswith("https://wa.me/?text=Dadi%2C%20")
     assert om.get(f"/v1/thoughts/{thought_id}").json()["sent_at"]
 

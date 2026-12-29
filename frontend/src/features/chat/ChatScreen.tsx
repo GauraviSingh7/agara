@@ -96,7 +96,7 @@ export function ChatScreen({ title, corner, draft, people = DEMO_NAMES, onNews }
         {count === 0 && !chat.sending && <Hello people={people} onExample={setLine} />}
 
         <ol ref={list} className="chat__list" role="log">
-          {chat.messages?.map((message, place, all) => (
+          {onePerRequest(chat.messages)?.map((message, place, all) => (
             <li
               key={message.id}
               // Only the first of a run from one side has the point of the bubble, as in a chat app.
@@ -109,7 +109,7 @@ export function ChatScreen({ title, corner, draft, people = DEMO_NAMES, onNews }
               ) : (
                 <AgentCard
                   message={message}
-                  isSettledLater={isSettledLater(message, all.slice(place + 1))}
+                  isSettledLater={false}
                   onChanged={chat.reload}
                   onDraft={(text) => {
                     setLine(text);
@@ -197,7 +197,15 @@ function Mine({ message }: { message: Message }) {
   );
 }
 
-/** The same request comes up again once it is settled, and then the first card can be short. */
+/**
+ * A request that is asked again, with new times after none suited, adds a card each time. Only the last
+ * of them is shown, on both sides, so it stands once however many times the agent had to ask.
+ */
+function onePerRequest(messages: Message[] | null): Message[] | null {
+  return messages && messages.filter((message, place) => !isSettledLater(message, messages.slice(place + 1)));
+}
+
+/** The same request comes up again, and then the earlier card is only noise. */
 function isSettledLater(message: Message, later: Message[]): boolean {
   const card = message.card;
   if (card?.kind !== "moment") return false;

@@ -1107,6 +1107,12 @@
   --lean: 2deg;
 }
 
+.postit strong {
+  /* "Both free until 1:01 PM." is always about this long, so it is set to fit the note on one line. */
+  font-size: 15px;
+  text-wrap: balance;
+}
+
 .postit__name {
   font: 400 34px / 1 var(--font-serif);
   overflow-wrap: anywhere;
