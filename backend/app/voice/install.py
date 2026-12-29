@@ -9,6 +9,8 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from psycopg_pool import AsyncConnectionPool
 
+from app.features.alerts import api as alerts_api
+from app.features.alerts.store import MemoryAlerts, PostgresAlerts
 from app.features.board.store import MemoryBoard, PostgresBoard
 from app.features.chat import api as chat_api
 from app.features.chat.heard import offer_heard_time
@@ -77,6 +79,7 @@ def build_context(
         reminders=PostgresReminders(pool) if pool else MemoryReminders(),
         offers=PostgresOffers(pool) if pool else MemoryOffers(),
         board=PostgresBoard(pool) if pool else MemoryBoard(),
+        alerts=PostgresAlerts(pool) if pool else MemoryAlerts(),
         directory=directory,
         weekly=PostgresWeekly(pool) if pool else MemoryWeekly(),
         memories=_memories(settings, pool),
@@ -95,6 +98,7 @@ def install_voice(
     context.on_reply.append(partial(offer_heard_time, context))
     context.on_ask.append(partial(agents.first_look, context))
     app.include_router(chat_api.router)
+    app.include_router(alerts_api.router)
     app.include_router(memories_api.router)
     app.include_router(moments_api.router)
     app.include_router(reminders_api.router)

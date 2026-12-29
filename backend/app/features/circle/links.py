@@ -9,8 +9,7 @@ import secrets
 from datetime import timedelta
 from uuid import UUID
 
-from app.features.chat.inbox import tell
-from app.features.chat.models import LinkedCard
+from app.features.alerts import service as alerts
 from app.features.guest.service import hash_token, whatsapp_link
 from app.features.moments import service as moments
 from app.features.moments.models import now
@@ -121,8 +120,8 @@ async def answer(
         raise Refused(CANNOT_LINK)
     # What they once allowed each other, before they were unlinked, is asked for again.
     await _forget_permissions(ctx, nearby, *sides)
-    # The one who sent it never said yes to this person, so they hear of it.
-    await tell(ctx, found.owner_id, LinkedCard(person_id=found.person_id), found.id, "linked")
+    # The one who sent it never said yes to this person, so the bell tells them.
+    await alerts.linked(ctx, found.owner_id, found.person_id, found.id)
 
 
 async def confirm(

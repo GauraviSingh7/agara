@@ -1,0 +1,130 @@
+/* The bell, at the end of the bar, with the links kept to the right beside it. */
+.bell {
+  position: relative;
+  align-self: center;
+}
+
+@media (min-width: 700px) {
+  .app-nav > nav {
+    margin-left: auto;
+  }
+}
+
+.bell__button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: border-color var(--fast), background var(--fast);
+}
+
+.bell__button:hover,
+.bell__button[aria-expanded="true"] {
+  border-color: var(--color-line);
+  background: var(--color-sunk);
+}
+
+.bell__count {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid var(--color-paper);
+  border-radius: 9px;
+  background: var(--color-red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+.bell__panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 30;
+  width: min(340px, calc(100vw - 2 * var(--gutter)));
+  max-height: min(420px, 70vh);
+  overflow-y: auto;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-raised);
+  box-shadow: 0 18px 40px color-mix(in srgb, var(--color-ink) 14%, transparent);
+  animation: bell-in var(--fast) ease-out;
+}
+
+@keyframes bell-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.bell__list {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+
+.bell__item {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px 10px 24px;
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+  position: relative;
+}
+
+.bell__item:hover {
+  background: var(--color-sunk);
+}
+
+/* Not seen before this bell was opened. */
+.bell__item--new::before {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: 10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-blue);
+}
+
+.bell__line {
+  font-size: var(--text-small);
+  line-height: 1.35;
+}
+
+.bell__when,
+.bell__empty {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.bell__empty {
+  margin: 0;
+  padding: 18px 16px;
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+@media (max-width: 699px) {
+  /* The bar is a column there, so the bell sits at the top right, beside the name. */
+  .bell {
+    position: absolute;
+    top: 10px;
+    right: var(--gutter);
+  }
+}
