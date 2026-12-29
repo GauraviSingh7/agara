@@ -130,6 +130,33 @@
   animation: settle 1.1s var(--ease) 0.1s both;
 }
 
+/* What we solve, under a line. It hangs below the title, so the title never moves to make room. */
+.landing__problem {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 76%;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 2px solid var(--color-paper);
+  font: 500 clamp(16px, 1.3vw, 20px) / 1.5 var(--font-sans);
+  text-wrap: balance;
+  opacity: 0;
+  translate: -50% 0;
+  transition: opacity var(--slow) var(--ease);
+}
+
+.landing__problem[data-active] {
+  opacity: 1;
+}
+
+/* With less motion there are no steps, so it is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  .landing__problem {
+    opacity: 1;
+  }
+}
+
 .landing__foot {
   position: absolute;
   bottom: var(--gutter);
@@ -167,6 +194,13 @@ button.landing__cue {
 @media (max-width: 799px) {
   .landing__image {
     width: 88vw;
+  }
+
+  .landing__problem {
+    /* Clear of the dashes at the left edge. */
+    width: 70vw;
+    margin-top: 14px;
+    padding-top: 14px;
   }
 
   /* Only some pictures fit round the image on a narrow screen. They sit above and below it, and

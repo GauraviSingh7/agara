@@ -195,6 +195,10 @@ export function SignInScreen({
               Nº 01
             </p>
             <h1 className="landing__title">{words.welcome}</h1>
+            {/* Only at the last step, once the pictures have flown out of its way. */}
+            <p className="landing__problem" data-active={step === STEPS - 1 || undefined}>
+              {words.problem}
+            </p>
           </div>
           <div className="landing__foot">
             {isInvited && <p>{signInFirst}</p>}
