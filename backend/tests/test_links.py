@@ -110,10 +110,9 @@ def test_the_whole_way(client, asha, bina):
     assert person(client, ASHA, hers).user_id == BINA
     assert person(client, BINA, theirs).user_id == ASHA
     assert asha("GET", "/home").json()["people"][-1]["has_app"] is True
-    # Asha hears of it in her chat, and Bina, who did it, hears nothing.
-    [note] = [m["card"] for m in asha("GET", "/chat/messages").json() if m["card"]]
-    assert note == {"kind": "linked", "nickname": "Bina di", "person_id": hers}
-    assert [m for m in bina("GET", "/chat/messages").json() if m["card"]] == []
+    # Asha hears of it from the bell (tests/test_alerts.py), and Bina, who did it, hears nothing.
+    assert asha("GET", "/alerts").json()["unread"] == 1
+    assert bina("GET", "/alerts").json()["unread"] == 0
 
 
 def test_a_request_goes_to_the_others_own_chat(client, asha, bina, linked):

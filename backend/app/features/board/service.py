@@ -8,6 +8,7 @@ unlink, neither sees the other's items any more.
 from dataclasses import replace
 from uuid import UUID
 
+from app.features.alerts import service as alerts
 from app.features.nearby.consent import has_linked_back
 from app.voice.context import Person, VoiceContext
 from app.voice.errors import NotFound, Refused
@@ -70,13 +71,18 @@ async def add(ctx: VoiceContext, me: UUID, new: ItemIn) -> ItemOut:
         raise Refused("Your board is full. Remove something first.")
     item = Item(owner_id=me, **_kept(new))
     await ctx.board.add(item)
+    await alerts.put_up(ctx, item)
     return ItemOut(**_shown(item))
 
 
 async def change(ctx: VoiceContext, me: UUID, item_id: UUID, new: ItemIn) -> ItemOut:
     item = await ctx.board.get(me, item_id)
+    was_private = item is not None and item.is_private
     if item is None or not await ctx.board.change(item := replace(item, **_kept(new))):
         raise NotFound(GONE)
+    if was_private:
+        # Shown to them for the first time. Told once, however often it is switched.
+        await alerts.put_up(ctx, item)
     return ItemOut(**_shown(item))
 
 

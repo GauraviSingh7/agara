@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { Bell } from "../features/alerts/Bell";
 import { useWords } from "../voice/words";
 import "./app-nav.css";
 
@@ -36,6 +37,7 @@ export function AppNav() {
           ))}
         </ul>
       </nav>
+      <Bell />
     </header>
   );
 }
