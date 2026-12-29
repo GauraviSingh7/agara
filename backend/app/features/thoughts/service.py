@@ -33,6 +33,8 @@ class NewThought:
     from_side: Side = "me"
     reply_to: UUID | None = None
     agreed_at: datetime | None = None
+    # Asked for just this once. Otherwise the one kept for whoever it is for.
+    language: str | None = None
 
 
 async def create(ctx: VoiceContext, owner_id: UUID, new: NewThought) -> tuple[Thought, bool]:
@@ -52,7 +54,7 @@ async def create(ctx: VoiceContext, owner_id: UUID, new: NewThought) -> tuple[Th
         kind=new.kind,
         from_side=new.from_side,
         reply_to=new.reply_to,
-        listener_language=normalise(listener.language) or "en-IN",
+        listener_language=normalise(new.language or listener.language) or "en-IN",
         sent_at=now() if new.from_side == "them" else None,
         agreed_at=new.agreed_at,
         **await _keep_content(ctx, folder_of(owner_id, thought_id), new),

@@ -23,6 +23,8 @@ export interface GuestThought extends ThoughtView {
   from_phone: string | null;
   nickname: string;
   listener_language: string;
+  /** For the page around the words, which may have been sent in another language this once. */
+  page_language: string;
   sent_at: string;
   replied: boolean;
   moment: GuestMoment | null;

@@ -224,6 +224,7 @@ English and Hindi are what people see on the guest page. The other nine language
 - **To switch one on:** change `isChecked: false` to `true` in its file, and build.
 - The WhatsApp message and preview are in English, Hindi, Marathi and Punjabi only.
 - The app itself is in Marathi and Punjabi too (`frontend/src/voice/words/mr.ts` and `pa.ts`, and `mr` and `pa` in each feature's `words.ts`). It takes the lines it shares with the guest page from `guest/mr.ts` and `guest/pa.ts`, so a correction there reaches both. An AI wrote these as well, and no native speaker has checked them.
+- "Tell Riya in Punjabi that I'm late" sends it in Punjabi just this once, in any of the 11 languages (`backend/app/agent/language_asked.py`). The card names the language before the yes. A guest page keeps its buttons in the person's own language.
 - The rules that need no AI read Marathi and Punjabi by swapping their words for their Hindi twins (`backend/app/agent/twins.py`, with the words in `marathi.py` and `punjabi.py`). That copy is only looked at, and never kept or sent.
 
 To see how Sarvam translates what families send, `uv run python -m app.voice.check_translations ta` (in `backend`, any language code) writes 60 sentences and their translations to `backend/.local` for someone to mark. It makes paid calls, a few rupees a language.

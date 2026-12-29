@@ -192,6 +192,7 @@ export const pa: Words = {
     choices: (name) => `${name} ਨੂੰ ਇਹ ਸਮੇਂ ਦਿਸਣਗੇ:`,
     withNote: (name) => `${name} ਨੂੰ ਇਹ ਸੁਣੇਗਾ:`,
     withLine: (name) => `${name} ਨੂੰ ਇਹ ਮਿਲੇਗਾ:`,
+    inLanguage: (name, language) => `${name} ਨੂੰ ਤੁਹਾਡੀ ਗੱਲ ${language} ਵਿੱਚ ਮਿਲੇਗੀ।`,
     line: "ਅਸੀਂ ਕਦੋਂ ਗੱਲ ਕਰ ਸਕਦੇ ਹਾਂ? ਜੋ ਸਮਾਂ ਠੀਕ ਲੱਗੇ, ਚੁਣ ਲਓ।",
     useLine: "ਇਸ ਦੀ ਥਾਂ ਲਿਖ ਕੇ ਭੇਜੋ",
     useNote: "ਇਸ ਦੀ ਥਾਂ ਮੇਰੀ ਆਵਾਜ਼ ਭੇਜੋ",

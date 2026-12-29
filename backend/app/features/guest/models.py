@@ -69,6 +69,8 @@ class GuestThought(SeenThought):
     # Only when the sender chose to share it on this link.
     from_phone: str | None
     nickname: str
+    # Their own, for the page around the words, which may have been sent in another one this once.
+    page_language: str
     sent_at: datetime
     replied: bool
     moment: GuestMoment | None

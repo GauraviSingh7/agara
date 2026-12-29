@@ -19,6 +19,7 @@ from app.voice.context import Person
 
 from . import outings
 from .in_person import asks_for_call, asks_to_meet
+from .language_asked import language_asked, without_language
 from .meeting_times import Meal, meal_in
 from .names import any_of, is_name, names_in, one_named
 from .plain_words import (
@@ -79,6 +80,8 @@ class Request(BaseModel):
     by: By | None = None
     when: When = When()
     words_to_send: str | None = None
+    # The language they asked for, as in "tell her in Punjabi". None is the one kept for the person.
+    language: str | None = None
     # The first voice note of this request, which can go along with it.
     voice_id: UUID | None = None
     # A second person they asked for in the same message, who is not part of this request.
@@ -118,6 +121,28 @@ async def understand(
     before, for words like "her" or "again". `assumed` is what they want, for words that are too few
     to say so, such as "Riya on Sunday".
     """
+    context = (people, now, earlier, voice_id, last_person, assumed)
+    rest = without_language(said)
+    if rest is None:
+        return await _understand(reader, said, *context)
+    # With a language named, the AI often leaves out the words to send. So it reads them without it
+    # too, at the same time. Only the whole sentence tells "in Hindi" from "I passed in Hindi".
+    whole, request = await asyncio.gather(
+        _understand(reader, said, *context), _understand(reader, rest, *context)
+    )
+    return request.model_copy(update={"language": whole.language}) if whole.language else whole
+
+
+async def _understand(
+    reader: Reader,
+    said: str,
+    people: list[Person],
+    now: datetime,
+    earlier: Request | None,
+    voice_id: UUID | None,
+    last_person: Person | None,
+    assumed: Intent | None,
+) -> Request:
     message = said
     if earlier:
         # An open request holds its own person.
@@ -160,6 +185,7 @@ async def understand(
             return changed.model_copy(
                 update={
                     "voice_id": earlier.voice_id,
+                    "language": changed.language or earlier.language,
                     "when": _still_meant(changed.when, earlier.when),
                     "is_only_once": how_often.is_only_once or bool(meeting and is_every_week),
                     "repeats": None if meeting else how_often.repeats,
@@ -370,6 +396,7 @@ def _checked(
     person = named[0] if is_sure else None
     words_to_send = only_their_words(text_of(filled.get("words_to_send")), said)
     words_to_send = words_for_one(words_to_send, said, person, people)
+    language, words_to_send = language_asked(said, words_to_send)
     # "Tell her dinner is at 8" says nothing about when to talk.
     asked = without_words(said, words_to_send)
     meeting = None
@@ -415,6 +442,7 @@ def _checked(
         meal=meeting and meal_in(asked),
         when=when,
         words_to_send=words_to_send,
+        language=language,
     )
 
 

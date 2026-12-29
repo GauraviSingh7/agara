@@ -311,7 +311,9 @@ class PlanOut(BaseModel):
     kind: Literal["plan"] = "plan"
     intent: Intent
     nickname: str
+    # The one it reaches them in, and whether that was asked for just this once.
     language: str
+    is_language_asked: bool
     # They have the app, so it reaches their own chat. Otherwise it goes by WhatsApp.
     has_app: bool
     minutes: int | None

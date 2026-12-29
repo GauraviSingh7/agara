@@ -3,7 +3,7 @@
 Sends each sentence in tests/phrases to Sarvam-105B and prints the fields that came back wrong.
 Takes about nine minutes and a few rupees. Run it after changing the instructions. After the
 command, name a file (listener, everyday, follow_up, last_person, heard_time, memory, several,
-wishes, outings, marathi, punjabi), or words the phrases hold.
+wishes, outings, marathi, punjabi, language), or words the phrases hold.
 """
 
 import asyncio
@@ -193,8 +193,9 @@ async def wrong_fields(reader: Reader, phrase: dict) -> dict[str, tuple]:
     last = PEOPLE[1] if phrase["file"] == "last_person" else None
     request = await understand_all(reader, phrase["said"], PEOPLE, NOW, earlier, last_person=last)
     got = as_form(request, PEOPLE) | as_errand(request) | found_in_words(request)
+    got["language"] = request.language
     # A nickname that was not known, and the kind of call, only matter where the phrase has them.
-    fields = FIELDS + [name for name in ("name_said", "by") if name in phrase]
+    fields = FIELDS + [name for name in ("name_said", "by", "language") if name in phrase]
     wanted = {name: phrase.get(name, USUAL.get(name)) for name in fields}
     wanted["not_days"] = tuple(wanted["not_days"])
     return {name: (want, got[name]) for name, want in wanted.items() if got[name] != want}

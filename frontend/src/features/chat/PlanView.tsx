@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Player } from "../../voice/Player";
+import { languageName } from "../../voice/ThoughtContent";
 import { whenOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
 import type { Run } from "./AgentCard";
@@ -75,6 +76,9 @@ export function PlanView({ messageId, card, isBusy, run }: PlanViewProps) {
           {(!isHome || place !== null) && <p className="note">{meet.cantCheck}</p>}
           {!card.has_app && <p className="note">{meet.linkShowsPlace(nickname)}</p>}
         </>
+      )}
+      {card.is_language_asked && card.language && (
+        <p>{words.chat.inLanguage(nickname, languageName(words.languageNames, card.language))}</p>
       )}
       {options.length > 0 && (
         <div>

@@ -192,6 +192,7 @@ export const mr: Words = {
     choices: (name) => `${name} यांना या वेळा दिसतील:`,
     withNote: (name) => `${name} यांना हे ऐकू येईल:`,
     withLine: (name) => `${name} यांना हे मिळेल:`,
+    inLanguage: (name, language) => `${name} यांना तुमचे शब्द ${language} भाषेत मिळतील.`,
     line: "आपण कधी बोलू शकतो? जी वेळ सोयीची असेल, ती निवडा.",
     useLine: "त्याऐवजी लिहून पाठवा",
     useNote: "त्याऐवजी माझा आवाज पाठवा",
