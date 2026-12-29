@@ -118,3 +118,17 @@ test("in the demo, settings say Exit demo and ask nothing", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Exit demo" }));
   expect(onSignOut).toHaveBeenCalledOnce();
 });
+
+test("the choice closes with Escape or a tap elsewhere, and nobody is signed out", async () => {
+  open();
+  const button = await screen.findByRole("button", { name: "Sign out" });
+  const choice = () => screen.queryByRole("group", { name: "Sign out" });
+  await userEvent.click(button);
+  expect(choice()).toBeTruthy();
+  await userEvent.keyboard("{Escape}");
+  expect(choice()).toBeNull();
+  await userEvent.click(button);
+  await userEvent.click(screen.getByRole("heading", { name: "Settings" }));
+  expect(choice()).toBeNull();
+  expect(google.signOut).not.toHaveBeenCalled();
+});
