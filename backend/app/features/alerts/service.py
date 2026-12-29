@@ -3,6 +3,7 @@ one who reads it: an item on someone's board stops being told once it is gone, k
 the two are no longer linked.
 """
 
+import logging
 from datetime import datetime
 from uuid import UUID
 
@@ -12,6 +13,8 @@ from app.features.board.store import Item
 from app.voice.context import VoiceContext
 
 from .store import Alert, Kind
+
+log = logging.getLogger(__name__)
 
 
 class AlertOut(BaseModel):
@@ -32,7 +35,7 @@ class AlertsOut(BaseModel):
 
 async def linked(ctx: VoiceContext, owner_id: UUID, person_id: UUID, invite_id: UUID) -> None:
     """Someone answered the owner's invite, and that linked them."""
-    await ctx.alerts.add(Alert(owner_id, "linked", person_id, invite_id))
+    await _keep(ctx, Alert(owner_id, "linked", person_id, invite_id))
 
 
 async def put_up(ctx: VoiceContext, item: Item) -> None:
@@ -43,8 +46,7 @@ async def put_up(ctx: VoiceContext, item: Item) -> None:
         if person.user_id in (None, item.owner_id):
             continue
         if owner := await _as_known(ctx, person.user_id, item.owner_id):
-            alert = Alert(person.user_id, "board", owner, item.id, item.title)
-            await ctx.alerts.add(alert)
+            await _keep(ctx, Alert(person.user_id, "board", owner, item.id, item.title))
 
 
 async def alerts(ctx: VoiceContext, me: UUID) -> AlertsOut:
@@ -74,6 +76,14 @@ async def alerts(ctx: VoiceContext, me: UUID) -> AlertsOut:
 
 async def read_all(ctx: VoiceContext, me: UUID) -> None:
     await ctx.alerts.read_all(me)
+
+
+async def _keep(ctx: VoiceContext, alert: Alert) -> None:
+    """The bell is extra: what happened stands even if it can't be told."""
+    try:
+        await ctx.alerts.add(alert)
+    except Exception as error:  # noqa: BLE001
+        log.error("keeping a %s alert failed: %s", alert.kind, type(error).__name__)
 
 
 async def _as_known(ctx: VoiceContext, me: UUID, other: UUID) -> UUID | None:

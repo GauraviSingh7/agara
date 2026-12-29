@@ -75,3 +75,12 @@ def test_an_item_shared_later_is_told_then(asha, bina, linked):  # noqa: F811
     assert lines(bina) == []
     assert asha("PUT", f"/board/{item}", {"kind": "film", "title": "Dune"}).is_success
     assert lines(bina) == [("board", "Asha", "Dune")]
+
+
+def test_a_broken_bell_never_stops_the_board(client, asha, bina, linked, monkeypatch):  # noqa: F811
+    async def broken(_alert):
+        raise RuntimeError("the database said no")
+
+    monkeypatch.setattr(client.app.state.voice.alerts, "add", broken)
+    put_up(asha, title="Piku")
+    assert [item["title"] for item in bina("GET", "/board").json()["shared"]] == ["Piku"]
