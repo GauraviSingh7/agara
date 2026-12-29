@@ -15,6 +15,7 @@ from app.features.moments.models import now
 from app.features.nearby.service import Nearby
 from app.voice.context import VoiceContext
 from app.voice.errors import Gone, NotFound, Refused
+from app.voice.languages import interface
 from app.voice.phone import international
 
 from . import service
@@ -29,6 +30,7 @@ ALREADY = "You two are linked already."
 # Said without a verb that would need the sender's gender.
 _MESSAGE = {
     "hi": "{nickname}, {name} की ओर से Agara पर जुड़ने का न्योता 💙",
+    "pa": "{nickname}, {name} ਵੱਲੋਂ Agara 'ਤੇ ਜੁੜਨ ਦਾ ਸੱਦਾ 💙",
     "en": "{nickname}, {name} would like to link with you on Agara 💙",
 }
 
@@ -48,7 +50,7 @@ async def invite(
     # After the #, which a browser never sends to a server, so it is in no log.
     url = f"{ctx.settings.public_url.rstrip('/')}/link#{token}"
     name = (await ctx.directory.profile(me)).name
-    line = _MESSAGE["hi" if person.language == "hi-IN" else "en"]
+    line = _MESSAGE[interface(person.language)]
     message = f"{line.format(nickname=person.nickname, name=name)}\n{url}"
     phone = international(person.phone) if person.has_whatsapp else None
     return InviteOut(

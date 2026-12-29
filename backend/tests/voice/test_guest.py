@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.features.guest import wording
 from app.features.guest.attempts import WrongGuesses
 from app.voice.context import Profile
 from app.voice.errors import TooMany
@@ -183,6 +184,19 @@ def test_share_message_is_in_her_language(om):
     assert share["message"].startswith("Dadi, यह आपके लिए है")
     assert share["whatsapp_url"].startswith("https://wa.me/?text=Dadi%2C%20")
     assert om.get(f"/v1/thoughts/{thought_id}").json()["sent_at"]
+
+
+@pytest.mark.parametrize("way", [None, "call", "in_person"])
+def test_punjabi_messages_are_whole(way):
+    biji = replace(DADI, nickname="ਬੀਜੀ", language="pa-IN")
+    message = wording.share_message(biji, "Om", "https://agara.test/g/x", way)
+    assert message.startswith("ਬੀਜੀ, ") and message.endswith("\nhttps://agara.test/g/x")
+    for kind in ("voice", "photo", "text"):
+        shown = wording.preview("Om", "ਬੀਜੀ", "pa-IN", kind, way)
+        assert shown.language == "pa" and shown.title.startswith("ਬੀਜੀ, Om")
+        assert "ਕਿਸੇ ਐਪ ਦੀ ਲੋੜ ਨਹੀਂ।" in shown.description
+    # A language with no words of ours yet still reads English.
+    assert wording.preview("Om", "Paati", "ta-IN", "text").language == "en"
 
 
 def test_whatsapp_opens_on_her_chat_when_her_number_is_known(om, context):

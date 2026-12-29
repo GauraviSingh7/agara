@@ -8,7 +8,7 @@ from app.voice.context import VoiceContext
 from .models import Moment, Place, PlaceKind, Way
 
 # "Blue Tokai or Third Wave" is two places, so a map search would find neither.
-_TWO_PLACES = (" or ", " ya ", " या ", " अथवा ")
+_TWO_PLACES = (" or ", " ya ", " या ", " अथवा ", " ਜਾਂ ")
 _OTHER_SIDE: dict[PlaceKind, PlaceKind] = {"my_home": "their_home", "their_home": "my_home"}
 
 
