@@ -99,6 +99,8 @@ interface Props {
   /** They came from someone's invite, and see it once they are signed in. */
   isInvited?: boolean;
   onSignIn: (person?: string) => Promise<void>;
+  /** They asked to be remembered, so Begin lets them back in. */
+  onReturn?: () => Promise<void>;
 }
 
 export function SignInScreen({
@@ -108,6 +110,7 @@ export function SignInScreen({
   hasFailed,
   isInvited = false,
   onSignIn,
+  onReturn,
 }: Props) {
   const words = useAuthWords();
   const demoWords = useDemoWords();
@@ -195,9 +198,15 @@ export function SignInScreen({
           </div>
           <div className="landing__foot">
             {isInvited && <p>{signInFirst}</p>}
-            <a className="landing__cue" href="#sign-in">
-              {words.begin} <span aria-hidden="true">↓</span>
-            </a>
+            {onReturn ? (
+              <button type="button" className="landing__cue" onClick={() => void onReturn()}>
+                {words.begin} <span aria-hidden="true">→</span>
+              </button>
+            ) : (
+              <a className="landing__cue" href="#sign-in">
+                {words.begin} <span aria-hidden="true">↓</span>
+              </a>
+            )}
           </div>
         </div>
       </section>

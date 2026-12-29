@@ -10,10 +10,12 @@ interface Props {
   current: string;
   /** Without an id, everything starts again. */
   onBe: (id?: string) => Promise<void>;
+  /** To the first page, where you can sign in. */
+  onExit: () => Promise<void>;
 }
 
 /** Over every page of the demo: who you are in it, and what there is to try. */
-export function DemoBar({ people, current, onBe }: Props) {
+export function DemoBar({ people, current, onBe, onExit }: Props) {
   const words = useDemoWords();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
@@ -61,6 +63,9 @@ export function DemoBar({ people, current, onBe }: Props) {
         )}
         <button type="button" className="demo__again" onClick={() => void be()}>
           {words.again}
+        </button>
+        <button type="button" onClick={() => void onExit()}>
+          {words.exit}
         </button>
       </div>
       {isVisitor && isOpen && (

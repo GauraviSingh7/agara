@@ -58,9 +58,10 @@ function Draft() {
 
 test("the bar changes who you are, and puts a line in the chat", async () => {
   const onBe = vi.fn(async () => {});
+  const onExit = vi.fn(async () => {});
   render(
     <MemoryRouter>
-      <DemoBar people={PEOPLE} current="a" onBe={onBe} />
+      <DemoBar people={PEOPLE} current="a" onBe={onBe} onExit={onExit} />
       <Draft />
     </MemoryRouter>,
   );
@@ -71,6 +72,8 @@ test("the bar changes who you are, and puts a line in the chat", async () => {
   expect(onBe).toHaveBeenLastCalledWith("r");
   await userEvent.click(screen.getByRole("button", { name: "Start again" }));
   expect(onBe).toHaveBeenLastCalledWith(undefined);
+  await userEvent.click(screen.getByRole("button", { name: "Exit demo" }));
+  expect(onExit).toHaveBeenCalledOnce();
 });
 
 test("signing out of the demo leaves it, for the page with Google", async () => {
