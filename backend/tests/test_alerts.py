@@ -100,3 +100,49 @@ async def test_after_call_retries_leave_one_bell_line(context):
         await tell(context, OM, TalkedCard(person_id=DADI.id), call, "talked?")
     found = await alerts(context, OM)
     assert [(item.kind, item.person_id) for item in found.items] == [("talked", DADI.id)]
+
+
+async def test_a_line_from_the_chat_knows_its_card(context):
+    """Pressing "Did you two talk?" in the bell opens the chat at that very card."""
+    from uuid import uuid4
+
+    from app.features.alerts.service import alerts
+    from app.features.chat.inbox import tell
+    from app.features.chat.models import TalkedCard
+
+    from .conftest import DADI, OM
+
+    await tell(context, OM, TalkedCard(person_id=DADI.id), uuid4(), "talked?")
+    [item] = (await alerts(context, OM)).items
+    shown = [message.id for message in await context.chat.latest(OM)]
+    assert item.message_id in shown
+
+
+async def test_a_reply_knows_its_card(context):
+    from uuid import uuid4
+
+    from app.features.alerts.service import alerts
+    from app.features.chat.inbox import tell_reply
+    from app.features.thoughts.models import Thought
+
+    from .conftest import DADI, OM
+
+    await tell_reply(context, Thought(uuid4(), OM, DADI.id, "text", "them", uuid4(), words="haan"))
+    [item] = [item for item in (await alerts(context, OM)).items if item.kind == "reply"]
+    assert item.message_id in [message.id for message in await context.chat.latest(OM)]
+
+
+async def test_a_call_called_off_knows_its_card(context):
+    from uuid import UUID
+
+    from app.features.alerts.service import alerts, call_changed
+    from app.features.chat.inbox import message_of
+
+    from .conftest import DADI, OM
+    from .test_links import between
+
+    other = UUID(int=99)
+    moment = between(OM, str(DADI.id), other, 24)
+    await call_changed(context, moment, other, "cancelled", moment.id, "withdrawn")
+    [item] = (await alerts(context, OM)).items
+    assert item.message_id == message_of(moment.id, "withdrawn", OM)

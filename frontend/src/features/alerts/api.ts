@@ -8,6 +8,8 @@ export interface Alert {
   person_id: string;
   /** The board item's name, for "board". */
   title: string | null;
+  /** The card in the chat that goes with it. The bell opens the chat there. */
+  message_id?: string | null;
   created_at: string;
   is_read: boolean;
 }

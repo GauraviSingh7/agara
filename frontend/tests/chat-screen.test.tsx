@@ -766,3 +766,15 @@ test("a request asked again shows once, however many times the agent asked", asy
   expect(screen.queryByText("Your request with Om")).toBeNull();
   expect(document.querySelectorAll(".chat__message--agent")).toHaveLength(1);
 });
+
+test("opened from the bell, the chat goes to that card and marks it", async () => {
+  history.replaceState(null, "", "/?message=a2");
+  serve([agent({ kind: "help", why: "not_understood" }, "a1"), agent({ kind: "help", why: "hello" }, "a2")]);
+  const { container } = render(<ChatScreen />);
+  await waitFor(() =>
+    expect(container.querySelector('[data-message="a2"]')?.className).toContain("chat__message--found"),
+  );
+  expect(container.querySelector('[data-message="a1"]')?.className).not.toContain("chat__message--found");
+  // Only once: the address loses it, so a reload opens the chat as usual.
+  expect(location.search).toBe("");
+});
