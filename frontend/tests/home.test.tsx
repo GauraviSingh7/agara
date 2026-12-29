@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -136,6 +136,19 @@ test("greets you, and shows the people your agent knows", async () => {
   const people = within(screen.getByRole("radiogroup", { name: "Your people" }));
   // Filed A to Z, as an address book is.
   expect(people.getAllByRole("radio").map((entry) => entry.getAttribute("aria-label"))).toEqual(["Dadi", "Nana", "Riya"]);
+});
+
+test("a button goes back to the top, once you have scrolled down", async () => {
+  const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  open();
+  expect(screen.queryByRole("button", { name: "Back to top" })).toBeNull();
+  vi.stubGlobal("scrollY", window.innerHeight + 1);
+  fireEvent.scroll(window);
+  await userEvent.click(await screen.findByRole("button", { name: "Back to top" }));
+  expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+  vi.stubGlobal("scrollY", 0);
+  fireEvent.scroll(window);
+  expect(screen.queryByRole("button", { name: "Back to top" })).toBeNull();
 });
 
 test("only the people you added yourself can be edited", async () => {

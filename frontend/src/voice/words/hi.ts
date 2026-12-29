@@ -220,6 +220,7 @@ export const hi: Words = {
     notFree: "अभी समय नहीं मिला। कैलेंडर और आराम का समय देखिए।",
     nav: { home: "होम", explore: "खोजें", board: "बोर्ड", memories: "यादें", main: "मुख्य" },
     settings: "सेटिंग",
+    toTop: "वापस ऊपर जाएँ",
   },
 
   chat: {

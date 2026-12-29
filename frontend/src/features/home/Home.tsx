@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AppNav } from "../../ui/AppNav";
+import { ScrollUp } from "../../ui/ScrollUp";
 import { useWords } from "../../voice/words";
 import { CalendarPanel } from "../calendar/CalendarPanel";
 import { ChatScreen, type Draft } from "../chat/ChatScreen";
@@ -103,6 +104,7 @@ export function Home({ name, agentName }: HomeProps) {
           </>
         )}
       </main>
+      <ScrollUp label={words.toTop} />
     </>
   );
 }

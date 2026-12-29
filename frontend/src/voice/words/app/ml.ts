@@ -157,6 +157,7 @@ const words: Words = {
     notFree: "ഇപ്പോൾ ഒഴിവ് സമയമില്ല. കലണ്ടറും വിശ്രമ സമയവും പരിശോധിക്കൂ.",
     nav: { home: "ഹോം", explore: "തിരയൂ", board: "ബോർഡ്", memories: "ഓർമ്മകൾ", main: "മെയിൻ" },
     settings: "ക്രമീകരണം",
+    toTop: "മുകളിലേക്ക് മടങ്ങൂ",
   },
 
   chat: {
