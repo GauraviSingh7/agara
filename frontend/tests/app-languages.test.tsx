@@ -2,6 +2,7 @@ import { render, renderHook, screen } from "@testing-library/react";
 import { type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, test } from "vitest";
+import { useAlertWords } from "../src/features/alerts/words";
 import { useAuthWords } from "../src/features/auth/words";
 import { useBoardWords } from "../src/features/board/words";
 import { useCalendarWords } from "../src/features/calendar/words";
@@ -34,6 +35,7 @@ function wordsIn<T>(language: string, useOwn: () => T): Map<string, unknown> {
 const SCREENS: [string, () => unknown][] = [
   ["voice, home and chat", useWords],
   ["account", useAuthWords],
+  ["bell", useAlertWords],
   ["board", useBoardWords],
   ["calendar", useCalendarWords],
   ["people", useCircleWords],
