@@ -286,6 +286,8 @@ export const en = {
     getLink: "Get the WhatsApp link",
     wantsToTalk: (name: string, minutes: number) => `${name} wants to talk to you for ${minutes} minutes`,
     agreed: (name: string) => `You and ${name} will talk`,
+    watching: (name: string, film: string) => `You and ${name} will watch ${film} together on Google Meet`,
+    wantsToWatch: (name: string, film: string) => `When can you watch ${film} with ${name}?`,
     callThen: (name: string) => `Call ${name} then.`,
     waitForCall: (name: string) => `${name} will call you then.`,
     noLink: "There is no Meet link yet. Make one in Google Meet and paste it here for both of you.",

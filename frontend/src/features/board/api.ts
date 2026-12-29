@@ -34,14 +34,22 @@ export interface LinkedPerson {
   nickname: string;
 }
 
+/** When the two of you watch it together on Google Meet. */
+export interface Watch {
+  start: string;
+  /** Null when neither of you has connected Google Calendar, which makes the link. */
+  join_url: string | null;
+}
+
 export interface MyItem extends Item {
   /** Who would like to do it too. */
-  me_too: LinkedPerson[];
+  me_too: (LinkedPerson & { watch: Watch | null })[];
 }
 
 /** Someone else's item, and who they are in your circle. */
 export interface TheirItem extends Item, LinkedPerson {
   me_too: boolean;
+  watch: Watch | null;
 }
 
 export interface Board {
@@ -67,3 +75,10 @@ export const changeItem = (item: Item) => {
 export const removeItem = (id: string) => request<void>(`/v1/board/${id}`, { method: "DELETE" });
 export const sayMeToo = (id: string, on: boolean) =>
   request<void>(`/v1/board/${id}/me-too`, { method: on ? "PUT" : "DELETE" });
+/** Your agent books a time that suits both, and puts it in both chats and calendars. */
+export const watchTogether = (id: string, person_id: string) =>
+  request<Watch>(`/v1/board/${id}/watch`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ person_id }),
+  });

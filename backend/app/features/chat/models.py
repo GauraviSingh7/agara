@@ -363,6 +363,8 @@ class MomentOut(BaseModel):
     minutes: int
     way: Way
     place: PlaceOut | None
+    # The film they watch together during the call.
+    watching: str | None
     # out_of_times: nothing left suits both, and the asker can let the agents look further ahead.
     state: Literal["asking", "agreed", "none_suited", "out_of_times", "cancelled", "over"]
     # The agreed time that was given up, when the call was moved or cancelled.

@@ -93,6 +93,7 @@ WITH_AN_ID = {
     "DELETE /v1/board/{item_id}": None,
     "PUT /v1/board/{item_id}/me-too": None,
     "DELETE /v1/board/{item_id}/me-too": None,
+    "POST /v1/board/{item_id}/watch": {"person_id": str(DADI)},
 }
 # Deleting what isn't there is fine, so this says yes to anyone, and changes nothing.
 SAYS_NOTHING = ["DELETE /v1/memories/{fact_id}"]

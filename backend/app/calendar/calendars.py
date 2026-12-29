@@ -289,6 +289,8 @@ class GoogleCalendars:
             # On the asker's own calendar. Google gives guests their default reminders instead.
             "reminders": _popup(moment),
         }
+        if moment.watching:
+            details["description"] = f"Watching {moment.watching} together on Google Meet."
         if not moment.is_meeting:
             meet = {"type": "hangoutsMeet"}
             request = {"requestId": str(moment.id), "conferenceSolutionKey": meet}
@@ -462,7 +464,15 @@ async def _add_for_guest(token: str, moment: Moment, event: dict) -> None:
 
 
 async def _insert_own(client, moment: Moment, event: dict) -> None:
-    shared = ("summary", "start", "end", "conferenceData", "location", "visibility")
+    shared = (
+        "summary",
+        "description",
+        "start",
+        "end",
+        "conferenceData",
+        "location",
+        "visibility",
+    )
     own = {name: event[name] for name in shared if name in event}
     # Made with the guest's own token, so the popup is on their phone. Not copied, as Google
     # leaves the asker's reminders out of an invitation.

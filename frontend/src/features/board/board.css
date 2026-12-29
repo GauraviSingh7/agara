@@ -235,6 +235,21 @@
   background: var(--color-paper);
 }
 
+.watch {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* On Explore, under the buttons for calling and me too. */
+.flow__cta + .watch {
+  margin-top: 20px;
+}
+
+.watch__time {
+  font-weight: 700;
+}
+
 .board-item__actions {
   display: flex;
   flex-wrap: wrap;

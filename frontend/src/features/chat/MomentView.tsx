@@ -155,9 +155,11 @@ function Question({ messageId, card, isBusy, run }: MomentViewProps) {
           ? card.is_again
             ? words.meet.otherTimes(card.nickname)
             : words.meet.wantsToMeet(card.nickname)
-          : card.is_again
-            ? words.otherTimes(card.nickname, card.minutes)
-            : words.wantsToTalk(card.nickname, card.minutes)}
+          : card.watching
+            ? words.wantsToWatch(card.nickname, card.watching)
+            : card.is_again
+              ? words.otherTimes(card.nickname, card.minutes)
+              : words.wantsToTalk(card.nickname, card.minutes)}
       </h2>
       {card.moved_from && (
         <p>{(isMeeting ? words.meet : words).isOff(whenOf(card.moved_from, locale))}</p>
@@ -205,7 +207,9 @@ function Agreed({ card, isBusy, run }: Omit<MomentViewProps, "messageId">) {
   return (
     <>
       <h2 className="card__title">
-        {(isMeeting ? words.chat.meet : words.chat).agreed(card.nickname)}
+        {card.watching
+          ? words.chat.watching(card.nickname, card.watching)
+          : (isMeeting ? words.chat.meet : words.chat).agreed(card.nickname)}
       </h2>
       {card.chosen_start && (
         <p className="agreed__time">{whenOf(card.chosen_start, words.locale)}</p>

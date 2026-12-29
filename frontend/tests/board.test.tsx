@@ -16,7 +16,8 @@ const PIKU: Item = {
   is_private: false, state: "want", rating: null, review: null, dedicated_to: null,
   created_at: "2026-12-29T09:30:00Z",
 };
-const RIYA = { person_id: "p1", nickname: "Riya" };
+const RIYA = { person_id: "p1", nickname: "Riya", watch: null };
+const BOOKED = { start: "2026-12-30T13:30:00Z", join_url: "https://meet.google.com/abc-defg-hij" };
 const POSTER = "https://upload.wikimedia.org/wikipedia/en/9/98/Piku.jpg";
 const FOUND: About = { title: "Piku", byline: "Shoojit Sarcar", year: 2015, picture: POSTER };
 
@@ -319,14 +320,14 @@ test("explore shows what a friend watched and thought, in place of the samples",
 });
 
 test("me too on what they want to do, then a time is asked for in the chat", async () => {
-  board.shared = [{ ...PIKU, ...RIYA, me_too: false }];
+  board.shared = [{ ...PIKU, ...RIYA, kind: "outing", me_too: false }];
   open("/explore");
-  expect(await screen.findByText("Riya wants to watch this")).toBeTruthy();
+  expect(await screen.findByText("Riya wants to go here")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Find a time with Riya" })).toBeNull();
-  board.shared = [{ ...PIKU, ...RIYA, me_too: true }];
+  board.shared = [{ ...PIKU, ...RIYA, kind: "outing", me_too: true }];
   await userEvent.click(screen.getByRole("button", { name: "Me too" }));
   await userEvent.click(await screen.findByRole("button", { name: "Find a time with Riya" }));
-  expect(screen.getByText("chat: I want to meet Riya this week to watch Piku")).toBeTruthy();
+  expect(screen.getByText("chat: I want to meet Riya this week for Piku")).toBeTruthy();
   expect(sent.map(({ method, path }) => `${method} ${path}`)).toEqual(["PUT /v1/board/i1/me-too"]);
 });
 
@@ -340,11 +341,49 @@ test("theirs goes on your own board without their review", async () => {
   expect(sent[0]?.body).toMatchObject({ ...FOUND, state: "want", rating: null, review: null });
 });
 
+test("one tap books a film on Google Meet, and shows when with the link", async () => {
+  board.items = [{ ...PIKU, me_too: [RIYA] }];
+  open();
+  const button = await screen.findByRole("button", { name: "Watch with Riya on Google Meet" });
+  expect(screen.queryByRole("button", { name: "Find a time with Riya" })).toBeNull();
+  board.items = [{ ...PIKU, me_too: [{ ...RIYA, watch: BOOKED }] }];
+  await userEvent.click(button);
+  expect(await screen.findByText("You and Riya are watching this on Google Meet")).toBeTruthy();
+  expect(screen.getByText(/30 December/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Open Google Meet" }).getAttribute("href")).toBe(BOOKED.join_url);
+  expect(sent).toEqual([{ method: "POST", path: "/v1/board/i1/watch", body: { person_id: "p1" } }]);
+});
+
+test("a film that finds no time says so, and can be tried again", async () => {
+  board.items = [{ ...PIKU, me_too: [RIYA] }];
+  refusal = "Your agent couldn't find a time.";
+  open();
+  await userEvent.click(await screen.findByRole("button", { name: "Watch with Riya on Google Meet" }));
+  expect((await screen.findByRole("alert")).textContent).toBe(refusal);
+  expect(screen.getByRole("button", { name: "Watch with Riya on Google Meet" })).toBeTruthy();
+});
+
+test("a film on their board is booked from Explore, and says so when there is no Meet link", async () => {
+  board.shared = [{ ...PIKU, ...RIYA, me_too: true }];
+  open("/explore");
+  const button = await screen.findByRole("button", { name: "Watch with Riya on Google Meet" });
+  board.shared = [{ ...PIKU, ...RIYA, me_too: true, watch: { ...BOOKED, join_url: null } }];
+  await userEvent.click(button);
+  expect(await screen.findByText(/There is no Meet link yet/)).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Open Google Meet" })).toBeNull();
+});
+
 test("in Hindi too", async () => {
   board.shared = [{ ...PIKU, ...RIYA, me_too: true }];
   open("/explore", "hi-IN");
+  expect(await screen.findByRole("button", { name: "Riya के साथ Google Meet पर देखें" })).toBeTruthy();
+});
+
+test("an outing is asked for in Hindi too", async () => {
+  board.shared = [{ ...PIKU, ...RIYA, kind: "outing", me_too: true }];
+  open("/explore", "hi-IN");
   await userEvent.click(await screen.findByRole("button", { name: "Riya के साथ समय ढूँढें" }));
-  expect(screen.getByText("chat: इस हफ़्ते Riya से मिलना है, साथ में Piku देखने के लिए")).toBeTruthy();
+  expect(screen.getByText("chat: इस हफ़्ते Riya से मिलना है, साथ में Piku जाने के लिए")).toBeTruthy();
 });
 
 

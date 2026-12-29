@@ -1,6 +1,7 @@
 import { addItem, type Board, sayMeToo, type TheirItem } from "./api";
 import { whereToLook } from "./links";
 import { useSaving } from "./useSaving";
+import { WatchTogether } from "./WatchTogether";
 import { useBoardWords } from "./words";
 
 interface TheirActionsProps {
@@ -46,7 +47,7 @@ export function TheirActions({ item, board, onChanged, onAsk }: TheirActionsProp
             >
               {item.me_too ? `✓ ${words.meToo}` : words.meToo}
             </button>
-            {item.me_too && (
+            {item.me_too && kind !== "film" && (
               <button
                 type="button"
                 className="button button--quiet button--inline"
@@ -58,6 +59,15 @@ export function TheirActions({ item, board, onChanged, onAsk }: TheirActionsProp
           </>
         )}
       </div>
+      {kind === "film" && item.state === "want" && item.me_too && (
+        <WatchTogether
+          itemId={item.id}
+          personId={item.person_id}
+          nickname={nickname}
+          watch={item.watch}
+          onChanged={onChanged}
+        />
+      )}
       <div className="flow__more">
         {isOnMine ? (
           <span style={{ textDecoration: "none", cursor: "auto" }}>{words.onMine}</span>

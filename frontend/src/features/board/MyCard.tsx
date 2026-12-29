@@ -10,6 +10,7 @@ import { byName, findCovers } from "./covers";
 import { whereToLook } from "./links";
 import { ReviewForm } from "./ReviewForm";
 import { useSaving } from "./useSaving";
+import { WatchTogether } from "./WatchTogether";
 import { useBoardWords } from "./words";
 
 interface MyCardProps {
@@ -111,12 +112,22 @@ export function MyCard({ item, startsWithReview, onChanged, onDone, onFindTime, 
       </div>
       {isDone && item.review && <p className="board-item__review">{item.review}</p>}
       {!isDone &&
-        item.me_too.map(({ person_id, nickname }) => (
+        item.me_too.map(({ person_id, nickname, watch }) => (
           <div key={person_id} className="board-item__together">
-            <p>{words.wants(nickname)}</p>
-            <button type="button" className="button button--main" onClick={() => onFindTime(nickname)}>
-              {words.findTime(nickname)}
-            </button>
+            {!watch && <p>{words.wants(nickname)}</p>}
+            {item.kind === "film" ? (
+              <WatchTogether
+                itemId={item.id}
+                personId={person_id}
+                nickname={nickname}
+                watch={watch}
+                onChanged={onChanged}
+              />
+            ) : (
+              <button type="button" className="button button--main" onClick={() => onFindTime(nickname)}>
+                {words.findTime(nickname)}
+              </button>
+            )}
           </div>
         ))}
 

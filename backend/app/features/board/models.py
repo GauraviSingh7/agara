@@ -80,15 +80,33 @@ class LinkedPerson(BaseModel):
     nickname: str
 
 
+class WatchIn(BaseModel):
+    # In your circle.
+    person_id: UUID
+
+
+class WatchOut(BaseModel):
+    """When the two of you watch it together on Google Meet."""
+
+    start: datetime
+    # None when neither of you has connected Google Calendar, which makes the link.
+    join_url: str | None
+
+
+class MeTooOut(LinkedPerson):
+    watch: WatchOut | None
+
+
 class MineOut(ItemOut):
     # Who would like to do it too.
-    me_too: list[LinkedPerson]
+    me_too: list[MeTooOut]
 
 
 class TheirsOut(ItemOut, LinkedPerson):
     """Someone else's item, and who they are in your circle."""
 
     me_too: bool
+    watch: WatchOut | None
 
 
 class BoardOut(BaseModel):
