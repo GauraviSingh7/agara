@@ -44,6 +44,11 @@ _MESSAGE = {
         "Agara 'ਤੇ ਆਪਣਿਆਂ ਨਾਲ ਜੁੜੇ ਰਹੋ: ਨਿੱਕੀਆਂ-ਨਿੱਕੀਆਂ ਗੱਲਾਂ ਭੇਜੋ ਅਤੇ ਗੱਲ ਕਰਨ ਦਾ ਸਮਾਂ ਤੈਅ ਕਰੋ।\n"
         "ਮਨਜ਼ੂਰ ਕਰਨ ਲਈ ਲਿੰਕ ਖੋਲ੍ਹੋ। ਇਹ ਉਦੋਂ ਹੀ ਖੋਲ੍ਹੋ ਜਦੋਂ ਤੁਸੀਂ {name} ਨੂੰ ਜਾਣਦੇ ਹੋਵੋ।"
     ),
+    "mr": (
+        "{nickname}, {name} यांच्याकडून Agara वर जोडण्याचे आमंत्रण.\n"
+        "Agara वर आपल्या माणसांशी जोडलेले राहा: छोट्या छोट्या गोष्टी पाठवा आणि बोलण्याची वेळ ठरवा.\n"
+        "स्वीकारण्यासाठी लिंक उघडा. तुम्ही {name} यांना ओळखत असाल तरच ती उघडा."
+    ),
     "en": (
         "Hi {nickname}, {name} has invited you to link on Agara, where the people you love stay "
         "close, share small thoughts and find a time to talk.\n"

@@ -18,6 +18,7 @@ class Preview:
 _TITLE = {
     "hi": "{nickname}, {name} ने आपके लिए कुछ भेजा है",
     "pa": "{nickname}, {name} ਨੇ ਤੁਹਾਡੇ ਲਈ ਕੁਝ ਭੇਜਿਆ ਹੈ",
+    "mr": "{nickname}, {name} यांनी तुमच्यासाठी काहीतरी पाठवले आहे",
     "en": "{nickname}, something from {name}",
 }
 _ACTION: dict[str, dict[Kind, str]] = {
@@ -31,9 +32,19 @@ _ACTION: dict[str, dict[Kind, str]] = {
         "photo": "ਦੇਖਣ ਲਈ ਛੂਹੋ।",
         "text": "ਪੜ੍ਹਨ ਲਈ ਛੂਹੋ।",
     },
+    "mr": {
+        "voice": "ऐकण्यासाठी स्पर्श करा.",
+        "photo": "पाहण्यासाठी स्पर्श करा.",
+        "text": "वाचण्यासाठी स्पर्श करा.",
+    },
     "en": {"voice": "Tap to listen.", "photo": "Tap to see.", "text": "Tap to read."},
 }
-_NO_APP = {"hi": "कोई ऐप नहीं चाहिए।", "pa": "ਕਿਸੇ ਐਪ ਦੀ ਲੋੜ ਨਹੀਂ।", "en": "No app needed."}
+_NO_APP = {
+    "hi": "कोई ऐप नहीं चाहिए।",
+    "pa": "ਕਿਸੇ ਐਪ ਦੀ ਲੋੜ ਨਹੀਂ।",
+    "mr": "कोणत्याही ॲपची गरज नाही.",
+    "en": "No app needed.",
+}
 # What goes into WhatsApp with the link. It says who it is from, what it is, and that nothing has to
 # be installed, so that it reads as a message from someone they know and not as a link from a
 # stranger. It has a plain :) and no emoji, which some versions of WhatsApp on a computer showed
@@ -42,11 +53,13 @@ _NO_APP = {"hi": "कोई ऐप नहीं चाहिए।", "pa": "ਕ�
 _SHARE = {
     "hi": "{nickname}, {name} ने आपके लिए {thing} है :)\n{action} किसी ऐप की ज़रूरत नहीं।",
     "pa": "{nickname}, {name} ਨੇ ਤੁਹਾਡੇ ਲਈ {thing} ਹੈ :)\n{action} ਕਿਸੇ ਐਪ ਦੀ ਲੋੜ ਨਹੀਂ।",
+    "mr": "{nickname}, {name} यांनी तुमच्यासाठी {thing} आहे :)\n{action} कोणत्याही ॲपची गरज नाही.",
     "en": "Hi {nickname}, {name} sent you {thing} on Agara :)\n{action} No app or sign-up needed.",
 }
 _THING = {
     "hi": {"voice": "एक वॉइस नोट भेजा", "photo": "एक तस्वीर भेजी", "text": "एक संदेश भेजा"},
     "pa": {"voice": "ਇੱਕ ਵੌਇਸ ਨੋਟ ਭੇਜਿਆ", "photo": "ਇੱਕ ਤਸਵੀਰ ਭੇਜੀ", "text": "ਇੱਕ ਸੁਨੇਹਾ ਭੇਜਿਆ"},
+    "mr": {"voice": "एक व्हॉइस नोट पाठवली", "photo": "एक फोटो पाठवला", "text": "एक संदेश पाठवला"},
     "en": {"voice": "a voice note", "photo": "a photo", "text": "a message"},
 }
 _OPEN = {
@@ -59,6 +72,11 @@ _OPEN = {
         "voice": "ਸੁਣਨ ਲਈ ਲਿੰਕ ਖੋਲ੍ਹੋ।",
         "photo": "ਦੇਖਣ ਲਈ ਲਿੰਕ ਖੋਲ੍ਹੋ।",
         "text": "ਪੜ੍ਹਨ ਲਈ ਲਿੰਕ ਖੋਲ੍ਹੋ।",
+    },
+    "mr": {
+        "voice": "ऐकण्यासाठी लिंक उघडा.",
+        "photo": "पाहण्यासाठी लिंक उघडा.",
+        "text": "वाचण्यासाठी लिंक उघडा.",
     },
     "en": {
         "voice": "Open the link to listen.",
@@ -75,6 +93,10 @@ _SHARE_TIMES = {
         "{nickname}, {name} ਨਾਲ ਗੱਲ ਕਰਨ ਦਾ ਸਮਾਂ ਚੁਣੋ :)\n"
         "ਜੋ ਸਮਾਂ ਤੁਹਾਨੂੰ ਠੀਕ ਲੱਗੇ, ਉਹੀ ਚੁਣੋ। ਕਿਸੇ ਐਪ ਦੀ ਲੋੜ ਨਹੀਂ।"
     ),
+    "mr": (
+        "{nickname}, {name} यांच्याशी बोलण्याची वेळ निवडा :)\n"
+        "तुम्हाला सोयीची असेल तीच वेळ निवडा. कोणत्याही ॲपची गरज नाही."
+    ),
     "en": (
         "Hi {nickname}, {name} would like to talk to you :)\n"
         "Pick a time that suits you. No app or sign-up needed."
@@ -89,6 +111,10 @@ _SHARE_MEET = {
         "{nickname}, {name} ਨੂੰ ਮਿਲਣ ਦਾ ਸਮਾਂ ਚੁਣੋ :)\n"
         "ਜੋ ਸਮਾਂ ਤੁਹਾਨੂੰ ਠੀਕ ਲੱਗੇ, ਉਹੀ ਚੁਣੋ। ਕਿਸੇ ਐਪ ਦੀ ਲੋੜ ਨਹੀਂ।"
     ),
+    "mr": (
+        "{nickname}, {name} यांना भेटण्याची वेळ निवडा :)\n"
+        "तुम्हाला सोयीची असेल तीच वेळ निवडा. कोणत्याही ॲपची गरज नाही."
+    ),
     "en": (
         "Hi {nickname}, {name} would like to meet you :)\n"
         "Pick a time that suits you. No app or sign-up needed."
@@ -98,6 +124,7 @@ _SHARE_MEET = {
 _MEET_TITLE = {
     "hi": "{nickname}, {name} से मिलने का समय चुनिए",
     "pa": "{nickname}, {name} ਨੂੰ ਮਿਲਣ ਦਾ ਸਮਾਂ ਚੁਣੋ",
+    "mr": "{nickname}, {name} यांना भेटण्याची वेळ निवडा",
     "en": "{nickname}, pick a time to meet {name}",
 }
 

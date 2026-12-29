@@ -186,16 +186,23 @@ def test_share_message_is_in_her_language(om):
     assert om.get(f"/v1/thoughts/{thought_id}").json()["sent_at"]
 
 
-@pytest.mark.parametrize("way", [None, "call", "in_person"])
-def test_punjabi_messages_are_whole(way):
-    biji = replace(DADI, nickname="ਬੀਜੀ", language="pa-IN")
-    message = wording.share_message(biji, "Om", "https://agara.test/g/x", way)
-    assert message.startswith("ਬੀਜੀ, ") and message.endswith("\nhttps://agara.test/g/x")
+@pytest.mark.parametrize("way", [None, "meet", "in_person"])
+@pytest.mark.parametrize(
+    ("language", "name", "no_app"),
+    [("pa-IN", "ਬੀਜੀ", "ਕਿਸੇ ਐਪ ਦੀ ਲੋੜ ਨਹੀਂ।"), ("mr-IN", "आजी", "कोणत्याही ॲपची गरज नाही.")],
+)
+def test_messages_in_other_languages_are_whole(way, language, name, no_app):
+    person = replace(DADI, nickname=name, language=language)
     for kind in ("voice", "photo", "text"):
-        shown = wording.preview("Om", "ਬੀਜੀ", "pa-IN", kind, way)
-        assert shown.language == "pa" and shown.title.startswith("ਬੀਜੀ, Om")
-        assert "ਕਿਸੇ ਐਪ ਦੀ ਲੋੜ ਨਹੀਂ।" in shown.description
-    # A language with no words of ours yet still reads English.
+        message = wording.share_message(person, "Om", "https://agara.test/g/x", way, kind)
+        assert message.startswith(f"{name}, Om") and message.endswith("\n\nhttps://agara.test/g/x")
+        assert no_app in message and "{" not in message
+        shown = wording.preview("Om", name, language, kind, way)
+        assert shown.language == language[:2] and shown.title.startswith(f"{name}, Om")
+        assert no_app in shown.description
+
+
+def test_a_language_with_no_words_of_ours_reads_english():
     assert wording.preview("Om", "Paati", "ta-IN", "text").language == "en"
 
 

@@ -87,11 +87,13 @@ MOST_EVENTS = 20
 # Sent with the times when they type "yes" and have not written a line of their own.
 USUAL_LINE = {
     "hi-IN": "हम कब बात कर सकते हैं? जो समय ठीक लगे, चुन लीजिए।",
+    "mr-IN": "आपण कधी बोलू शकतो? जी वेळ सोयीची असेल, ती निवडा.",
     "pa-IN": "ਅਸੀਂ ਕਦੋਂ ਗੱਲ ਕਰ ਸਕਦੇ ਹਾਂ? ਜੋ ਸਮਾਂ ਠੀਕ ਲੱਗੇ, ਚੁਣ ਲਓ।",
     "en-IN": "When can we talk? Pick a time that suits you.",
 }
 USUAL_LINE_TO_MEET = {
     "hi-IN": "हम कब मिल सकते हैं? जो समय ठीक लगे, चुन लीजिए।",
+    "mr-IN": "आपण कधी भेटू शकतो? जी वेळ सोयीची असेल, ती निवडा.",
     "pa-IN": "ਅਸੀਂ ਕਦੋਂ ਮਿਲ ਸਕਦੇ ਹਾਂ? ਜੋ ਸਮਾਂ ਠੀਕ ਲੱਗੇ, ਚੁਣ ਲਓ।",
     "en-IN": "When can we meet? Pick a time that suits you.",
 }
@@ -731,7 +733,11 @@ def _why(error: SpeechError) -> WhyWho:
 
 
 # What the reminder says, in the owner's language.
-_CALL_WORDS = {"hi-IN": "{name} को फ़ोन करें", "pa-IN": "{name} ਨੂੰ ਫ਼ੋਨ ਕਰੋ"}
+_CALL_WORDS = {
+    "hi-IN": "{name} को फ़ोन करें",
+    "mr-IN": "{name} यांना फोन करा",
+    "pa-IN": "{name} ਨੂੰ ਫ਼ੋਨ ਕਰੋ",
+}
 
 
 async def _remind_to_call(
