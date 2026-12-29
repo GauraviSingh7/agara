@@ -12,7 +12,8 @@ from typing import Literal
 from app.voice.context import Person
 
 from .names import names_in
-from .plain_words import split_words
+from .plain_words import known_words
+from .punjabi import in_hindi
 from .times import When
 
 _EARLIER = {"earlier", "early", "sooner", "prepone", "preponed", "pehle", "pahle", "jaldi"}
@@ -130,9 +131,9 @@ class Shift:
 
 def shift_said(said: str, people: list[Person]) -> Shift | None:
     """Only when there is nothing else in it. "Later today" or "after lunch" is for the AI."""
-    words = split_words(said)
+    words = known_words(said)
     for form in names_in(said, people):
-        words -= split_words(form)
+        words -= known_words(form)
     sides = {"earlier": bool(words & _EARLIER), "later": bool(words & _LATER)}
     by = _amount(said)
     if sides["earlier"] == sides["later"]:
@@ -146,7 +147,7 @@ def shift_said(said: str, people: list[Person]) -> Shift | None:
 
 
 def says_same_time(said: str) -> bool:
-    return _SAME_TIME.search(said) is not None
+    return _SAME_TIME.search(in_hindi(said)) is not None
 
 
 def shifted(shift: Shift, options: list[datetime], minutes: int) -> list[When]:
@@ -177,6 +178,7 @@ def shifted_reminder(shift: Shift, at: datetime) -> datetime:
 
 
 def _amount(said: str) -> timedelta | None:
+    said = in_hindi(said)
     if _HALF.search(said):
         return timedelta(minutes=30)
     if found := _NUMBER.search(said):

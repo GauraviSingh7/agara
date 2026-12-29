@@ -1,7 +1,8 @@
 """What can be told from the words themselves, where the AI often gets it wrong.
 
 More fields in the AI's form made it worse at the ones it had, so these are looked for in code.
-They know English, and Hindi in both scripts. For other languages the AI's own answer stands.
+They know English, and Hindi and Punjabi in both scripts. For other languages the AI's own answer
+stands.
 """
 
 import re
@@ -10,11 +11,13 @@ from datetime import date, time, timedelta
 from app.voice.context import Person
 
 from .names import MORE, any_of, names_in
+from .punjabi import in_hindi
 from .times import Day, Part
 
 MAX_DAYS_AHEAD = 60
 PRONOUNS = {"her", "him", "them", "usse", "unse", "use", "unko", "usko"}
 PRONOUNS |= {"उससे", "उनसे", "उसे", "उन्हें", "उनको", "उसको"}
+PRONOUNS |= {"ਉਸ", "ਉਸਨੂੰ", "ਉਸ ਨੂੰ", "ਉਹਨੂੰ", "ਉਸ ਨਾਲ", "ਉਹਨਾਂ", "ਉਨ੍ਹਾਂ", "ਉਨ੍ਹਾਂ ਨੂੰ", "ਉਨ੍ਹਾਂ ਨਾਲ"}
 # The AI mixes up "kal" and "parso" now and then, so these words are settled in code.
 NEAR_DAYS: dict[Day, set[str]] = {
     "today": {"today", "tonight", "aaj", "आज", "टुडे"},
@@ -162,17 +165,17 @@ TODAY_OR_SOON = NEAR_DAYS["today"] | {"now", "abhi", "this", "later", "day", "so
 # Now, in a little while and quickly.
 TODAY_OR_SOON |= {"der", "jaldi", "अभी", "देर", "जल्दी"}
 # The letters we know these words in. In any other language nobody can tell that "today" is missing.
-_KNOWN_LETTERS = re.compile(r"[\x00-\x7f\u0900-\u097f\u2010-\u2026]*")
+_KNOWN_LETTERS = re.compile(r"[\x00-\x7f\u0900-\u097f\u0a00-\u0a7f\u2010-\u2026]*")
 
 
 def says_no_today(said: str) -> bool:
-    """True when nothing they said means today or soon, in English or Hindi."""
-    return bool(_KNOWN_LETTERS.fullmatch(said)) and not split_words(said) & TODAY_OR_SOON
+    """True when nothing they said means today or soon, in English, Hindi or Punjabi."""
+    return bool(_KNOWN_LETTERS.fullmatch(said)) and not known_words(said) & TODAY_OR_SOON
 
 
 def hours_between(said: str, part: Part) -> tuple[time, time] | None:
     """The two ends of "4 to 6", where an hour on its own is the one people are awake for."""
-    found = _HOURS.search(said)
+    found = _HOURS.search(in_hindi(said))
     if not found:
         return None
     first, last = int(found["first"]), int(found["last"])
@@ -193,12 +196,13 @@ def hours_between(said: str, part: Part) -> tuple[time, time] | None:
 
 def part_said(said: str) -> Part:
     """The one part of the day they name, for when the AI skips it."""
-    named = {part for part, words in _PARTS.items() if split_words(said) & words}
+    named = {part for part, words in _PARTS.items() if known_words(said) & words}
     return named.pop() if len(named) == 1 else "any"
 
 
 def around_a_meal(said: str) -> tuple[time | None, time | None]:
     """From when and until when, for "after lunch" and "before dinner"."""
+    said = in_hindi(said)
     after, before = _AFTER_MEAL.search(said), _BEFORE_MEAL.search(said)
     return (_meal(after)[1] if after else None, _meal(before)[0] if before else None)
 
@@ -210,7 +214,7 @@ def _meal(found: re.Match) -> tuple[time, time]:
 
 def hour_said(said: str, part: Part) -> time | None:
     """The hour in "at 6", for when the AI skips it."""
-    found = _AT_HOUR.search(said)
+    found = _AT_HOUR.search(in_hindi(said))
     if not found:
         return None
     hour = found["first"] or found["to"] or found["baje"]
@@ -220,7 +224,7 @@ def hour_said(said: str, part: Part) -> time | None:
 
 def hour_said_after(said: str, part: Part) -> time | None:
     """The same for "after 6"."""
-    found = _AFTER_HOUR.search(said)
+    found = _AFTER_HOUR.search(in_hindi(said))
     if not found:
         return None
     hour, minutes = found["first"] or found["hour"], found["minutes"] or found["past"]
@@ -239,7 +243,7 @@ def _clock_of(digits: str, minutes: str | None, half: str | None, part: Part) ->
 
 def week_of_month(said: str, today: date) -> tuple[date, date] | None:
     """The first and last day that are still ahead."""
-    found = _WEEK_OF_MONTH.search(said)
+    found = _WEEK_OF_MONTH.search(in_hindi(said))
     if not found:
         return None
     name = (found["month"] or found["month_first"]).casefold()
@@ -266,7 +270,7 @@ def days_ruled_out(said: str, picked: Day = "any") -> tuple[Day, ...]:
     """`picked` is the day the AI found. "Not tomorrow, Monday" wants Monday, and only the AI can
     tell that from "not Monday, Tuesday"."""
     found = []
-    for match in _NOT_DAYS.finditer(said):
+    for match in _NOT_DAYS.finditer(in_hindi(said)):
         days = days_in(match["after"] or match["before"])
         is_list = re.search(_OR, match[0], re.IGNORECASE)
         if match["after"] and not is_list and len(days) > 1 and days[-1] == picked:
@@ -278,6 +282,7 @@ def days_ruled_out(said: str, picked: Day = "any") -> tuple[Day, ...]:
 def month_said(said: str, today: date) -> tuple[date, date] | None:
     """The days of "next month" or "in January" that are still ahead, or the beginning or end of
     it. Nothing for "5 January", which is a day."""
+    said = in_hindi(said)
     found = _WHOLE_MONTH.search(said)
     if not found:
         return None
@@ -304,20 +309,20 @@ def _month_of(name: str) -> int:
 
 
 def days_in(text: str) -> list[Day]:
-    return [_DAY_OF[word.casefold()] for word in re.findall(_DAY, text, re.IGNORECASE)]
+    return [_DAY_OF[word.casefold()] for word in re.findall(_DAY, in_hindi(text), re.I)]
 
 
 def is_together(said: str) -> bool:
     """They want one call with everyone in it."""
-    return _TOGETHER.search(said) is not None
+    return _TOGETHER.search(in_hindi(said)) is not None
 
 
 def is_late(said: str) -> bool:
-    return _LATE.search(said) is not None
+    return _LATE.search(in_hindi(said)) is not None
 
 
 def is_again_and_again(said: str) -> bool:
-    return _AGAIN_AND_AGAIN.search(said) is not None
+    return _AGAIN_AND_AGAIN.search(in_hindi(said)) is not None
 
 
 def without_words(said: str, words: str | None) -> str:
@@ -413,9 +418,14 @@ _ONLY_A_TIME = re.compile(
 
 def is_only_a_time(name: str) -> bool:
     """The AI sometimes takes "5 baje" or "kal shaam" for somebody's name."""
-    return _ONLY_A_TIME.fullmatch(name) is not None
+    return _ONLY_A_TIME.fullmatch(in_hindi(name)) is not None
 
 
 def split_words(text: str) -> set[str]:
     # Split at spaces and punctuation. "\w" would break Hindi words at their vowel signs.
     return set(re.split(r"[\s.,!?;:'\"“”‘’()।…-]+", text.casefold())) - {""}
+
+
+def known_words(text: str) -> set[str]:
+    """For a rule to look words up in. `split_words` keeps the ones they really said."""
+    return split_words(in_hindi(text))

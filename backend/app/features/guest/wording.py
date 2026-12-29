@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from app.features.moments.models import Way
 from app.features.thoughts.models import Kind
 from app.voice.context import Person
+from app.voice.languages import interface
 
 
 @dataclass(frozen=True)
@@ -14,27 +15,38 @@ class Preview:
     description: str
 
 
-_TITLE = {"hi": "{nickname}, {name} ने आपके लिए कुछ भेजा है", "en": "{nickname}, something from {name}"}
+_TITLE = {
+    "hi": "{nickname}, {name} ने आपके लिए कुछ भेजा है",
+    "pa": "{nickname}, {name} ਨੇ ਤੁਹਾਡੇ ਲਈ ਕੁਝ ਭੇਜਿਆ ਹੈ",
+    "en": "{nickname}, something from {name}",
+}
 _ACTION: dict[str, dict[Kind, str]] = {
     "hi": {
         "voice": "सुनने के लिए छुएँ।",
         "photo": "देखने के लिए छुएँ।",
         "text": "पढ़ने के लिए छुएँ।",
     },
+    "pa": {
+        "voice": "ਸੁਣਨ ਲਈ ਛੂਹੋ।",
+        "photo": "ਦੇਖਣ ਲਈ ਛੂਹੋ।",
+        "text": "ਪੜ੍ਹਨ ਲਈ ਛੂਹੋ।",
+    },
     "en": {"voice": "Tap to listen.", "photo": "Tap to see.", "text": "Tap to read."},
 }
-_NO_APP = {"hi": "कोई ऐप नहीं चाहिए।", "en": "No app needed."}
+_NO_APP = {"hi": "कोई ऐप नहीं चाहिए।", "pa": "ਕਿਸੇ ਐਪ ਦੀ ਲੋੜ ਨਹੀਂ।", "en": "No app needed."}
 # What goes into WhatsApp with the link. It says who it is from, what it is, and that nothing has to
 # be installed, so that it reads as a message from someone they know and not as a link from a
 # stranger. It has a plain :) and no emoji, which some versions of WhatsApp on a computer showed
-# as a broken character. Hindi verbs would need the sender's gender, so those lines are said
-# without one.
+# as a broken character. Hindi and Punjabi verbs would need the sender's gender, so those lines
+# are said without one.
 _SHARE = {
     "hi": "{nickname}, {name} ने आपके लिए {thing} है :)\n{action} किसी ऐप की ज़रूरत नहीं।",
+    "pa": "{nickname}, {name} ਨੇ ਤੁਹਾਡੇ ਲਈ {thing} ਹੈ :)\n{action} ਕਿਸੇ ਐਪ ਦੀ ਲੋੜ ਨਹੀਂ।",
     "en": "Hi {nickname}, {name} sent you {thing} on Agara :)\n{action} No app or sign-up needed.",
 }
 _THING = {
     "hi": {"voice": "एक वॉइस नोट भेजा", "photo": "एक तस्वीर भेजी", "text": "एक संदेश भेजा"},
+    "pa": {"voice": "ਇੱਕ ਵੌਇਸ ਨੋਟ ਭੇਜਿਆ", "photo": "ਇੱਕ ਤਸਵੀਰ ਭੇਜੀ", "text": "ਇੱਕ ਸੁਨੇਹਾ ਭੇਜਿਆ"},
     "en": {"voice": "a voice note", "photo": "a photo", "text": "a message"},
 }
 _OPEN = {
@@ -42,6 +54,11 @@ _OPEN = {
         "voice": "सुनने के लिए लिंक खोलिए।",
         "photo": "देखने के लिए लिंक खोलिए।",
         "text": "पढ़ने के लिए लिंक खोलिए।",
+    },
+    "pa": {
+        "voice": "ਸੁਣਨ ਲਈ ਲਿੰਕ ਖੋਲ੍ਹੋ।",
+        "photo": "ਦੇਖਣ ਲਈ ਲਿੰਕ ਖੋਲ੍ਹੋ।",
+        "text": "ਪੜ੍ਹਨ ਲਈ ਲਿੰਕ ਖੋਲ੍ਹੋ।",
     },
     "en": {
         "voice": "Open the link to listen.",
@@ -54,6 +71,10 @@ _SHARE_TIMES = {
         "{nickname}, {name} से बात करने का समय चुनिए :)\n"
         "जो समय आपको ठीक लगे, वही चुनिए। किसी ऐप की ज़रूरत नहीं।"
     ),
+    "pa": (
+        "{nickname}, {name} ਨਾਲ ਗੱਲ ਕਰਨ ਦਾ ਸਮਾਂ ਚੁਣੋ :)\n"
+        "ਜੋ ਸਮਾਂ ਤੁਹਾਨੂੰ ਠੀਕ ਲੱਗੇ, ਉਹੀ ਚੁਣੋ। ਕਿਸੇ ਐਪ ਦੀ ਲੋੜ ਨਹੀਂ।"
+    ),
     "en": (
         "Hi {nickname}, {name} would like to talk to you :)\n"
         "Pick a time that suits you. No app or sign-up needed."
@@ -64,6 +85,10 @@ _SHARE_MEET = {
         "{nickname}, {name} से मिलने का समय चुनिए :)\n"
         "जो समय आपको ठीक लगे, वही चुनिए। किसी ऐप की ज़रूरत नहीं।"
     ),
+    "pa": (
+        "{nickname}, {name} ਨੂੰ ਮਿਲਣ ਦਾ ਸਮਾਂ ਚੁਣੋ :)\n"
+        "ਜੋ ਸਮਾਂ ਤੁਹਾਨੂੰ ਠੀਕ ਲੱਗੇ, ਉਹੀ ਚੁਣੋ। ਕਿਸੇ ਐਪ ਦੀ ਲੋੜ ਨਹੀਂ।"
+    ),
     "en": (
         "Hi {nickname}, {name} would like to meet you :)\n"
         "Pick a time that suits you. No app or sign-up needed."
@@ -72,6 +97,7 @@ _SHARE_MEET = {
 # A preview and a message show on a locked phone, so neither ever says where.
 _MEET_TITLE = {
     "hi": "{nickname}, {name} से मिलने का समय चुनिए",
+    "pa": "{nickname}, {name} ਨੂੰ ਮਿਲਣ ਦਾ ਸਮਾਂ ਚੁਣੋ",
     "en": "{nickname}, pick a time to meet {name}",
 }
 
@@ -79,15 +105,11 @@ _MEET_TITLE = {
 CLOSED = Preview("en", "Agara", "Small thoughts between people who love each other.")
 
 
-def _interface(language: str) -> str:
-    return "hi" if language == "hi-IN" else "en"
-
-
 def share_message(
     person: Person, sender_name: str, url: str, way: Way | None, kind: Kind = "text"
 ) -> str:
     """`way` is how they are asked to get together. None for a thought with no question."""
-    code = _interface(person.language)
+    code = interface(person.language)
     if way == "in_person":
         line = _SHARE_MEET[code]
     elif way is not None:
@@ -102,7 +124,7 @@ def preview(
     sender_name: str, nickname: str, language: str, kind: Kind, way: Way | None = None
 ) -> Preview:
     """Says who it is from and never what was said: a preview shows on a locked phone."""
-    code = _interface(language)
+    code = interface(language)
     title = _MEET_TITLE if way == "in_person" else _TITLE
     return Preview(
         language=code,

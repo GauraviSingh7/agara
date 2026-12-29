@@ -2,10 +2,12 @@
 
 This is the one word rule for it. `outings.py` asks the AI where only when this says yes. Planning a
 lunch for someone who asked for a call would be worse than missing a rare phrase, so the words are
-few, and any word for a call wins. English, and Hindi in both scripts.
+few, and any word for a call wins. English, and Hindi and Punjabi in both scripts.
 """
 
 import re
+
+from .punjabi import in_hindi
 
 # Python counts the vowel signs of Hindi as the end of a word, so "\b" won't do.
 _START, _END = r"(?<![\w\u0900-\u097f])", r"(?![\w\u0900-\u097f])"
@@ -78,11 +80,11 @@ _MEETING = _words(
 
 
 def asks_for_call(said: str) -> bool:
-    return _CALL.search(said) is not None
+    return _CALL.search(in_hindi(said)) is not None
 
 
 def asks_to_change(said: str) -> bool:
-    return _CHANGING.search(said) is not None
+    return _CHANGING.search(in_hindi(said)) is not None
 
 
 def asks_to_meet(said: str) -> bool:
@@ -91,4 +93,4 @@ def asks_to_meet(said: str) -> bool:
         return False
     if asks_to_change(said) and not _NAMES_A_PLACE.search(said):
         return False
-    return _MEETING.search(said) is not None
+    return _MEETING.search(in_hindi(said)) is not None

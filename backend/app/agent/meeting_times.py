@@ -10,6 +10,7 @@ from typing import Literal
 
 from app.features.moments.models import Window
 
+from .punjabi import in_hindi
 from .times import DAY_ENDS, PARTS, When, windows_for
 
 Meal = Literal["breakfast", "lunch", "coffee", "dinner"]
@@ -35,6 +36,7 @@ _MEAL_WORDS: dict[Meal, str] = {
 
 def meal_in(said: str) -> Meal | None:
     """The one meal they named. "After lunch" only says when."""
+    said = in_hindi(said)
     named = [
         meal
         for meal, words in _MEAL_WORDS.items()

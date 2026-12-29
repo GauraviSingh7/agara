@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta, tzinfo
 from typing import Literal, get_args
 
 from .plain_words import MONTHS, MONTHS_HINDI, days_in, is_again_and_again
+from .punjabi import in_hindi
 
 Repeats = Literal["daily", "weekdays", "weekly", "monthly", "yearly"]
 REPEATS: tuple[Repeats, ...] = get_args(Repeats)
@@ -37,7 +38,9 @@ _WHEN_FIRST = re.compile(
     r"^(?:(?:every|each|har|हर)\s+\S+|daily|roz|रोज़|रोज|(?:in\s+the\s+)?(?:morning|evening|afternoon)"
     r"|(?:kal|aaj|parso|कल|आज|परसों|tomorrow|today)(?=\s+(?:subah|dopahar|shaam|raat|सुबह|दोपहर|शाम|रात|\d))"
     r"|subah|dopahar|shaam|raat|सुबह|दोपहर|शाम|रात|(?:at\s+)?\d{1,2}(?::\d\d)?\s*(?:am|pm|baje|बजे)"
-    r"|(?:ki\s+|की\s+)?\d{1,2}\s*(?:tareekh|tarikh|तारीख)|ko|को|mein|में)\s+(?=\S)",
+    r"|(?:ki\s+|की\s+)?\d{1,2}\s*(?:tareekh|tarikh|तारीख)|ko|को|mein|में"
+    r"|ਹਰ\s+\S+|ਰੋ(?:ਜ਼|ਜ਼?)|(?:ਕੱਲ੍ਹ|ਅੱਜ|ਪਰਸੋਂ)(?=\s+(?:ਸਵੇਰੇ|ਦੁਪਹਿਰ|(?:ਸ਼|ਸ਼?)ਾਮ|ਰਾਤ|\d))|ਸਵੇਰੇ|ਦੁਪਹਿਰੇ?|(?:ਸ਼|ਸ਼?)ਾਮ(?:ੀਂ)?"
+    r"|ਰਾਤ(?:ੀਂ)?|\d{1,2}(?::\d\d)?\s*ਵਜੇ|ਨੂੰ|ਵਿੱਚ)\s+(?=\S)",
     re.IGNORECASE,
 )
 _BIRTHDAY = re.compile(
@@ -54,6 +57,7 @@ _DATE = re.compile(
 def repeats_said(said: str) -> Repeats | None:
     """None when it is once, or oftener than this can do: "every other day", "every Sunday and
     Wednesday". The person is told so."""
+    said = in_hindi(said)
     if not (is_again_and_again(said) or _OFTEN["yearly"].search(said)) or _OTHER.search(said):
         return None
     if len(set(days_in(said))) > 1:
@@ -63,7 +67,7 @@ def repeats_said(said: str) -> Repeats | None:
 
 def first_day_of(said: str, repeats: Repeats | None, today: date) -> date | None:
     """The next 5th, for "every month on the 5th"."""
-    found = _DAY_OF_MONTH.search(said) if repeats == "monthly" else None
+    found = _DAY_OF_MONTH.search(in_hindi(said)) if repeats == "monthly" else None
     if not found or not 1 <= (day := int(found["day"] or found["on"])) <= 31:
         return None
     coming = today.replace(day=min(day, monthrange(today.year, today.month)[1]))
@@ -106,6 +110,7 @@ def _step(day: date, repeats: Repeats, day_of_month: int) -> date:
 
 def birthday_in(said: str, today: date) -> date | None:
     """The next one, if they say which day of the year it is."""
+    said = in_hindi(said)
     found = _DATE.search(said) if _BIRTHDAY.search(said) else None
     if not found:
         return None

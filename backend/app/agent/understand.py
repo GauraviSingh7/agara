@@ -35,15 +35,16 @@ from .plain_words import (
     hours_between,
     is_again_and_again,
     is_only_a_time,
+    known_words,
     month_said,
     others_asked,
     part_said,
     says_no_today,
-    split_words,
     week_of_month,
     without_words,
     words_for_one,
 )
+from .punjabi import in_hindi
 from .relatives import are_different
 from .repeats import Repeats, repeats_said
 from .their_words import only_their_words
@@ -358,7 +359,7 @@ def _checked(
     # Two people with one nickname means asking which. So does a person nobody named.
     is_sure = name_said and len(named) == 1 and not are_different(name_said, named[0].nickname)
     intent = one_of_kind(TalkIntent, filled.get("intent"), "something_else")
-    if intent == "find_moment" and LIKING.search(said):
+    if intent == "find_moment" and LIKING.search(in_hindi(said)):
         intent = "something_else"
     question = _question_for(said, named[0] if is_sure else None, people)
     if intent == "find_moment" and question:
@@ -489,7 +490,7 @@ def _still_meant(when: When, earlier: When) -> When:
 
 
 def _near_day_said(day: Day, said: str) -> Day:
-    words = split_words(said)
+    words = known_words(said)
     named = [near for near, spellings in NEAR_DAYS.items() if words & spellings]
     is_made_up = day in (*NEAR_DAYS, "this_week") and not named and not words & TODAY_OR_SOON
     if is_made_up and len(days := days_in(said)) == 1:

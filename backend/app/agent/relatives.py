@@ -4,18 +4,18 @@
 import re
 
 _SAME = [
-    {"dada", "दादा"},
-    {"dadi", "दादी"},
-    {"nana", "नाना"},
-    {"nani", "नानी"},
-    {"chacha", "chachu", "चाचा", "चाचू"},
-    {"chachi", "चाची"},
-    {"mama", "mamu", "मामा", "मामू"},
-    {"mami", "मामी"},
-    {"mausa", "मौसा"},
-    {"mausi", "masi", "मौसी", "मासी"},
-    {"tau", "taya", "ताऊ", "ताया"},
-    {"tai", "ताई"},
+    {"dada", "दादा", "ਦਾਦਾ"},
+    {"dadi", "दादी", "ਦਾਦੀ"},
+    {"nana", "नाना", "ਨਾਨਾ"},
+    {"nani", "नानी", "ਨਾਨੀ"},
+    {"chacha", "chachu", "चाचा", "चाचू", "ਚਾਚਾ", "ਚਾਚੂ"},
+    {"chachi", "चाची", "ਚਾਚੀ"},
+    {"mama", "mamu", "मामा", "मामू", "ਮਾਮਾ", "ਮਾਮੂ"},
+    {"mami", "मामी", "ਮਾਮੀ"},
+    {"mausa", "masar", "मौसा", "ਮਾਸੜ"},
+    {"mausi", "masi", "मौसी", "मासी", "ਮਾਸੀ"},
+    {"tau", "taya", "ताऊ", "ताया", "ਤਾਇਆ"},
+    {"tai", "ताई", "ਤਾਈ"},
 ]
 
 
@@ -31,6 +31,6 @@ def is_someone_else(said: str, nickname: str) -> bool:
 
 
 def _relative(name: str) -> int | None:
-    # "Dada ji", "Dadaji" and "दादाजी" are all Dada.
-    word = re.sub(r"[\s-]*(ji|जी)$", "", name.strip().casefold())
+    # "Dada ji", "दादाजी" and "ਦਾਦਾ ਜੀ" are all Dada.
+    word = re.sub(r"[\s-]*(ji|जी|ਜੀ)$", "", name.strip().casefold())
     return next((number for number, words in enumerate(_SAME) if word in words), None)

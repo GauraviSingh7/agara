@@ -15,25 +15,27 @@ from app.voice.sarvam import SpeechError
 
 from .in_person import asks_to_meet
 from .names import in_order, is_name
-from .plain_words import NEAR_DAYS, WEEKDAY_WORDS, split_words
+from .plain_words import NEAR_DAYS, WEEKDAY_WORDS, known_words
 from .their_words import in_whole_words
 
 Where = Literal["named", "near", "my_home", "their_home", "online", "not_said"]
 
 _HOME = r"(?:house|flat|place|home)"
 _MY_HOME = re.compile(
-    rf"\bmy\s+{_HOME}\b|(?<!\w)(?:mere|hamare)\s+(?:ghar|yahan|yahaan)\b|(?:मेरे|हमारे)\s+घर",
+    rf"\bmy\s+{_HOME}\b|(?<!\w)(?:mere|hamare)\s+(?:ghar|yahan|yahaan)\b|(?:मेरे|हमारे)\s+घर|(?:ਮੇਰੇ|ਸਾਡੇ)\s+ਘਰ",
     re.IGNORECASE,
 )
 _THEIR_HOME = re.compile(
-    rf"\b(?:her|his|their)\s+{_HOME}\b|\b(?:uske|unke)\s+ghar\b|(?:उसके|उनके)\s+घर",
+    rf"\b(?:her|his|their)\s+{_HOME}\b|\b(?:uske|unke)\s+ghar\b|(?:उसके|उनके)\s+घर"
+    r"|(?:ਉਸਦੇ|ਉਹਦੇ|(?:ਉਸ|ਉਨ੍ਹਾਂ)\s+ਦੇ)\s+ਘਰ",
     re.IGNORECASE,
 )
 # "Dadi's house", "Nana ke ghar": whose it is decides what it means.
 _SOMEONES_HOME = re.compile(
-    rf"(?P<whose>[^\s,.!?।]+?)(?:['’]s\s+{_HOME}\b|\s+(?:ke\s+ghar\b|के\s+घर))", re.IGNORECASE
+    rf"(?P<whose>[^\s,.!?।]+?)(?:['’]s\s+{_HOME}\b|\s+(?:ke\s+ghar\b|के\s+घर|ਦੇ\s+ਘਰ))",
+    re.IGNORECASE,
 )
-_A_HOME_WORD = re.compile(rf"\b{_HOME}\b|\bghar\b|घर", re.IGNORECASE)
+_A_HOME_WORD = re.compile(rf"\b{_HOME}\b|\bghar\b|घर|ਘਰ", re.IGNORECASE)
 _LOOKING = re.compile(r"\b(find|suggest|book)\s+(us\b|me\b|a\b|some\b)", re.IGNORECASE)
 # Words that say when or point somewhere, and so are no place on their own.
 _NOT_A_PLACE = {word for words in (NEAR_DAYS | WEEKDAY_WORDS).values() for word in words}
@@ -99,8 +101,8 @@ def _their_place(said: str, words: Any, people: list[Person]) -> str | None:
     words = in_whole_words(words.strip(" ,.!?।") or None, said)
     if not words or len(words) > LONGEST_PLACE:
         return None
-    names = {word for person in in_order(words, people) for word in split_words(person.nickname)}
-    meant = split_words(words) - _NOT_A_PLACE - names
+    names = {word for person in in_order(words, people) for word in known_words(person.nickname)}
+    meant = known_words(words) - _NOT_A_PLACE - names
     return words if any(not _CLOCK.match(word) for word in meant) else None
 
 

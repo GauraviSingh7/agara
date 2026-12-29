@@ -109,7 +109,7 @@ Dates and times come from the phone, and may differ a little between phones. In 
 |---|---|---|
 | Sunday, 27 December, 8:30 am | রবিবার ২৭ ডিসেম্বর, ৮:৩০ AM | |
 | Monday, 28 December, 12:30 pm | সোমবার ২৮ ডিসেম্বর, ১২:৩০ PM | |
-| Friday, 1 January, 7:00 pm | শুক্রবার ১ জানুয়ারি, ৭:০০ PM | |
+| Friday, 1 January, 7:00 pm | শুক্রবার ১ জানুয়ারী, ৭:০০ PM | |
 
 ## Gujarati (`gu.ts`)
 
@@ -713,9 +713,9 @@ Dates and times come from the phone, and may differ a little between phones. In 
 
 | English | On the page | OK? |
 |---|---|---|
-| Sunday, 27 December, 8:30 am | ਐਤਵਾਰ, 27 ਦਸੰਬਰ, 8:30 AM | |
-| Monday, 28 December, 12:30 pm | ਸੋਮਵਾਰ, 28 ਦਸੰਬਰ, 12:30 PM | |
-| Friday, 1 January, 7:00 pm | ਸ਼ੁੱਕਰਵਾਰ, 1 ਜਨਵਰੀ, 7:00 PM | |
+| Sunday, 27 December, 8:30 am | ਐਤਵਾਰ, 27 ਦਸੰਬਰ, ਸਵੇਰੇ 8:30 ਵਜੇ | |
+| Monday, 28 December, 12:30 pm | ਸੋਮਵਾਰ, 28 ਦਸੰਬਰ, ਦੁਪਹਿਰੇ 12:30 ਵਜੇ | |
+| Friday, 1 January, 7:00 pm | ਸ਼ੁੱਕਰਵਾਰ, 1 ਜਨਵਰੀ, ਸ਼ਾਮੀਂ 7:00 ਵਜੇ | |
 
 ## Tamil (`ta.ts`)
 

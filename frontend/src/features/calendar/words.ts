@@ -1,4 +1,4 @@
-import { useWords } from "../../voice/words";
+import { useOwnWords } from "../../voice/words/app";
 
 const en = {
   title: "Google Calendar",
@@ -47,4 +47,27 @@ const hi: typeof en = {
   tryAgain: "फिर से कोशिश करें",
 };
 
-export const useCalendarWords = () => (useWords().locale.startsWith("hi") ? hi : en);
+const pa: typeof en = {
+  title: "Google Calendar",
+  why: "ਫਿਰ ਏਜੰਟ ਦੱਸ ਸਕੇਗਾ ਕਿ ਤੁਹਾਡਾ ਕੀ ਪ੍ਰੋਗਰਾਮ ਹੈ, ਸਿਰਫ਼ ਤੁਹਾਡੇ ਵਿਹਲੇ ਸਮੇਂ ਸੁਝਾਏਗਾ, ਅਤੇ ਕਾਲ ਵਿੱਚ Google Meet ਦਾ ਲਿੰਕ ਜੋੜੇਗਾ। ਤੁਹਾਡਾ ਕੈਲੰਡਰ ਕਿਸੇ ਹੋਰ ਨੂੰ ਨਹੀਂ ਦਿਸਦਾ।",
+  connect: "Google Calendar ਜੋੜੋ",
+  connected: (email) => (email ? `${email} ਨਾਲ ਜੁੜਿਆ ਹੈ` : "ਜੁੜਿਆ ਹੈ"),
+  disconnect: "ਹਟਾਓ",
+  failed: "ਕੈਲੰਡਰ ਨਹੀਂ ਜੁੜ ਸਕਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  incomplete: "Google ਦੇ ਪੰਨੇ 'ਤੇ ਕੈਲੰਡਰ ਦੇ ਦੋਵੇਂ ਬਾਕਸ ਚੁਣਨੇ ਪੈਣਗੇ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  viewTitle: "ਤੁਹਾਡਾ ਕੈਲੰਡਰ",
+  linkToSee: "ਆਪਣਾ ਹਫ਼ਤਾ ਅਤੇ ਆਪਣੇ ਵਿਹਲੇ ਸਮੇਂ ਇੱਥੇ ਦੇਖਣ ਲਈ Google Calendar ਜੋੜੋ।",
+  notSetUp: "ਇਸ ਸਰਵਰ 'ਤੇ ਕੈਲੰਡਰ ਜੋੜਨਾ ਹਾਲੇ ਤਿਆਰ ਨਹੀਂ ਹੈ।",
+  today: "ਅੱਜ",
+  before: "ਪਿਛਲਾ ਹਫ਼ਤਾ",
+  after: "ਅਗਲਾ ਹਫ਼ਤਾ",
+  allDay: "ਸਾਰਾ ਦਿਨ",
+  unnamed: "ਰੁੱਝੇ",
+  nothing: "ਕੋਈ ਪ੍ਰੋਗਰਾਮ ਨਹੀਂ ਹੈ",
+  loading: "ਤੁਹਾਡਾ ਕੈਲੰਡਰ ਦੇਖ ਰਹੇ ਹਾਂ…",
+  open: "Google Calendar ਖੋਲ੍ਹੋ",
+  unreachable: "ਹੁਣੇ ਤੁਹਾਡਾ ਕੈਲੰਡਰ ਨਹੀਂ ਖੁੱਲ੍ਹ ਰਿਹਾ।",
+  tryAgain: "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+};
+
+export const useCalendarWords = () => useOwnWords({ en, hi, pa });

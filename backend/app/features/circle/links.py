@@ -16,6 +16,7 @@ from app.features.moments.models import now
 from app.features.nearby.service import Nearby
 from app.voice.context import VoiceContext
 from app.voice.errors import Gone, NotFound, Refused
+from app.voice.languages import interface
 from app.voice.phone import international
 
 from . import service
@@ -36,6 +37,11 @@ _MESSAGE = {
         "{nickname}, {name} की ओर से Agara पर जुड़ने का न्योता।\n"
         "Agara पर अपनों के साथ जुड़े रहिए: छोटी-छोटी बातें भेजिए और बात करने का समय तय कीजिए।\n"
         "स्वीकार करने के लिए लिंक खोलिए। इसे तभी खोलिए जब आप {name} को जानते हों।"
+    ),
+    "pa": (
+        "{nickname}, {name} ਵੱਲੋਂ Agara 'ਤੇ ਜੁੜਨ ਦਾ ਸੱਦਾ।\n"
+        "Agara 'ਤੇ ਆਪਣਿਆਂ ਨਾਲ ਜੁੜੇ ਰਹੋ: ਨਿੱਕੀਆਂ-ਨਿੱਕੀਆਂ ਗੱਲਾਂ ਭੇਜੋ ਅਤੇ ਗੱਲ ਕਰਨ ਦਾ ਸਮਾਂ ਤੈਅ ਕਰੋ।\n"
+        "ਮਨਜ਼ੂਰ ਕਰਨ ਲਈ ਲਿੰਕ ਖੋਲ੍ਹੋ। ਇਹ ਉਦੋਂ ਹੀ ਖੋਲ੍ਹੋ ਜਦੋਂ ਤੁਸੀਂ {name} ਨੂੰ ਜਾਣਦੇ ਹੋਵੋ।"
     ),
     "en": (
         "Hi {nickname}, {name} has invited you to link on Agara, where the people you love stay "
@@ -60,7 +66,7 @@ async def invite(
     # After the #, which a browser never sends to a server, so it is in no log.
     url = f"{ctx.settings.public_url.rstrip('/')}/link#{token}"
     name = (await ctx.directory.profile(me)).name
-    line = _MESSAGE["hi" if person.language == "hi-IN" else "en"]
+    line = _MESSAGE[interface(person.language)]
     message = f"{line.format(nickname=person.nickname, name=name)}\n\n{url}"
     phone = international(person.phone) if person.has_whatsapp else None
     return InviteOut(

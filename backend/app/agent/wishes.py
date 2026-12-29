@@ -7,6 +7,7 @@ more than one kind of wish, and code checks that every part is in their own word
 import re
 from typing import Any
 
+from .punjabi import in_hindi
 from .several import in_whole_words
 from .understand import Reader, text_of
 
@@ -24,12 +25,15 @@ _KINDS = [
     )
 ]
 _JOINED = re.compile(r"\b(and|also|then|plus|aur|phir|but)\b|और|फिर|[.;!?,।]\s*\S", re.IGNORECASE)
-_AND = re.compile(r"(?<!\S)(?:and|aur|और)(?!\S)", re.IGNORECASE)
+_AND = re.compile(r"(?<!\S)(?:and|aur|और|ਅਤੇ|ਤੇ)(?!\S)", re.IGNORECASE)
 _HAS_WORDS = re.compile(r"\w")
-_BEGINS = re.compile(r"^(?:and|also|then|plus|aur|phir|but|और|फिर|[\s,.;।])+\s*", re.IGNORECASE)
+_BEGINS = re.compile(
+    r"^(?:and|also|then|plus|aur|phir|but|और|फिर|ਅਤੇ|ਤੇ|ਫਿਰ|[\s,.;।])+\s*", re.IGNORECASE
+)
 
 
 def looks_like_several(said: str) -> bool:
+    said = in_hindi(said)
     return bool(_JOINED.search(said)) and sum(bool(kind.search(said)) for kind in _KINDS) > 1
 
 
@@ -59,7 +63,7 @@ def _split_in_two(said: str) -> list[str]:
     parts = [part.strip(" ,;") for part in _AND.split(said)]
     if len(parts) != 2:
         return [said]
-    one, other = ({kind for kind in _KINDS if kind.search(part)} for part in parts)
+    one, other = ({kind for kind in _KINDS if kind.search(in_hindi(part))} for part in parts)
     return parts if one and other and not one & other else [said]
 
 

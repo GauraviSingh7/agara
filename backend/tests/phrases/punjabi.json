@@ -1,0 +1,19 @@
+[
+  {"said": "ਮੈਨੂੰ ਦਾਦੀ ਨਾਲ ਗੱਲ ਕਰਨੀ ਹੈ", "person": "Dadi"},
+  {"said": "ਰੀਆ ਨਾਲ ਇਸ ਹਫ਼ਤੇ ਗੱਲ ਕਰਨੀ ਹੈ", "person": "Riya", "day": "this_week"},
+  {"said": "ਰੀਆ ਨਾਲ ਕੱਲ੍ਹ ਸ਼ਾਮ ਨੂੰ ਗੱਲ ਕਰਨੀ ਹੈ", "person": "Riya", "day": "tomorrow", "part": "evening"},
+  {"said": "ਨਾਨਾ ਜੀ ਨਾਲ ਪਰਸੋਂ ਸਵੇਰੇ ਗੱਲ ਕਰਨੀ ਹੈ", "person": "Nana", "day": "day_after_tomorrow", "part": "morning"},
+  {"said": "ਦਾਦੀ ਨਾਲ ਐਤਵਾਰ ਨੂੰ 7 ਵਜੇ ਤੋਂ ਬਾਅਦ ਗੱਲ ਕਰਨੀ ਹੈ", "person": "Dadi", "day": "sunday", "after": "19:00"},
+  {"said": "ਰੀਆ ਨਾਲ ਸੋਮਵਾਰ ਸ਼ਾਮ 6 ਵਜੇ ਅੱਧਾ ਘੰਟਾ ਗੱਲ ਕਰਨੀ ਹੈ", "person": "Riya", "minutes": 30, "day": "monday", "at": "18:00"},
+  {"said": "ਦਾਦੀ ਨਾਲ ਐਤਵਾਰ ਛੱਡ ਕੇ ਕਿਸੇ ਵੀ ਦਿਨ ਗੱਲ ਕਰਨੀ ਹੈ", "person": "Dadi", "not_days": ["sunday"]},
+  {"said": "ਦਾਦੀ ਨੂੰ ਹੁਣੇ ਫ਼ੋਨ ਕਰੋ", "intent": "start_now", "person": "Dadi", "by": "phone"},
+  {"said": "ਮੈਨੂੰ ਦਾਦੀ ਦੀ ਬਹੁਤ ਯਾਦ ਆਉਂਦੀ ਹੈ", "person": "Dadi"},
+  {"said": "ਦਾਦੀ ਨੂੰ ਦੱਸੋ ਕਿ ਮੈਂ ਘਰ ਪਹੁੰਚ ਗਿਆ", "intent": "send_thought", "person": "Dadi", "words_to_send": "ਮੈਂ ਘਰ ਪਹੁੰਚ ਗਿਆ"},
+  {"said": "ਦਾਦਾ ਜੀ ਨਾਲ ਗੱਲ ਕਰਨੀ ਹੈ", "name_said": "ਦਾਦਾ ਜੀ"},
+  {"said": "ਕਿਸੇ ਨਾਲ ਗੱਲ ਕਰਨ ਦਾ ਮਨ ਹੈ"},
+  {"said": "ਮੈਨੂੰ ਕੱਲ੍ਹ ਸ਼ਾਮ 6 ਵਜੇ ਦਵਾਈ ਲੈਣ ਦੀ ਯਾਦ ਕਰਾਉਣਾ", "intent": "remind", "day": "tomorrow", "at": "18:00", "remind_of": "ਦਵਾਈ ਲੈਣ"},
+  {"said": "ਕੱਲ੍ਹ ਮੇਰਾ ਕੀ ਪ੍ਰੋਗਰਾਮ ਹੈ?", "intent": "see_calendar", "day": "tomorrow"},
+  {"said": "ਹਰ ਐਤਵਾਰ ਦਾਦੀ ਨਾਲ ਗੱਲ ਕਰਨੀ ਹੈ", "person": "Dadi", "day": "sunday", "repeats": "weekly"},
+  {"said": "Dadi naal kal shaam nu gal karni hai", "person": "Dadi", "day": "tomorrow", "part": "evening"},
+  {"said": "ਨਹੀਂ, ਸੋਮਵਾਰ ਨੂੰ", "after_saying": "ਰੀਆ ਨਾਲ ਐਤਵਾਰ ਨੂੰ ਗੱਲ ਕਰਨੀ ਹੈ", "person": "Riya", "day": "monday"}
+]

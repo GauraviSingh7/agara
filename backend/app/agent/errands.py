@@ -14,7 +14,10 @@ from uuid import UUID
 
 from app.voice.context import Person
 
+from .in_person import asks_to_meet
+from .names import in_order
 from .plain_words import hour_said, is_again_and_again, without_words
+from .punjabi import in_hindi
 from .repeats import first_day_of, repeats_said, without_when
 from .times import Day, Part, When
 from .understand import (
@@ -42,7 +45,8 @@ _NEXT_FREE = re.compile(
 )
 _CALL = re.compile(r"\b(?:call|ring|phone|talk to|baat)\b|कॉल|फ़ोन|फोन|बात", re.IGNORECASE)
 _NOTE_THIS = re.compile(
-    r"^\W*(?:please\s+)?(?:note\s+kar\s*(?:lo|lena|do)|note\s+(?:this|down)|नोट\s+कर\s*(?:लो|लेना|दो))[\s,:-]+",
+    r"^\W*(?:please\s+)?(?:note\s+kar\s*(?:lo|lena|do)|note\s+(?:this|down)|नोट\s+कर\s*(?:लो|लेना|दो)"
+    r"|ਨੋਟ\s+ਕਰ\s*(?:ਲਓ|ਲਵੋ|ਲੈਣਾ|ਦਿਓ))[\s,:-]+",
     re.IGNORECASE,
 )
 _WAKES = re.compile(
@@ -52,15 +56,15 @@ _WAKES = re.compile(
 
 def when_free(said: str) -> bool:
     """Only the speaker's own availability, never 'when Dadi is free'."""
-    return _NEXT_FREE.search(said) is not None
+    return _NEXT_FREE.search(in_hindi(said)) is not None
 
 
 def is_call(what: str) -> bool:
-    return _CALL.search(what) is not None
+    return _CALL.search(in_hindi(what)) is not None
 
 
 def asks_to_be_reminded(said: str) -> bool:
-    return _REMIND_ME.search(said) is not None
+    return _REMIND_ME.search(in_hindi(said)) is not None
 
 
 async def understand_all(
@@ -74,6 +78,9 @@ async def understand_all(
 ) -> Request:
     """An errand, or else a request to talk. See `understand` for the rest."""
     is_errand = earlier is not None and earlier.intent in ERRANDS
+    if not asks_to_be_reminded(said) and asks_to_meet(said) and in_order(said, people):
+        # In Punjabi the AI takes "Riya ਨੂੰ ਮਿਲਣਾ ਹੈ" for more about the reminder that was just made.
+        is_errand = False
     if asks_to_be_reminded(said):
         if is_errand and earlier.when != When():
             # The last one has its time, so this is another one and never takes its place.
@@ -101,7 +108,7 @@ async def _errand(
         message += f"<new_words>{said}</new_words>"
     filled = await reader.fill_in(_form(), _instructions(now), message)
     intent = filled.get("intent")
-    if intent not in ERRANDS and (_WAKES.search(said) or _NOTE_THIS.search(said)):
+    if intent not in ERRANDS and (_WAKES.search(in_hindi(said)) or _NOTE_THIS.search(said)):
         intent = "remind"
     if intent not in ERRANDS:
         return None
