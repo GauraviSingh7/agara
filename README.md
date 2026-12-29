@@ -20,7 +20,16 @@ Life gets busy. The call with Dadi slips to next week, and Riya's birthday sneak
 
 ## Try it in five minutes
 
-On the public address, [agara-demo.fly.dev](https://agara-demo.fly.dev):
+**The quickest way, with no sign-in:** open [agara-demo.fly.dev/demo](https://agara-demo.fly.dev/demo). You are Aarav, with a full week, a board and five people: Riya, Kabir and Meera have the app, Dadi only has WhatsApp, and Nana has a basic phone. Press **What to try** at the top for lines to send:
+
+- Ask for a call with Kabir. The two agents compare calendars, and his agrees by itself.
+- Ask Meera, then switch to **Meera** at the top and answer, in Hindi.
+- Ask for Dadi, get her link and open it, to hear and answer it as she would.
+- On **Board**, watch a film with Riya. On **Explore**, see what your friends put up.
+
+Everyone in it is made up, each visitor gets their own copy, and nothing is kept. The calendars are samples, so **Join the call** opens a page of ours in place of Google Meet.
+
+**With your own account**, on [agara-demo.fly.dev](https://agara-demo.fly.dev):
 
 1. Press **Continue with Google**.
 2. Name your agent, tick the Sarvam box and press **Start talking**.
@@ -285,6 +294,7 @@ backend/
       reminders/      what people asked to be reminded of
       thoughts/       voice notes, photos and written lines
       guest/          links that open without an account
+    demo/             the made-up people at /demo, apart from every real account
     mcp/              tools for other AI apps, not switched on yet
     db/               runs the database files
   db/migrations/      numbered SQL, including who may read each row

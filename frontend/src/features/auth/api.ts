@@ -2,6 +2,10 @@ import { request } from "../../voice/http";
 
 export interface Login {
   is_demo: boolean;
+  /** This is /demo, where each visitor gets made-up people of their own. */
+  is_visitor_demo?: boolean;
+  /** There is a demo at /demo to offer. */
+  has_visitor_demo?: boolean;
   supabase_url: string;
   supabase_key: string;
 }

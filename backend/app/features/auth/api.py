@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from app.core.auth import CurrentUser, get_current_user
-from app.core.config import get_settings
+from app.core.config import Settings
 
 from . import service
 from .models import Account, AccountOut, LoginOut, MeOut, SetupIn
@@ -30,10 +30,12 @@ async def ready_user(me: Me, accounts: Accounts) -> UUID:
 
 
 @router.get("/login")
-async def how_to_sign_in() -> LoginOut:
-    settings = get_settings()
+async def how_to_sign_in(request: Request) -> LoginOut:
+    settings: Settings = request.app.state.settings
     return LoginOut(
-        is_demo=settings.has_demo_login,
+        is_demo=settings.has_demo_login or settings.is_visitor_demo,
+        is_visitor_demo=settings.is_visitor_demo,
+        has_visitor_demo=settings.public_demo and not settings.is_visitor_demo,
         supabase_url=settings.supabase_url,
         supabase_key=settings.supabase_publishable_key,
     )

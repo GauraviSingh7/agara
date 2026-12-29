@@ -1,8 +1,11 @@
 /** Who is signed in on this phone: a Google account through Supabase, or a made-up person. */
+import { visitSession } from "../demo/visit";
 import type { Login } from "./api";
 
 export interface Session {
   isDemo: boolean;
+  /** A visit to the public demo, which needs no choosing of who to be. */
+  isVisit?: boolean;
   /** They came back from Google without signing in. */
   hasFailed: boolean;
   isSignedIn: () => Promise<boolean>;
@@ -15,6 +18,7 @@ export interface Session {
 }
 
 export async function openSession(login: Login): Promise<Session> {
+  if (login.is_visitor_demo) return visitSession();
   return login.is_demo ? demoSession() : supabaseSession(login);
 }
 

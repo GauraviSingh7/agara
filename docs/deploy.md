@@ -71,6 +71,8 @@ fly deploy --ha=false
 5. `fly status` shows one machine in `sin`, and it is still running after a night.
 6. Sign in on a phone with a Google account that was never a test user.
 
+Open `https://<your address>/demo` in a private window too. It opens as Aarav, with no sign-in.
+
 Then add someone with **Add someone**, ask for a call, open the link in a private window and pick a time.
 
 To have two accounts ask each other in the app, link them: on the first phone choose the person on Home, tap **Link with** under their name, then **Invite**, and send the link to the second phone. Answer it there, then say yes on the first phone. Until then, everyone you add gets a link for each request.
@@ -78,6 +80,7 @@ To have two accounts ask each other in the app, link them: on the first phone ch
 ## What protects it
 
 - **The demo login can't run there.** The app refuses to start when `PUBLIC_URL` is a public address and login is not set up. In the image, `APP_ENV` is `production` from the start.
+- **`/demo` is something else, and is safe there.** With `PUBLIC_DEMO=true`, a second copy of the app runs at `/demo` with made-up people, no database and no Google keys. Each visitor gets people of their own, and nobody signs in as anyone real. It is kept in memory, so a restart or deploy ends every visit. All visitors together spend at most `SARVAM_DEMO_DAILY_RUPEES` a day, on top of `SARVAM_DAILY_RUPEES`. After that, people tap a name instead of being understood.
 - **It refuses to start without `https`** in `PUBLIC_URL`, as links to WhatsApp are made with it.
 - **The list of all addresses (`/docs`) is off** outside development.
 - `.env` never gets into the image, and the app runs as a user who can't change its own files.

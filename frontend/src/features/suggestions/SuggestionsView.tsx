@@ -1,3 +1,4 @@
+import { base } from "../../voice/base";
 import { useState } from "react";
 import "./suggestions.css";
 import { whenOf } from "../../voice/when";
@@ -88,7 +89,7 @@ export function SuggestionsView({ messageId, card, isBusy, run }: SuggestionsVie
       {!card.mine && <ChooserView card={card} isBusy={isBusy} run={run} />}
       <WhyNot />
       {card.asks_tastes && (
-        <a href="/settings#tastes" className="suggestion__tastes">
+        <a href={`${base()}/settings#tastes`} className="suggestion__tastes">
           {words.tellTastes}
         </a>
       )}

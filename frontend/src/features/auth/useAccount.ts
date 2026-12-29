@@ -9,6 +9,8 @@ export interface SignedIn {
   me: Me;
   save: (setup: Setup) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Only in the public demo: be someone else in it, or start again. */
+  be?: (person?: string) => Promise<void>;
 }
 
 export type AccountState =
@@ -17,6 +19,8 @@ export type AccountState =
   | {
       step: "signedOut";
       isDemo: boolean;
+      isVisit: boolean;
+      hasVisitorDemo: boolean;
       hasFailed: boolean;
       signIn: (person?: string) => Promise<void>;
     }
@@ -30,6 +34,7 @@ type Step =
 export function useAccount(): AccountState {
   const [now, setNow] = useState<Step>({ step: "opening" });
   const session = useRef<Session | null>(null);
+  const hasVisitorDemo = useRef(false);
   const [tries, setTries] = useState(0);
 
   const look = useCallback(async () => {
@@ -55,7 +60,9 @@ export function useAccount(): AccountState {
     const open = async () => {
       setNow({ step: "opening" });
       try {
-        const opened = await openSession(await getLogin());
+        const login = await getLogin();
+        hasVisitorDemo.current = login.has_visitor_demo ?? false;
+        const opened = await openSession(login);
         if (isGone) return;
         session.current = opened;
         setSignedInHeaders(opened.headers);
@@ -86,6 +93,8 @@ export function useAccount(): AccountState {
         ...now,
         step: "signedOut",
         isDemo: session.current?.isDemo ?? false,
+        isVisit: session.current?.isVisit ?? false,
+        hasVisitorDemo: hasVisitorDemo.current,
         signIn: async (person) => {
           await session.current?.signIn(person);
           // With Google the page is already leaving, and comes back signed in.
@@ -101,6 +110,12 @@ export function useAccount(): AccountState {
           await session.current?.signOut();
           setNow({ step: "signedOut", hasFailed: false });
         },
+        be: session.current?.isVisit
+          ? async (person) => {
+              await session.current?.signIn(person);
+              await look();
+            }
+          : undefined,
       };
   }
 }

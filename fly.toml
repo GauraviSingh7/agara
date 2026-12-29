@@ -8,6 +8,9 @@ primary_region = "sin"
   PUBLIC_URL = "https://agara-demo.fly.dev"
   SARVAM_DAILY_RUPEES = "50"
   SARVAM_DAILY_RUPEES_EACH = "15"
+  # Anyone can try the app at /demo, with made-up people and no sign-in. It spends its own rupees.
+  PUBLIC_DEMO = "true"
+  SARVAM_DEMO_DAILY_RUPEES = "50"
 
 [deploy]
   # Runs before anything is replaced. If it fails, the old version stays up.

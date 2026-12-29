@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Awaitable, Callable
 from functools import partial
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import FastAPI
@@ -170,7 +171,8 @@ def _files(settings: VoiceSettings) -> Files:
         )
     if not settings.is_development:
         raise RuntimeError("Voice needs Supabase Storage outside development.")
-    return LocalFiles(settings.local_files_dir)
+    under = urlsplit(settings.public_url).path.rstrip("/")
+    return LocalFiles(settings.local_files_dir, under)
 
 
 def _serve_local_files(app: FastAPI, files: LocalFiles) -> None:

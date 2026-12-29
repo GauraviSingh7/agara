@@ -136,7 +136,13 @@ def test_login_never_shows_the_service_key(make, monkeypatch):
     get_settings.cache_clear()
     answer = make().get("/v1/login")
     get_settings.cache_clear()
-    assert answer.json() == {"is_demo": True, "supabase_url": "", "supabase_key": ""}
+    assert answer.json() == {
+        "is_demo": True,
+        "is_visitor_demo": False,
+        "has_visitor_demo": False,
+        "supabase_url": "",
+        "supabase_key": "",
+    }
 
 
 def test_the_app_refuses_to_start_without_a_login(tmp_path):
