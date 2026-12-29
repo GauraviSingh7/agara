@@ -1,8 +1,8 @@
 """What can be told from the words themselves, where the AI often gets it wrong.
 
 More fields in the AI's form made it worse at the ones it had, so these are looked for in code.
-They know English, and Hindi and Punjabi in both scripts. For other languages the AI's own answer
-stands.
+They know English, and Hindi, Punjabi and Marathi in both scripts. For other languages the AI's
+own answer stands.
 """
 
 import re
@@ -11,12 +11,13 @@ from datetime import date, time, timedelta
 from app.voice.context import Person
 
 from .names import MORE, any_of, names_in
-from .punjabi import in_hindi
 from .times import Day, Part
+from .twins import in_hindi
 
 MAX_DAYS_AHEAD = 60
 PRONOUNS = {"her", "him", "them", "usse", "unse", "use", "unko", "usko"}
 PRONOUNS |= {"उससे", "उनसे", "उसे", "उन्हें", "उनको", "उसको"}
+PRONOUNS |= {"तिला", "त्याला", "त्यांना", "तिच्याशी", "त्याच्याशी", "त्यांच्याशी"}
 PRONOUNS |= {"ਉਸ", "ਉਸਨੂੰ", "ਉਸ ਨੂੰ", "ਉਹਨੂੰ", "ਉਸ ਨਾਲ", "ਉਹਨਾਂ", "ਉਨ੍ਹਾਂ", "ਉਨ੍ਹਾਂ ਨੂੰ", "ਉਨ੍ਹਾਂ ਨਾਲ"}
 # The AI mixes up "kal" and "parso" now and then, so these words are settled in code.
 NEAR_DAYS: dict[Day, set[str]] = {
@@ -169,7 +170,7 @@ _KNOWN_LETTERS = re.compile(r"[\x00-\x7f\u0900-\u097f\u0a00-\u0a7f\u2010-\u2026]
 
 
 def says_no_today(said: str) -> bool:
-    """True when nothing they said means today or soon, in English, Hindi or Punjabi."""
+    """True when nothing they said means today or soon, in a language the rules know."""
     return bool(_KNOWN_LETTERS.fullmatch(said)) and not known_words(said) & TODAY_OR_SOON
 
 

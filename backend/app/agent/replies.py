@@ -3,7 +3,7 @@
 import re
 
 from .plain_words import known_words
-from .punjabi import in_hindi
+from .twins import in_hindi
 
 _YES = {
     "yes", "yeah", "yep", "yup", "ok", "okay", "sure", "haan", "han", "haa", "ha", "ji", "theek",

@@ -13,9 +13,9 @@ from app.voice.context import Person
 
 from .names import names_in
 from .plain_words import hour_said, hour_said_after
-from .punjabi import in_hindi
 from .relatives import are_different
 from .times import WEEKDAYS, Part, When
+from .twins import in_hindi
 from .understand import NOBODY, Reader, one_of_kind, only_their_words, text_of, when_of
 
 What = Literal["remember", "recall", "forget"]
@@ -34,7 +34,7 @@ _LOOKS_LIKE_IT = re.compile(
 _ASKS_FOR_REMINDER = re.compile(
     r"\b(remind|remember\s+to|let\s+me\s+forget|note|yaad\s+dil)|याद\s+दिल|नोट", re.IGNORECASE
 )
-_AND = re.compile(r"\s+(?:and|but|aur|lekin|par|और|लेकिन|पर|ਅਤੇ|ਤੇ|ਪਰ)\s+", re.IGNORECASE)
+_AND = re.compile(r"\s+(?:and|but|aur|lekin|par|और|लेकिन|पर|ਅਤੇ|ਤੇ|ਪਰ|आणि|पण)\s+", re.IGNORECASE)
 # Words for the person talked about last, and what follows their name instead.
 _SHE = [
     (re.compile(r"\b(her|his|their)(?=\s+(birthday|anniversary))", re.IGNORECASE), "'s"),
@@ -45,7 +45,7 @@ _SHE = [
     (
         re.compile(
             r"\b(unko|usko|unhe|unhen)\b|(?<!\S)(उनको|उसको|उन्हें|उसे)(?!\S)"
-            r"|(?<!\S)(ਉਸਨੂੰ|ਉਸ ਨੂੰ|ਉਹਨੂੰ|ਉਨ੍ਹਾਂ ਨੂੰ)(?!\S)",
+            r"|(?<!\S)(ਉਸਨੂੰ|ਉਸ ਨੂੰ|ਉਹਨੂੰ|ਉਨ੍ਹਾਂ ਨੂੰ|तिला|त्याला|त्यांना)(?!\S)",
             re.IGNORECASE,
         ),
         " ko",

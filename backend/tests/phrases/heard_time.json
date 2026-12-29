@@ -15,5 +15,7 @@
   {"said": "ख़ुश रहो बेटा, बहुत अच्छा लगा", "none": true},
   {"said": "Diwali kab hai is saal?", "none": true},
   {"said": "ਐਤਵਾਰ ਸ਼ਾਮ ਨੂੰ ਫ਼ੋਨ ਕਰੀਂ ਪੁੱਤ", "day": "sunday", "part": "evening"},
-  {"said": "ਸ਼ਨੀਵਾਰ ਨੂੰ ਨਹੀਂ, ਮੈਂ ਵਿਆਹ 'ਤੇ ਜਾਣਾ ਹੈ", "day": "saturday", "is_busy_then": true}
+  {"said": "ਸ਼ਨੀਵਾਰ ਨੂੰ ਨਹੀਂ, ਮੈਂ ਵਿਆਹ 'ਤੇ ਜਾਣਾ ਹੈ", "day": "saturday", "is_busy_then": true},
+  {"said": "रविवारी संध्याकाळी फोन कर बाळा", "day": "sunday", "part": "evening"},
+  {"said": "शनिवारी नको, मला लग्नाला जायचंय", "day": "saturday", "is_busy_then": true}
 ]

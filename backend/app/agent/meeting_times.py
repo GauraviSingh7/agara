@@ -10,8 +10,8 @@ from typing import Literal
 
 from app.features.moments.models import Window
 
-from .punjabi import in_hindi
 from .times import DAY_ENDS, PARTS, When, windows_for
+from .twins import in_hindi
 
 Meal = Literal["breakfast", "lunch", "coffee", "dinner"]
 

@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta, tzinfo
 from typing import Literal, get_args
 
 from .plain_words import MONTHS, MONTHS_HINDI, days_in, is_again_and_again
-from .punjabi import in_hindi
+from .twins import in_hindi
 
 Repeats = Literal["daily", "weekdays", "weekly", "monthly", "yearly"]
 REPEATS: tuple[Repeats, ...] = get_args(Repeats)
@@ -40,7 +40,9 @@ _WHEN_FIRST = re.compile(
     r"|subah|dopahar|shaam|raat|सुबह|दोपहर|शाम|रात|(?:at\s+)?\d{1,2}(?::\d\d)?\s*(?:am|pm|baje|बजे)"
     r"|(?:ki\s+|की\s+)?\d{1,2}\s*(?:tareekh|tarikh|तारीख)|ko|को|mein|में"
     r"|ਹਰ\s+\S+|ਰੋ(?:ਜ਼|ਜ਼?)|(?:ਕੱਲ੍ਹ|ਅੱਜ|ਪਰਸੋਂ)(?=\s+(?:ਸਵੇਰੇ|ਦੁਪਹਿਰ|(?:ਸ਼|ਸ਼?)ਾਮ|ਰਾਤ|\d))|ਸਵੇਰੇ|ਦੁਪਹਿਰੇ?|(?:ਸ਼|ਸ਼?)ਾਮ(?:ੀਂ)?"
-    r"|ਰਾਤ(?:ੀਂ)?|\d{1,2}(?::\d\d)?\s*ਵਜੇ|ਨੂੰ|ਵਿੱਚ)\s+(?=\S)",
+    r"|ਰਾਤ(?:ੀਂ)?|\d{1,2}(?::\d\d)?\s*ਵਜੇ|ਨੂੰ|ਵਿੱਚ"
+    r"|(?:दर|प्रत्येक)\s+\S+|दररोज|(?:उद्या|परवा)(?=\s+(?:सकाळी|दुपारी|संध्याकाळी|रात्री|\d))"
+    r"|सकाळी|दुपारी|संध्याकाळी|रात्री|\d{1,2}(?::\d\d)?\s*वाजता)\s+(?=\S)",
     re.IGNORECASE,
 )
 _BIRTHDAY = re.compile(

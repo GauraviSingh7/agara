@@ -15,10 +15,10 @@ from app.voice.context import Person
 
 from .names import one_named
 from .plain_words import LAST_TIME, LIKING, days_in, is_late, known_words, part_said
-from .punjabi import in_hindi
 from .relatives import is_someone_else
 from .shifts import says_same_time
 from .times import Day, Part, When
+from .twins import in_hindi
 from .understand import Reader, one_of_kind, only_their_words, text_of, when_of
 
 # "late" is for "I'll be ten minutes late", which leaves the call as it is. The AI takes that for a
