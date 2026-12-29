@@ -16,7 +16,7 @@ chat   ─► POST /v1/chat/messages ─► Saaras (if spoken) ─► Sarvam-105
 
 - **The real voice never waits for AI.** If Sarvam is down, the link still opens and the voice still plays. In the chat, people tap a name instead.
 - **The AI only fills in a form.** Code checks every field, compares the times and asks who is meant when it isn't sure (`app/agent`).
-- **Meeting in person** is its own way, next to Google Meet and the phone (`in_person`). A word rule in English, Hindi, Marathi and Punjabi decides (`agent/in_person.py`, where any word for a call wins), and only then is a second short form asked where (`agent/outings.py`). The place must be their own words, and "my house" is settled by code, so the other person reads it as your home.
+- **Meeting in person** is its own way, next to Google Meet and the phone (`in_person`). A word rule, which reads all 11 languages, decides (`agent/in_person.py`, where any word for a call wins), and only then is a second short form asked where (`agent/outings.py`). The place must be their own words, and "my house" is settled by code, so the other person reads it as your home.
   - A meeting is 90 minutes unless they say, meals are offered at meal hours, and 30 minutes are kept free on both sides. We don't know the real travel time.
   - No agent ever agrees to a meeting by itself, there is no Meet link, and it is never planned every week. Someone who can only be rung gets "call to agree on it".
   - The plan card can change the place, or turn it into a call instead. The guest page says that it is a meeting, and where. The WhatsApp message and its preview never name the place.
@@ -36,7 +36,7 @@ uv run python -m app.agent.check_phrases                     # about 210 sentenc
 uv run uvicorn app.voice.dev:app
 ```
 
-- <http://localhost:8000/chat.html> is Om's chat, and <http://localhost:8000/chat.html?as=riya> is Riya's. Open both side by side. Add `&lang=hi` (or `?lang=hi`) for Hindi, `lang=mr` for Marathi and `lang=pa` for Punjabi.
+- <http://localhost:8000/chat.html> is Om's chat, and <http://localhost:8000/chat.html?as=riya> is Riya's. Open both side by side. Add `&lang=hi` (or `?lang=hi`) for Hindi, `lang=ta` and so on for the others.
 - <http://localhost:8000/record.html> records a thought without the chat.
 
 ### Keep thoughts after a restart
@@ -77,7 +77,7 @@ context.on_ask.append(their_agent)         # from Vaishnavi
 install_voice(app, context, current_user=current_user)   # current_user returns the user's UUID
 ```
 
-- **Home screen:** `<ChatScreen />` from `features/chat` is the whole chat. It needs no props. Put everyone's cards around it, and wrap the app in `<WordsProvider value={appWordsFor(language)}>` for Hindi, Marathi and Punjabi.
+- **Home screen:** `<ChatScreen />` from `features/chat` is the whole chat. It needs no props. Put everyone's cards around it, and wrap the app in `<WordsProvider value={appWordsFor(language)}>` for the languages that come with the app. The others are fetched first, as `App.tsx` does with `useAppWords`.
 - **Login:** call `setSignedInHeaders` from `voice/http.ts` once with the login header.
 - **Database:** `make_pool(url)` in `app/db/pool.py` gives the pool; open it in the app's `lifespan`, as `app/voice/dev.py` does. `python -m app.db.migrate` runs every file in `db/migrations` once, in number order. It is written for Supabase too, but not tried there yet. Use Supabase's direct or session connection. `0001` and `0005` name the foreign keys to add once `people` exists.
 - **Other screens:** `/thought/new` can show `<RecordScreen person={...} myName={...} />`. The guest page is its own entry, `guest.html`.
@@ -163,7 +163,7 @@ A voice note is written down first of all, so a spoken "हाँ" or "नही
 ### What comes back by itself
 
 - **Reminders** repeat every day, Monday to Friday, every week, month or year (`agent/repeats.py`). The next one is a row of its own, made when this one rings or is ticked off, so a server that was off for a week doesn't catch up on each day. "Stop the medicine reminder" ends it.
-- **A birthday** the agent is told, in English, Hindi, Marathi or Punjabi, also becomes a reminder at 9 in the morning of that day, every year. Forgetting it stops that. Its words are then in the `reminders` table too, which is not encrypted.
+- **A birthday** the agent is told, in any of the 11 languages, also becomes a reminder at 9 in the morning of that day, every year. Forgetting it stops that. Its words are then in the `reminders` table too, which is not encrypted.
 - **A call every week:** "Dadi every Sunday at 6" (`features/moments/weekly.py`). Once this week's is over, the asker's agent asks for the next one, at the same hour or else another time that day. Nobody is signed up for anything: the other person answers each week, and either of the two can stop it. Someone with no app is only asked after the sender says yes again, as the sender sends the link.
 - "Every other day", two days a week, and a call every day can't be done. The card then says that it is only for the next one.
 
@@ -222,10 +222,10 @@ English and Hindi are what people see on the guest page. The other nine language
 - **To try the drafts:** `npm run dev`, or `VITE_DRAFT_LANGUAGES=true npm run build`.
 - **To have them checked:** hand out [translation-check.md](translation-check.md). `npm run translation-sheet` makes it again from the files.
 - **To switch one on:** change `isChecked: false` to `true` in its file, and build.
-- The WhatsApp message and preview are in English, Hindi, Marathi and Punjabi only.
-- The app itself is in Marathi and Punjabi too (`frontend/src/voice/words/mr.ts` and `pa.ts`, and `mr` and `pa` in each feature's `words.ts`). It takes the lines it shares with the guest page from `guest/mr.ts` and `guest/pa.ts`, so a correction there reaches both. An AI wrote these as well, and no native speaker has checked them.
+- The WhatsApp message, preview and invite are in all 11 languages, in `backend/app/voice/messages.json`.
+- The app itself is in all 11 languages. Bengali, Marathi and Punjabi come with it (`voice/words/bn.ts` and so on, and a part of each feature's `words.ts`). Gujarati, Kannada, Malayalam, Odia, Tamil and Telugu are each one file in `voice/words/app`, fetched only for someone who reads it. All take the lines they share with the guest page from `words/guest`, so a correction there reaches both. An AI wrote them, and no native speaker has checked them. The first drafts of those six are Sarvam-105B's.
 - "Tell Riya in Punjabi that I'm late" sends it in Punjabi just this once, in any of the 11 languages (`backend/app/agent/language_asked.py`). The card names the language before the yes. A guest page keeps its buttons in the person's own language.
-- The rules that need no AI read Marathi and Punjabi by swapping their words for their Hindi twins (`backend/app/agent/twins.py`, with the words in `marathi.py` and `punjabi.py`). That copy is only looked at, and never kept or sent.
+- The rules that need no AI read every language by swapping its words for their Hindi twins (`backend/app/agent/twins.py`, with the words in a file for each language). That copy is only looked at, and never kept or sent.
 
 To see how Sarvam translates what families send, `uv run python -m app.voice.check_translations ta` (in `backend`, any language code) writes 60 sentences and their translations to `backend/.local` for someone to mark. It makes paid calls, a few rupees a language.
 
@@ -271,5 +271,5 @@ Sarvam [limits calls a minute](https://docs.sarvam.ai/api/getting-started/rate-l
 ## Not built
 
 - Bulbul audio is kept with the thought, and not removed after 7 days.
-- The app's interface is in English, Hindi, Marathi and Punjabi. The guest page is in English and Hindi until the other drafts are checked. Thoughts can be carried into all 11 languages.
+- The app's interface is in all 11 languages. The guest page is in English and Hindi until the other drafts are checked. Thoughts can be carried into all 11 languages.
 - A voice note goes to the other person exactly as it was spoken to the agent. "Tell him I got the job" stays "tell him".

@@ -10,6 +10,7 @@ import unicodedata
 
 from app.voice.context import Person
 
+from .alphabets import EACH, FIRST, alphabet_of, in_devanagari
 from .relatives import MARATHI_ENDING, are_different
 
 _CONSONANTS = dict(
@@ -32,9 +33,7 @@ _SPELLINGS = [
     ("aa", "a"), ("ee", "i"), ("ii", "i"), ("oo", "u"), ("uu", "u"), ("w", "v"), ("ph", "f"),
     ("z", "j"), ("x", "ks"), ("q", "k"), ("y", "i"),
 ]  # fmt: skip
-# The alphabets of India are laid out alike, so a letter in any of them has its place in Hindi's.
-_FIRST, _LAST, _EACH = 0x0900, 0x0D7F, 0x80
-_NO_VOWEL_AT = ord(_NO_VOWEL) % _EACH
+_NO_VOWEL_AT = ord(_NO_VOWEL) % EACH
 _BENGALI, _ODIA, _TAMIL = 0x0980, 0x0B00, 0x0B80
 _INDIAN = re.compile("[\u0900-\u0d7f]")
 _WORD = re.compile("[\\w\u0900-\u0d7f\u200c\u200d]+")
@@ -86,7 +85,7 @@ def _without_ending(form: str, nickname: str) -> str | None:
     spelled = _in_english(nickname)
     if not _INDIAN.match(form) or len(spelled) < _LONG_ENOUGH:
         return None
-    if _script(form[0]) == _FIRST:
+    if alphabet_of(form[0]) == FIRST:
         found = MARATHI_ENDING.match(form)
         return found[1] if found and is_name(found[1], nickname) else None
     ends_open = spelled[-1:].casefold() in "aeiouy"
@@ -94,27 +93,15 @@ def _without_ending(form: str, nickname: str) -> str | None:
         # Not in the middle of a letter: "நானும்" is "me too", and not Nana. Only a name that ends in
         # a consonant takes the vowel of its ending: "കബീറിന്" is Kabir.
         is_split = unicodedata.category(form[end]).startswith("M")
-        is_cut_off = is_split and (ends_open or ord(form[end]) % _EACH == _NO_VOWEL_AT)
+        is_cut_off = is_split and (ends_open or ord(form[end]) % EACH == _NO_VOWEL_AT)
         if not is_cut_off and is_name(form[:end], nickname):
             return form[:end]
     return None
 
 
-def _script(letter: str) -> int:
-    return _FIRST + (ord(letter) - _FIRST) // _EACH * _EACH
-
-
-def _in_hindi(form: str) -> str:
-    """Each letter at its place in the Hindi alphabet."""
-    return "".join(
-        chr(ord(letter) - _script(letter) + _FIRST) if _FIRST <= ord(letter) <= _LAST else letter
-        for letter in form
-    )
-
-
 def _letters(name: str) -> str:
     """To compare a name in two alphabets of India: "রিয়া" is "रिया"."""
-    return unicodedata.normalize("NFD", _in_hindi(name)).replace(_NUKTA, "")
+    return unicodedata.normalize("NFD", in_devanagari(name)).replace(_NUKTA, "")
 
 
 def is_name(form: str, nickname: str) -> bool:
@@ -182,8 +169,8 @@ def _in_english(name: str) -> str:
 def _letters(form: str, alike: bool) -> str:
     """Indian letters one by one, as a pattern of English ones. With `alike`, a letter that its
     alphabet uses for several sounds matches each of them."""
-    shared = _ALIKE.get(_script(_INDIAN.search(form)[0]), ()) if alike else ()
-    form = _in_hindi(re.sub("[\u200c\u200d]", "", form))
+    shared = _ALIKE.get(alphabet_of(_INDIAN.search(form)[0]), ()) if alike else ()
+    form = in_devanagari(re.sub("[\u200c\u200d]", "", form))
     # A doubled letter is one sound, as `_sound` has it. Tamil ones are matched as several.
     form = re.sub(f"(.){_NO_VOWEL}(?=\\1)", "", form)
     sound = ""

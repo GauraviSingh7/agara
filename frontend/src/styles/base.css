@@ -25,6 +25,8 @@ p,
 dl,
 dd,
 figure {
+  /* A Telugu or Malayalam word can be wider than a small phone. */
+  overflow-wrap: break-word;
   margin: 0;
 }
 

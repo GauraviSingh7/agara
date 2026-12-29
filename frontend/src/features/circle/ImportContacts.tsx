@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AppNav } from "../../ui/AppNav";
 import { useWords } from "../../voice/words";
+import { languageOf } from "../../voice/words/app";
 import { LANGUAGES } from "../auth/SetupScreen";
 import { addContacts, connectContacts, heldContacts, type Contact, type Imported } from "./api";
 import { useCircleWords } from "./words";
@@ -15,7 +16,7 @@ export async function startImport(): Promise<void> {
 /** The list from Google: tick who to add. Only they are kept, through the same checks as by hand. */
 export function ImportContacts() {
   const words = useCircleWords();
-  const { locale } = useWords();
+  const locale = languageOf(useWords().locale);
   const [query] = useSearchParams();
   const status = query.get("contacts");
   const [contacts, setContacts] = useState<Contact[] | null>(null);

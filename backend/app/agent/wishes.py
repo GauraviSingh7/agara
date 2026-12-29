@@ -25,10 +25,16 @@ _KINDS = [
     )
 ]
 _JOINED = re.compile(r"\b(and|also|then|plus|aur|phir|but)\b|और|फिर|[.;!?,।]\s*\S", re.IGNORECASE)
-_AND = re.compile(r"(?<!\S)(?:and|aur|और|ਅਤੇ|ਤੇ|आणि)(?!\S)", re.IGNORECASE)
+# "And", in the languages that are read with Hindi's rules.
+_ANDS = "ਅਤੇ|ਤੇ|आणि|আর|এবং|અને|ಮತ್ತು|കൂടാതെ|പിന്നെ|ଏବଂ|ଓ|மற்றும்|மேலும்|మరియు|ఇంకా"
+_AND = re.compile(
+    rf"(?<!\S)(?:and|aur|और|{_ANDS})(?!\S)",
+    re.IGNORECASE,
+)
 _HAS_WORDS = re.compile(r"\w")
 _BEGINS = re.compile(
-    r"^(?:and|also|then|plus|aur|phir|but|और|फिर|ਅਤੇ|ਤੇ|ਫਿਰ|आणि|मग|[\s,.;।])+\s*", re.IGNORECASE
+    rf"^(?:and|also|then|plus|aur|phir|but|और|फिर|ਫਿਰ|मग|{_ANDS}|[\s,.;।])+\s*",
+    re.IGNORECASE,
 )
 
 

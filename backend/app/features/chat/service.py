@@ -42,6 +42,7 @@ from app.voice.context import Person, VoiceContext
 from app.voice.errors import NotFound, Refused
 from app.voice.files import mime_of
 from app.voice.media import voice_extension
+from app.voice.messages import messages_in
 from app.voice.sarvam import DAILY_LIMIT, SpeechError
 
 from . import suggest
@@ -85,21 +86,6 @@ log = logging.getLogger("agara.chat")
 # More than this is too much to read in a chat.
 MOST_EVENTS = 20
 
-# Sent with the times when they type "yes" and have not written a line of their own.
-USUAL_LINE = {
-    "hi-IN": "हम कब बात कर सकते हैं? जो समय ठीक लगे, चुन लीजिए।",
-    "mr-IN": "आपण कधी बोलू शकतो? जी वेळ सोयीची असेल, ती निवडा.",
-    "pa-IN": "ਅਸੀਂ ਕਦੋਂ ਗੱਲ ਕਰ ਸਕਦੇ ਹਾਂ? ਜੋ ਸਮਾਂ ਠੀਕ ਲੱਗੇ, ਚੁਣ ਲਓ।",
-    "bn-IN": "আমরা কখন কথা বলতে পারি? যে সময়টা সুবিধা, বেছে নিন।",
-    "en-IN": "When can we talk? Pick a time that suits you.",
-}
-USUAL_LINE_TO_MEET = {
-    "hi-IN": "हम कब मिल सकते हैं? जो समय ठीक लगे, चुन लीजिए।",
-    "mr-IN": "आपण कधी भेटू शकतो? जी वेळ सोयीची असेल, ती निवडा.",
-    "pa-IN": "ਅਸੀਂ ਕਦੋਂ ਮਿਲ ਸਕਦੇ ਹਾਂ? ਜੋ ਸਮਾਂ ਠੀਕ ਲੱਗੇ, ਚੁਣ ਲਓ।",
-    "bn-IN": "আমরা কখন দেখা করতে পারি? যে সময়টা সুবিধা, বেছে নিন।",
-    "en-IN": "When can we meet? Pick a time that suits you.",
-}
 
 
 @dataclass(frozen=True)
@@ -191,8 +177,9 @@ async def _reply(
         request = proposed.card.request
         if request.voice_id is None:
             language = (await ctx.directory.profile(mine.owner_id)).language
-            lines = USUAL_LINE_TO_MEET if request.meeting else USUAL_LINE
-            usual = lines.get(language, lines["en-IN"]) if proposed.card.options else None
+            lines = messages_in(language)
+            usual = lines.line_to_meet if request.meeting else lines.line
+            usual = usual if proposed.card.options else None
             words = request.words_to_send or usual
             if words is None:
                 return proposed.card, None
@@ -736,22 +723,13 @@ def _why(error: SpeechError) -> WhyWho:
     return {DAILY_LIMIT: "daily_limit", "nothing_heard": "not_heard"}.get(error.reason, "no_answer")
 
 
-# What the reminder says, in the owner's language.
-_CALL_WORDS = {
-    "hi-IN": "{name} को फ़ोन करें",
-    "mr-IN": "{name} यांना फोन करा",
-    "pa-IN": "{name} ਨੂੰ ਫ਼ੋਨ ਕਰੋ",
-    "bn-IN": "{name}-কে ফোন করুন",
-}
-
-
 async def _remind_to_call(
     ctx: VoiceContext, owner_id: UUID, person: Person, at: datetime
 ) -> Reminder:
     """For someone who can only be rung. One at a time for each person: a new good time takes
     the place of the one before."""
     language = (await ctx.directory.profile(owner_id)).language
-    what = _CALL_WORDS.get(language, "Call {name}").format(name=person.nickname)
+    what = messages_in(language).call.format(name=person.nickname)
     reminder = Reminder(
         id=uuid5(owner_id, f"call {person.id} at {at.isoformat()}"),
         owner_id=owner_id,

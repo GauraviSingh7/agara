@@ -22,14 +22,19 @@ Where = Literal["named", "near", "my_home", "their_home", "online", "not_said"]
 
 _HOME = r"(?:house|flat|place|home)"
 _MY_HOME = re.compile(
-    rf"\bmy\s+{_HOME}\b|(?<!\w)(?:mere|hamare)\s+(?:ghar|yahan|yahaan)\b|(?:मेरे|हमारे)\s+घर|(?:ਮੇਰੇ|ਸਾਡੇ)\s+ਘਰ|(?:माझ्या|आमच्या)\s+घरी"
-    r"|(?:আমার|আমাদের)\s+বাড়ি",
+    rf"\bmy\s+{_HOME}\b|(?<!\w)(?:mere|hamare)\s+(?:ghar|yahan|yahaan)\b|(?:मेरे|हमारे)\s+घर|(?:ਮੇਰੇ|ਸਾਡੇ)\s+ਘਰ"
+    r"|(?:माझ्या|आमच्या)\s+घरी|(?:আমার|আমাদের)\s+বাড়ি"
+    r"|(?:મારા|અમારા)\s+ઘરે|(?:ನನ್ನ|ನಮ್ಮ)\s+ಮನೆ|(?:എന്റെ|ഞങ്ങളുടെ)\s+വീട്"
+    r"|(?:ମୋ|ଆମ)\s+ଘର|(?:என்|எங்கள்|எங்க)\s+வீட்|(?:మా|నా)\s+ఇం",
     re.IGNORECASE,
 )
 _THEIR_HOME = re.compile(
     rf"\b(?:her|his|their)\s+{_HOME}\b|\b(?:uske|unke)\s+ghar\b|(?:उसके|उनके)\s+घर"
     r"|(?:ਉਸਦੇ|ਉਹਦੇ|(?:ਉਸ|ਉਨ੍ਹਾਂ)\s+ਦੇ)\s+ਘਰ|(?:तिच्या|त्याच्या|त्यांच्या)\s+घरी"
-    r"|(?:ওর|ওঁর|ওদের|ওঁদের|তাঁর|তার)\s+বাড়ি",
+    r"|(?:ওর|ওঁর|ওদের|ওঁদের|তাঁর|তার)\s+বাড়ি"
+    r"|(?:તેમના|તેના|એમના|એના)\s+ઘરે|(?:ಅವರ|ಅವಳ|ಅವನ)\s+ಮನೆ"
+    r"|(?:അവരുടെ|അവളുടെ|അവന്റെ)\s+വീട്|(?:ତାଙ୍କ|ତା)\s+ଘର"
+    r"|(?:அவர்கள்|அவங்க|அவர்|அவள்|அவன்)\s+வீட்|(?:వాళ్ల|వారి|ఆమె|అతని)\s+ఇం",
     re.IGNORECASE,
 )
 # "Dadi's house", "Nana ke ghar": whose it is decides what it means.
@@ -39,7 +44,9 @@ _SOMEONES_HOME = re.compile(
     r"|(?:এর|র)\s+বাড়ি)",
     re.IGNORECASE,
 )
-_A_HOME_WORD = re.compile(rf"\b{_HOME}\b|\bghar\b|घर|ਘਰ|বাড়ি", re.IGNORECASE)
+_A_HOME_WORD = re.compile(
+    rf"\b{_HOME}\b|\bghar\b|घर|ਘਰ|বাড়ি|ઘર|ಮನೆ|വീട്|ଘର|வீட்|ఇంట|ఇల్లు", re.IGNORECASE
+)
 _LOOKING = re.compile(r"\b(find|suggest|book)\s+(us\b|me\b|a\b|some\b)", re.IGNORECASE)
 # Words that say when or point somewhere, and so are no place on their own.
 _NOT_A_PLACE = {word for words in (NEAR_DAYS | WEEKDAY_WORDS).values() for word in words}

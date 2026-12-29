@@ -1,8 +1,8 @@
 """What can be told from the words themselves, where the AI often gets it wrong.
 
 More fields in the AI's form made it worse at the ones it had, so these are looked for in code.
-They know English, and Hindi, Punjabi and Marathi in both scripts. For other languages the AI's
-own answer stands.
+They know English and Hindi, typed either way, and through `twins.py` the other languages of
+India that the app speaks.
 """
 
 import re
@@ -166,7 +166,7 @@ TODAY_OR_SOON = NEAR_DAYS["today"] | {"now", "abhi", "this", "later", "day", "so
 # Now, in a little while and quickly.
 TODAY_OR_SOON |= {"der", "jaldi", "अभी", "देर", "जल्दी"}
 # The letters we know these words in. In any other language nobody can tell that "today" is missing.
-_KNOWN_LETTERS = re.compile(r"[\x00-\x7f\u0900-\u097f\u0980-\u09ff\u0a00-\u0a7f\u2010-\u2026]*")
+_KNOWN_LETTERS = re.compile(r"[\x00-\x7f\u0900-\u0dff\u200c-\u2026]*")
 
 
 def says_no_today(said: str) -> bool:
