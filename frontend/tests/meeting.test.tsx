@@ -282,8 +282,8 @@ test("the updates speak of meeting", async () => {
   );
   const updates = within((await screen.findByRole("heading", { name: /Updates/ })).closest("section")!);
   expect(await updates.findByText("Om wants to meet you")).toBeTruthy();
-  expect(updates.getByText(/Riya asked to move your meeting on/)).toBeTruthy();
-  expect(updates.getByText(/Did you and Dadi meet\?/)).toBeTruthy();
+  expect(updates.queryByText(/Riya asked to move your meeting on/)).toBeNull();
+  expect(updates.queryByText(/Did you and Dadi meet\?/)).toBeNull();
 });
 
 test.each([

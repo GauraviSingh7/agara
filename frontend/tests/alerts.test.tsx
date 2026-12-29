@@ -97,3 +97,16 @@ test("when the bell can't be reached, the bar still works", async () => {
   expect(await screen.findByRole("button", { name: "Notifications" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "agara" })).toBeTruthy();
 });
+
+test.each([
+  ["reply", "Om replied to your note."],
+  ["moved", "Om changed your plan."],
+  ["cancelled", "Om cancelled your plan."],
+  ["talked", "Did you and Om talk?"],
+  ["weekly", "Your weekly call with Om is coming up."],
+])("the %s line opens the home chat", async (kind, text) => {
+  found = { unread: 1, items: [{ ...LINKED, kind }] };
+  nav();
+  await userEvent.click(await screen.findByRole("button", { name: "Notifications, 1 new" }));
+  expect(screen.getByText(text).closest("a")?.getAttribute("href")).toBe("/");
+});

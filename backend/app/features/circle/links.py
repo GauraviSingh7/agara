@@ -136,6 +136,7 @@ async def confirm(
         raise Refused("That can't be linked any more. Please look again.")
     # What they once allowed each other, before they were unlinked, is asked for again.
     await _forget_permissions(ctx, nearby, *sides)
+    await alerts.linked(ctx, me, person_id, invite_id)
 
 
 async def undo(

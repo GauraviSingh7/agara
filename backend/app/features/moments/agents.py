@@ -133,8 +133,10 @@ async def other_length(ctx: VoiceContext, user_id: UUID, moment: Moment, minutes
     return await other_times(ctx, user_id, draft, When(), When())
 
 
-async def move(ctx: VoiceContext, moment: Moment, draft: Moment) -> Moment:
+async def move(ctx: VoiceContext, moment: Moment, draft: Moment, actor: UUID) -> Moment:
     """Offer the times in `draft` instead. An agreed time is given up, and leaves the calendars."""
+    if moment.chosen_start:
+        draft = replace(draft, moved_by=actor)
     return await _propose(ctx, draft, gives_up=moment if moment.chosen_start else None)
 
 

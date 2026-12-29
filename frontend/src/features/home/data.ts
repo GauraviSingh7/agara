@@ -2,7 +2,6 @@ import { request } from "../../voice/http";
 import type { TheirItem } from "../board/api";
 import { listMemories, listMessages, type Message, type PlaceOut, type Repeats, type Way } from "../chat/api";
 import { listPeople } from "../circle/api";
-import type { Kind as ThoughtKind } from "../../voice/thought";
 import { showSamples } from "./samples";
 
 /** What the home screen shows, and the one place that decides where it comes from. */
@@ -46,20 +45,12 @@ export interface Reminder {
 }
 
 /**
- * Something that happened, or that needs you, shown in the updates list. These come from your chat and
- * from your agent's nudges, so they are real.
+ * Requests and decisions that still need the reader.
  */
 export type Update = { /** It is about meeting in person, not a call. */ isMeeting?: boolean } & (
   | { id: string; kind: "nudge"; person: string; reason: string }
   | { id: string; kind: "request"; person: string; minutes: number }
-  | { id: string; kind: "thought"; what: ThoughtKind; person: string }
-  | { id: string; kind: "moved"; person: string; start: string | null }
-  | { id: string; kind: "cancelled"; person: string; start: string | null }
   | { id: string; kind: "dropped"; person: string; start: string }
-  /** After a call, the agent is waiting to hear whether they talked. */
-  | { id: string; kind: "talked"; person: string }
-  /** A call that repeats each week is up again, and needs planning. */
-  | { id: string; kind: "weekly"; person: string }
 );
 
 export interface Offer {
@@ -301,7 +292,6 @@ function placeholderUpdates(): Update[] {
   return [
     { id: "sample-nudge", kind: "nudge", person: "Dadi", reason: "You haven't spoken to Dadi in a while" },
     { id: "sample-request", kind: "request", person: "Kabir", minutes: 30 },
-    { id: "sample-voice", kind: "thought", what: "voice", person: "Nana" },
   ];
 }
 
@@ -363,26 +353,10 @@ function updatesFrom(messages: Message[]): Update[] {
       if (card.state === "sent" && !card.mine) {
         updates.push({ id: message.id, kind: "request", person: card.nickname, minutes: 0, isMeeting: true });
       }
-    } else if (card.kind === "thought" && !card.is_mine) {
-      updates.push({ id: message.id, kind: "thought", what: card.thought.kind, person: card.nickname });
-    } else if (card.kind === "move") {
-      const isMeeting = card.way === "in_person";
-      updates.push({ id: message.id, kind: "moved", person: card.nickname, start: card.start, isMeeting });
-    } else if (card.kind === "cancel") {
-      const isMeeting = card.way === "in_person";
-      updates.push({ id: message.id, kind: "cancelled", person: card.nickname, start: card.start, isMeeting });
     } else if (card.kind === "dropped") {
       const isMeeting = card.way === "in_person";
       updates.push({ id: message.id, kind: "dropped", person: card.nickname, start: card.start, isMeeting });
-    } else if (card.kind === "talked") {
-      // Only the newest question about each person, and only while it is unanswered.
-      if (!seen.has(`talked-${card.person_id}`) && card.answer === null) {
-        const isMeeting = card.way === "in_person";
-        updates.push({ id: message.id, kind: "talked", person: card.nickname, isMeeting });
-      }
-      seen.add(`talked-${card.person_id}`);
-    } else if (card.kind === "plan" && card.is_again_this_week) {
-      updates.push({ id: message.id, kind: "weekly", person: card.nickname });
+
     }
   }
   return updates.slice(0, MOST_UPDATES);

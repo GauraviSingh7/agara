@@ -431,14 +431,15 @@ test("if the other person stopped sharing, a stale match cannot start a call", a
   expect(screen.getByRole("button", { name: "Stop sharing with Riya" })).toBeTruthy();
 });
 
-test("a typed answer is not called a voice note, and a picture is a photo", async () => {
+test("text and photo news stay out of Updates", async () => {
   messages = [
     agent("a1", { kind: "thought", nickname: "Dadi", is_mine: false, has_app: true, thought: { kind: "text" }, thought_id: null }),
     agent("a2", { kind: "thought", nickname: "Riya", is_mine: false, has_app: true, thought: { kind: "photo" }, thought_id: null }),
   ];
   open();
-  expect(await screen.findByText("Dadi wrote to you")).toBeTruthy();
-  expect(screen.getByText("Riya sent you a photo")).toBeTruthy();
+  const panel = (await screen.findByRole("heading", { name: /^Updates/ })).closest("section")!;
+  expect(within(panel).queryByText("Dadi wrote to you")).toBeNull();
+  expect(within(panel).queryByText("Riya sent you a photo")).toBeNull();
 });
 
 test("updates show what came in from others, newest first, and a nudge can start a call", async () => {
@@ -456,7 +457,7 @@ test("updates show what came in from others, newest first, and a nudge can start
   const items = within(updates).getAllByRole("listitem").map((item) => item.textContent ?? "");
   expect(items[0]).toContain("You have not spoken to Dadi in a while");
   expect(items[1]).toContain("Meera would like to talk for 20 minutes");
-  expect(items[2]).toContain("Nana sent you a voice note");
+  expect(items.join(" ")).not.toContain("Nana sent you a voice note");
   expect(items.some((text) => text.includes("Old one"))).toBe(false);
 
   // The real nudge comes first. The sample one after it has the same button.
@@ -466,12 +467,13 @@ test("updates show what came in from others, newest first, and a nudge can start
   );
 });
 
-test("something written is not called a voice note", async () => {
+test("a written reply stays out of Updates", async () => {
   messages = [
     agent("a1", { kind: "thought", nickname: "Nana", is_mine: false, has_app: true, thought: { kind: "text" }, thought_id: null }),
   ];
   open();
-  expect(await screen.findByText("Nana wrote to you")).toBeTruthy();
+  const panel = (await screen.findByRole("heading", { name: /^Updates/ })).closest("section")!;
+  expect(within(panel).queryByText("Nana wrote to you")).toBeNull();
 });
 
 test("the examples only name people who are there", async () => {
@@ -499,7 +501,7 @@ test("with nothing real yet, the updates show a few samples, so the panel is nev
   const updates = (await screen.findByRole("heading", { name: /^Updates/ })).closest("section") as HTMLElement;
   expect(within(updates).getByText("You haven't spoken to Dadi in a while")).toBeTruthy();
   expect(within(updates).getByText("Kabir would like to talk for 30 minutes")).toBeTruthy();
-  expect(within(updates).getByText("Nana sent you a voice note")).toBeTruthy();
+  expect(within(updates).queryByText("Nana sent you a voice note")).toBeNull();
 });
 
 test("real updates come before the samples", async () => {
@@ -509,7 +511,7 @@ test("real updates come before the samples", async () => {
   await waitFor(() => expect(within(updates).getByText("Meera would like to talk for 20 minutes")).toBeTruthy());
   const items = within(updates).getAllByRole("listitem").map((item) => item.textContent ?? "");
   expect(items[0]).toContain("Meera would like to talk for 20 minutes");
-  expect(items.at(-1)).toContain("Nana sent you a voice note");
+  expect(items.at(-1)).toContain("Kabir would like to talk");
 });
 
 test("something another page sent you here to ask is put in the chat once", async () => {
@@ -600,10 +602,11 @@ test("a call that does not repeat has no weekly note", async () => {
   expect(within(heading.closest("section") as HTMLElement).queryByText(/Stop asking every week/)).toBeNull();
 });
 
-test("updates say when 'Did you two talk?' is waiting, and stop once it is answered", async () => {
+test("after-call questions stay out of Updates before and after answering", async () => {
   messages = [agent("a1", TALKED(null))];
   open();
-  expect(await screen.findByText("Did you and Meera talk? Tell your agent in the chat.")).toBeTruthy();
+  const panel = (await screen.findByRole("heading", { name: /^Updates/ })).closest("section")!;
+  expect(within(panel).queryByText("Did you and Meera talk? Tell your agent in the chat.")).toBeNull();
   cleanup();
   messages = [agent("a1", TALKED(null)), agent("a2", TALKED("yes"))];
   open();
@@ -611,7 +614,7 @@ test("updates say when 'Did you two talk?' is waiting, and stop once it is answe
   expect(within(updates).queryByText(/Tell your agent in the chat/)).toBeNull();
 });
 
-test("updates say when a weekly call is up again this week", async () => {
+test("weekly follow-ups stay out of Updates", async () => {
   messages = [
     agent("a1", {
       kind: "plan", nickname: "Dadi", has_app: true, minutes: 20, options: [], words_to_send: null,
@@ -619,7 +622,8 @@ test("updates say when a weekly call is up again this week", async () => {
     }),
   ];
   open();
-  expect(await screen.findByText("Your weekly call with Dadi is up again this week")).toBeTruthy();
+  const panel = (await screen.findByRole("heading", { name: /^Updates/ })).closest("section")!;
+  expect(within(panel).queryByText("Your weekly call with Dadi is up again this week")).toBeNull();
 });
 
 test("home shows when a reminder is waiting for free time", async () => {
