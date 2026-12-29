@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     app_env: str = Field(default="production")
     public_url: str = Field(default="http://localhost:8000")
 
+    # Opens /demo to anyone: made-up people, with no sign-in. See app/demo.
+    public_demo: bool = False
+
     sarvam_api_key: str = ""
     supabase_url: str = ""
     # Safe to show in the browser. The service key never is.
@@ -43,6 +46,11 @@ class Settings(BaseSettings):
     def has_demo_login(self) -> bool:
         """Pick a made-up person instead of signing in. Never outside development."""
         return self.app_env == "development" and not self.supabase_url
+
+    @property
+    def is_visitor_demo(self) -> bool:
+        """The copy of the app at /demo. Only app/demo makes these settings."""
+        return self.app_env == "demo"
 
     @property
     def tz(self) -> ZoneInfo:

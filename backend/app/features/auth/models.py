@@ -60,5 +60,9 @@ class LoginOut(BaseModel):
     """What the browser needs before anyone has signed in. Everything here is public."""
 
     is_demo: bool
+    # This is /demo, where each visitor gets made-up people of their own.
+    is_visitor_demo: bool = False
+    # There is a demo at /demo to offer.
+    has_visitor_demo: bool = False
     supabase_url: str
     supabase_key: str

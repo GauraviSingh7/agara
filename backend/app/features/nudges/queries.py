@@ -4,6 +4,9 @@ The app picks one at start (`use_store`); everything else asks `store()`.
 """
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, time, timedelta
 from typing import Protocol
 from uuid import UUID
@@ -137,12 +140,24 @@ def _names() -> sql.Composable:
 
 
 _STORE: NudgeStore = MemoryNudges()
+# Set only while the public demo is being served, which has a store of its own.
+_INSTEAD: ContextVar[NudgeStore | None] = ContextVar("NudgeStore", default=None)
 
 
 def store() -> NudgeStore:
-    return _STORE
+    return _INSTEAD.get() or _STORE
 
 
 def use_store(new: NudgeStore) -> None:
     global _STORE
     _STORE = new
+
+
+@contextmanager
+def instead(other: NudgeStore) -> Iterator[None]:
+    """Use another store, for the code run in here and the tasks it starts."""
+    before = _INSTEAD.set(other)
+    try:
+        yield
+    finally:
+        _INSTEAD.reset(before)

@@ -17,6 +17,7 @@ from app.voice.errors import Refused
 
 from . import google_oauth
 from .events import CalendarEvent
+from .samples import SampleCalendars
 from .tokens import GoogleTokens
 
 log = logging.getLogger("agara.calendar")
@@ -47,7 +48,10 @@ Tokens = Annotated[GoogleTokens | None, Depends(get_tokens)]
 
 
 @router.get("")
-async def show(owner: Owner, tokens: Tokens) -> CalendarOut:
+async def show(ctx: Context, owner: Owner, tokens: Tokens) -> CalendarOut:
+    if isinstance(ctx.calendars, SampleCalendars):
+        # There to look at, with nothing at Google to connect or take away.
+        return CalendarOut(is_available=False, is_connected=True)
     account = await tokens.account(owner) if tokens else None
     return CalendarOut(
         is_available=tokens is not None,

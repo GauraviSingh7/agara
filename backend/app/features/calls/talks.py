@@ -5,6 +5,9 @@ The app picks a store at start (`use_store`); everything else asks `store()`.
 """
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Protocol
 from uuid import UUID
@@ -59,12 +62,24 @@ class PostgresTalks:
 
 
 _STORE: TalkStore = MemoryTalks()
+# Set only while the public demo is being served, which has a store of its own.
+_INSTEAD: ContextVar[TalkStore | None] = ContextVar("TalkStore", default=None)
 
 
 def store() -> TalkStore:
-    return _STORE
+    return _INSTEAD.get() or _STORE
 
 
 def use_store(new: TalkStore) -> None:
     global _STORE
     _STORE = new
+
+
+@contextmanager
+def instead(other: TalkStore) -> Iterator[None]:
+    """Use another store, for the code run in here and the tasks it starts."""
+    before = _INSTEAD.set(other)
+    try:
+        yield
+    finally:
+        _INSTEAD.reset(before)

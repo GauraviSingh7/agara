@@ -25,6 +25,9 @@ class VoiceSettings(BaseSettings):
     sarvam_daily_rupees: int = 50
     # And the most for one person, so that nobody uses up everyone's. About eight voice notes.
     sarvam_daily_rupees_each: int = 15
+    # The most for everyone at /demo together, on top of the above, so that visitors never use up
+    # what is there for real accounts.
+    sarvam_demo_daily_rupees: int = 50
     # Only for a higher Sarvam plan: the most calls a minute on each API. Empty keeps the limits
     # in queue.py, which are for pay as you go.
     sarvam_calls_a_minute: int | None = Field(None, ge=1)
