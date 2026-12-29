@@ -1,14 +1,16 @@
 """The rules for linking two accounts, so that a request goes to the other person's own chat.
 
-It takes both: one sends an invite that works once, the other answers it, and the first says that
-it is the right person. A link that was forwarded to a stranger ends at that last question.
-Either of the two can undo it at any time.
+It takes both: one sends an invite that works once, which is their yes, and the other answers it,
+which links them. An invite answered by the wrong person is undone like any other link. Either of
+the two can undo it at any time.
 """
 
 import secrets
 from datetime import timedelta
 from uuid import UUID
 
+from app.features.chat.inbox import tell
+from app.features.chat.models import LinkedCard
 from app.features.guest.service import hash_token, whatsapp_link
 from app.features.moments import service as moments
 from app.features.moments.models import now
@@ -26,12 +28,27 @@ from .queries import PeopleStore
 VALID_FOR = timedelta(days=7)
 NO_INVITE = "This invite doesn't work any more. Ask for a new one."
 ALREADY = "You two are linked already."
+CANNOT_LINK = "That can't be linked any more. Ask for a new invite."
 
-# Said without a verb that would need the sender's gender.
+# What goes into WhatsApp with the invite: who it is from, what Agara is for, what the link does,
+# and a line for someone who does not know the sender. No emoji, which some versions of WhatsApp
+# on a computer showed as a broken character. Said without a verb that needs the sender's gender.
 _MESSAGE = {
-    "hi": "{nickname}, {name} की ओर से Agara पर जुड़ने का न्योता 💙",
-    "pa": "{nickname}, {name} ਵੱਲੋਂ Agara 'ਤੇ ਜੁੜਨ ਦਾ ਸੱਦਾ 💙",
-    "en": "{nickname}, {name} would like to link with you on Agara 💙",
+    "hi": (
+        "{nickname}, {name} की ओर से Agara पर जुड़ने का न्योता।\n"
+        "Agara पर अपनों के साथ जुड़े रहिए: छोटी-छोटी बातें भेजिए और बात करने का समय तय कीजिए।\n"
+        "स्वीकार करने के लिए लिंक खोलिए। इसे तभी खोलिए जब आप {name} को जानते हों।"
+    ),
+    "pa": (
+        "{nickname}, {name} ਵੱਲੋਂ Agara 'ਤੇ ਜੁੜਨ ਦਾ ਸੱਦਾ।\n"
+        "Agara 'ਤੇ ਆਪਣਿਆਂ ਨਾਲ ਜੁੜੇ ਰਹੋ: ਨਿੱਕੀਆਂ-ਨਿੱਕੀਆਂ ਗੱਲਾਂ ਭੇਜੋ ਅਤੇ ਗੱਲ ਕਰਨ ਦਾ ਸਮਾਂ ਤੈਅ ਕਰੋ।\n"
+        "ਮਨਜ਼ੂਰ ਕਰਨ ਲਈ ਲਿੰਕ ਖੋਲ੍ਹੋ। ਇਹ ਉਦੋਂ ਹੀ ਖੋਲ੍ਹੋ ਜਦੋਂ ਤੁਸੀਂ {name} ਨੂੰ ਜਾਣਦੇ ਹੋਵੋ।"
+    ),
+    "en": (
+        "Hi {nickname}, {name} has invited you to link on Agara, where the people you love stay "
+        "close, share small thoughts and find a time to talk.\n"
+        "Open the link to accept. Only do this if you know {name}."
+    ),
 }
 
 
@@ -51,7 +68,7 @@ async def invite(
     url = f"{ctx.settings.public_url.rstrip('/')}/link#{token}"
     name = (await ctx.directory.profile(me)).name
     line = _MESSAGE[interface(person.language)]
-    message = f"{line.format(nickname=person.nickname, name=name)}\n{url}"
+    message = f"{line.format(nickname=person.nickname, name=name)}\n\n{url}"
     phone = international(person.phone) if person.has_whatsapp else None
     return InviteOut(
         url=url, whatsapp_url=whatsapp_link(message, phone), expires_at=new.expires_at
@@ -69,12 +86,14 @@ async def answer(
     ctx: VoiceContext,
     people: PeopleStore,
     links: LinkStore,
+    nearby: Nearby,
     me: UUID,
     token: str,
     person_id: UUID | None,
     nickname: str | None,
 ) -> None:
-    """Say who the sender is in your own circle. With no `person_id`, they are added to it."""
+    """Say who the sender is in your own circle, and the two are linked: sending the invite was the
+    sender's yes. With no `person_id`, they are added to it."""
     found = await _open(ctx, links, me, token)
     if person_id:
         person = await service.own(people, me, person_id)
@@ -88,6 +107,17 @@ async def answer(
         if not person_id:
             await people.delete(me, person.id)
         raise Gone(NO_INVITE)
+    sides = await links.link(found.owner_id, found.person_id, found.id)
+    if sides is None:
+        # Something linked one of the two a moment before.
+        await links.drop(me, person.id)
+        if not person_id:
+            await people.delete(me, person.id)
+        raise Refused(CANNOT_LINK)
+    # What they once allowed each other, before they were unlinked, is asked for again.
+    await _forget_permissions(ctx, nearby, *sides)
+    # The one who sent it never said yes to this person, so they hear of it.
+    await tell(ctx, found.owner_id, LinkedCard(person_id=found.person_id), found.id, "linked")
 
 
 async def confirm(

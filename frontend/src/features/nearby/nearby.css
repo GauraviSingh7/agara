@@ -7,6 +7,31 @@
   width: 100%;
 }
 
+/* The box's holder is as wide as the card, so that the box sits in the middle of it, under the buttons. */
+.nearby > div {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+/* A small arrow before the words, down when closed and up when open, as it opens a box and does not leave the page. */
+.nearby__chevron {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate var(--fast) var(--ease), translate var(--fast) var(--ease);
+}
+
+.nearby button[aria-expanded="true"] .nearby__chevron {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+
 .nearby__panel {
   width: min(100%, 26rem);
   text-align: left;

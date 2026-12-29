@@ -13,6 +13,7 @@ import { Home } from "./features/home/Home";
 import { MemoriesPage } from "./features/home/MemoriesPage";
 import { forgetInvite, takeInvite } from "./features/linking/invite";
 import { LinkPage } from "./features/linking/LinkPage";
+import { BrandBar } from "./ui/BrandBar";
 import { useWords, WordsProvider } from "./voice/words";
 import { appWordsFor } from "./voice/words/app";
 
@@ -122,23 +123,29 @@ function Inside({ account, invite, onInviteClosed }: InsideProps) {
 
 function Opening() {
   return (
-    <main className="screen screen--center">
-      <p className="note" role="status">
-        {useAuthWords().opening}
-      </p>
-    </main>
+    <>
+      <BrandBar />
+      <main className="screen screen--center">
+        <p className="note" role="status">
+          {useAuthWords().opening}
+        </p>
+      </main>
+    </>
   );
 }
 
 function Offline({ onRetry }: { onRetry: () => void }) {
   const words = useWords().guest;
   return (
-    <main className="screen screen--center" role="alert">
-      <h1 className="title">{words.offlineTitle}</h1>
-      <p className="note">{words.offlineBody}</p>
-      <button type="button" className="button button--main" onClick={onRetry}>
-        {words.tryAgain}
-      </button>
-    </main>
+    <>
+      <BrandBar />
+      <main className="screen screen--center" role="alert">
+        <h1 className="title">{words.offlineTitle}</h1>
+        <p className="note">{words.offlineBody}</p>
+        <button type="button" className="button button--main" onClick={onRetry}>
+          {words.tryAgain}
+        </button>
+      </main>
+    </>
   );
 }

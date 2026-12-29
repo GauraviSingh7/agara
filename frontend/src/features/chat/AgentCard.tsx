@@ -7,6 +7,7 @@ import { whenOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
 import { startCall } from "../calls/api";
 import { TalkedView } from "../calls/TalkedView";
+import { LinkedNote } from "../linking/LinkedNote";
 import { NearbyCardView } from "../nearby/NearbyCard";
 import { SuggestionsView } from "../suggestions/SuggestionsView";
 import { DeleteThought } from "../thoughts/DeleteThought";
@@ -99,6 +100,8 @@ export function AgentCard({ message, isSettledLater, onChanged, onDraft }: Agent
         return <SuggestionsView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
       case "nearby":
         return <NearbyCardView card={shown} onDraft={onDraft} />;
+      case "linked":
+        return <LinkedNote card={shown} />;
     }
   }
 

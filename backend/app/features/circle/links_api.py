@@ -42,10 +42,15 @@ async def look(ctx: Context, links: Links, owner: Owner, body: TokenIn) -> Invit
 
 @router.post("/links/answer", status_code=204)
 async def answer(
-    ctx: Context, people: People, links: Links, owner: Owner, body: AnswerIn
+    ctx: Context,
+    people: People,
+    links: Links,
+    nearby: NearbyContext,
+    owner: Owner,
+    body: AnswerIn,
 ) -> None:
     await service.answer(
-        ctx, people, links, owner, body.token, body.person_id, body.nickname
+        ctx, people, links, nearby, owner, body.token, body.person_id, body.nickname
     )
 
 

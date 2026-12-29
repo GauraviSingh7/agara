@@ -121,7 +121,7 @@
   position: relative;
   border: 0;
   border-radius: 16px;
-  box-shadow: 0 1px 1px color-mix(in srgb, var(--color-ink) 12%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 22%, transparent);
 }
 
 .bubble {
@@ -136,7 +136,8 @@
 
 .chat__message--agent .card {
   padding: 16px 18px 12px;
-  background: var(--color-raised);
+  /* A soft sage: it sits well beside your blue and the cream of the page, and is far from both. */
+  background: #dde6c8;
   border-top-left-radius: 4px;
 }
 
@@ -248,7 +249,7 @@
   border: 0;
   border-bottom: 1.5px solid var(--color-line-strong);
   border-radius: 0;
-  background: transparent;
+  background-color: var(--color-paper);
   font-size: 20px;
   line-height: 1.35;
   resize: none;

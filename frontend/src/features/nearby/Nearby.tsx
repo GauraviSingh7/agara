@@ -22,6 +22,7 @@ export function Nearby({ personId, name }: { personId: string; name: string }) {
         aria-controls={panel}
         onClick={() => setIsOpen(!isOpen)}
       >
+        <span className="nearby__chevron" aria-hidden="true" />
         {words.open}
       </button>
       <div id={panel}>{isOpen && <Panel personId={personId} name={name} />}</div>

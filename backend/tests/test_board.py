@@ -99,8 +99,6 @@ def test_unlinking_hides_it_from_both(asha, bina, linked, by_asha):  # noqa: F81
 
     # Linking again brings back the boards, and not what was said on them.
     assert bina.answer(asha.invite(hers), person_id=theirs).status_code == 204
-    assert shared(bina) == []
-    assert asha.confirm(hers).status_code == 204
     assert shared(bina)[0]["me_too"] is False and mine(asha)[0]["me_too"] == []
 
 

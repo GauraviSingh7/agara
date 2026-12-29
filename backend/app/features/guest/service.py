@@ -72,7 +72,9 @@ async def share(ctx: VoiceContext, owner_id: UUID, thought_id: UUID) -> ShareOut
 
     url = f"{ctx.settings.public_url.rstrip('/')}/g/{token}"
     sender = await ctx.directory.profile(owner_id)
-    message = share_message(person, sender.name, url, moment.way if moment else None)
+    message = share_message(
+        person, sender.name, url, moment.way if moment else None, thought.kind
+    )
     phone = international(person.whatsapp_phone)
     return ShareOut(
         url=url,

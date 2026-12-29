@@ -1107,6 +1107,12 @@
   --lean: 2deg;
 }
 
+.postit strong {
+  /* "Both free until 1:01 PM." is always about this long, so it is set to fit the note on one line. */
+  font-size: 15px;
+  text-wrap: balance;
+}
+
 .postit__name {
   font: 400 34px / 1 var(--font-serif);
   overflow-wrap: anywhere;
@@ -1117,6 +1123,12 @@
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+/* The small link under the note: a little smaller, and a long name is split evenly, not left alone on a line. */
+.postit .button--plain {
+  font-size: 15px;
+  text-wrap: balance;
 }
 
 /* ---------- Notes (on the memories page) ---------- */
@@ -1334,7 +1346,7 @@
   min-height: 56px;
   padding: 0;
   border: 0;
-  background: transparent;
+  background-color: var(--color-paper);
   font: 400 22px / 1.25 var(--font-serif);
 }
 

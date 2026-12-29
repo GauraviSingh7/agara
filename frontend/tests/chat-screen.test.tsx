@@ -226,8 +226,9 @@ test("someone who was asked hears why, and taps a time", async () => {
 
   await screen.findByText("You and Om will talk");
   expect(chat.bodies).toEqual([{ start: MONDAY, round: 1 }]);
-  // The first card steps back, so the time is shown once.
-  expect(screen.getByText("Your request with Om")).toBeTruthy();
+  // The first card is gone, so the request is shown once.
+  expect(screen.queryByText("Your request with Om")).toBeNull();
+  expect(screen.getAllByText("You and Om will talk")).toHaveLength(1);
 });
 
 test("an agreed call has a link to join, or a place to paste one", async () => {
@@ -755,4 +756,13 @@ test("a film booked from the board says what you will watch, with its link", asy
   render(<ChatScreen />);
   expect(await screen.findByText("You and Riya will watch Piku together on Google Meet")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Join the call" }).getAttribute("href")).toBe(join_url);
+});
+
+test("a request asked again shows once, however many times the agent asked", async () => {
+  const rounds = [1, 2, 3, 4].map((round) => agent(moment({ nickname: "Om", round }), `r${round}`));
+  serve([...rounds]);
+  render(<ChatScreen />);
+  await screen.findByText(/Om/);
+  expect(screen.queryByText("Your request with Om")).toBeNull();
+  expect(document.querySelectorAll(".chat__message--agent")).toHaveLength(1);
 });
