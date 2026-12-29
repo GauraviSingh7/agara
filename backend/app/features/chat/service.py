@@ -608,7 +608,7 @@ async def _shifted(
 async def _offer(ctx: VoiceContext, me: UUID, moment: Moment, draft: Moment) -> Card:
     if me == moment.other_id and moment.state == "asking":
         # They were asked and can't make it, so there is nothing to give up. New times come at once.
-        await agents.move(ctx, moment, draft)
+        await agents.move(ctx, moment, draft, me)
         return MomentCard(moment_id=moment.id)
     return _move_card(moment, draft)
 
@@ -628,7 +628,7 @@ async def settle_dropped(
     done: Card = MomentCard(moment_id=moment.id)
     if is_still_agreed(moment, message.card):
         if choice == "cancel":
-            await moments.withdraw(ctx, moment)
+            await moments.withdraw(ctx, moment, me)
         elif choice == "keep":
             await moments.put_back(ctx, me, moment)
         else:
@@ -924,7 +924,7 @@ async def say_yes(
 async def _do_change(ctx: VoiceContext, me: UUID, card: MoveCard | CancelCard) -> MomentCard:
     moment = await moments.get(ctx, me, card.moment_id)
     if isinstance(card, CancelCard):
-        await moments.withdraw(ctx, moment)
+        await moments.withdraw(ctx, moment, me)
     elif (moment.round, moment.chosen_start) == (card.round, card.start):
         options = [start for start in card.options if start > now()]
         if not options:
@@ -940,7 +940,7 @@ async def _do_change(ctx: VoiceContext, me: UUID, card: MoveCard | CancelCard) -
             refused=card.refused,
             minutes=card.minutes or moment.minutes,
         )
-        await agents.move(ctx, moment, draft)
+        await agents.move(ctx, moment, draft, me)
     # Otherwise it was settled or moved since, and they see how it stands now.
     return MomentCard(moment_id=moment.id)
 

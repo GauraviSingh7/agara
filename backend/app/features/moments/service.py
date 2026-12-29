@@ -4,9 +4,10 @@ import logging
 import re
 from dataclasses import replace
 from datetime import datetime, timedelta
-from uuid import UUID
+from uuid import UUID, uuid5
 
 from app.agent.times import quiet_windows
+from app.features.alerts.service import call_changed
 from app.features.chat.inbox import tell
 from app.features.chat.models import MomentCard
 from app.features.suggestions.offered import offered_for
@@ -148,14 +149,16 @@ async def answer(
         return await ctx.moments.get(moment.id) or moment
     if settled.state == "agreed":
         settled = await _book(ctx, settled)
+    # A call that was moved is agreed a second time, and they hear of that too.
+    event = f"{settled.state} {settled.round}"
     for user_id in {settled.asker_id, settled.other_id} - {None}:
-        # A call that was moved is agreed a second time, and they hear of that too.
-        event = f"{settled.state} {settled.round}"
         await tell(ctx, user_id, MomentCard(moment_id=settled.id), settled.id, event)
+    if settled.state == "agreed" and settled.moved_by:
+        await call_changed(ctx, settled, settled.moved_by, "moved", uuid5(settled.id, event))
     return settled
 
 
-async def withdraw(ctx: VoiceContext, moment: Moment) -> Moment:
+async def withdraw(ctx: VoiceContext, moment: Moment, actor: UUID | None = None) -> Moment:
     """Either of the two calls it off, whether or not a time was agreed."""
     stopped = await ctx.moments.withdraw(moment.id)
     if stopped is None:
@@ -164,6 +167,8 @@ async def withdraw(ctx: VoiceContext, moment: Moment) -> Moment:
         await unbook(ctx, moment)
     for user_id in {stopped.asker_id, stopped.other_id} - {None}:
         await tell(ctx, user_id, MomentCard(moment_id=stopped.id), stopped.id, "withdrawn")
+    if actor is not None:
+        await call_changed(ctx, stopped, actor, "cancelled", stopped.id)
     return stopped
 
 

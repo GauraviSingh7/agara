@@ -66,6 +66,7 @@ class Moment:
     refused: list[datetime] = field(default_factory=list)
     # The agreed time that was given up, once the call is moved or cancelled.
     moved_from: datetime | None = None
+    moved_by: UUID | None = None
     # Only for in_person.
     place: Place | None = None
     # The film they watch together during the call, when it was booked from the board.

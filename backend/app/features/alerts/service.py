@@ -10,6 +10,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from app.features.board.store import Item
+from app.features.moments.models import Moment
 from app.voice.context import VoiceContext
 
 from .store import Alert, Kind
@@ -76,6 +77,27 @@ async def alerts(ctx: VoiceContext, me: UUID) -> AlertsOut:
 
 async def read_all(ctx: VoiceContext, me: UUID) -> None:
     await ctx.alerts.read_all(me)
+
+
+async def news(ctx: VoiceContext, me: UUID, person_id: UUID, kind: Kind, event: UUID) -> None:
+    await _keep(ctx, Alert(me, kind, person_id, event))
+
+
+async def call_changed(
+    ctx: VoiceContext, moment: Moment, actor: UUID, kind: Kind, event: UUID
+) -> None:
+    if moment.other_id is None:
+        return
+    if actor == moment.other_id:
+        await news(ctx, moment.asker_id, moment.person_id, kind, event)
+    else:
+        try:
+            person = await _as_known(ctx, moment.other_id, actor)
+        except Exception as error:
+            log.error("looking up a call alert failed: %s", type(error).__name__)
+            return
+        if person:
+            await news(ctx, moment.other_id, person, kind, event)
 
 
 async def _keep(ctx: VoiceContext, alert: Alert) -> None:

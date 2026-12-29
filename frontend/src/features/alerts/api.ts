@@ -3,7 +3,7 @@ import { request } from "../../voice/http";
 /** One line in the bell. `nickname` is the person as you know them. */
 export interface Alert {
   id: string;
-  kind: "linked" | "board";
+  kind: "linked" | "board" | "reply" | "moved" | "cancelled" | "talked" | "weekly";
   nickname: string;
   person_id: string;
   /** The board item's name, for "board". */

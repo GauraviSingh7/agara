@@ -11,6 +11,7 @@ from uuid import uuid5
 from app.agent.repeats import next_time
 from app.agent.times import DAY_ENDS, DAY_STARTS, When, times_to_offer
 from app.agent.understand import Request
+from app.features.alerts.service import news
 from app.features.chat.inbox import tell
 from app.features.chat.models import NoTimesCard, PlanCard
 from app.voice.context import Person, VoiceContext
@@ -96,6 +97,7 @@ async def _ask(ctx: VoiceContext, weekly: WeeklyCall, person: Person, coming: da
         by="video" if weekly.way == "meet" else "phone",
         when=When(on=coming.date(), at=coming.time() if options == [coming] else None),
     )
+    await news(ctx, me, person.id, "weekly", uuid5(weekly.moment_id, event))
     if not options:
         await tell(ctx, me, NoTimesCard(request=request), weekly.moment_id, event)
     elif person.user_id is None:
