@@ -110,3 +110,12 @@ test.each([
   await userEvent.click(await screen.findByRole("button", { name: "Notifications, 1 new" }));
   expect(screen.getByText(text).closest("a")?.getAttribute("href")).toBe("/");
 });
+
+test("a line from the chat opens the chat at its card", async () => {
+  const talked = { ...LINKED, id: "a3", kind: "talked", message_id: "m1" };
+  found = { unread: 1, items: [talked, { ...BOARD, message_id: null }] };
+  nav();
+  await userEvent.click(await screen.findByRole("button", { name: "Notifications, 1 new" }));
+  expect(screen.getByRole("link", { name: /Did you and Om talk/ }).getAttribute("href")).toBe("/?message=m1");
+  expect(screen.getByRole("link", { name: /added “Dune”/ }).getAttribute("href")).toBe("/board");
+});

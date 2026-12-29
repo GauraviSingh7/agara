@@ -24,6 +24,8 @@ class Alert:
     about_id: UUID
     # The item's name, for "board".
     title: str | None = None
+    # The card in the owner's chat that goes with it, so that the bell can open the chat there.
+    message_id: UUID | None = None
     read_at: datetime | None = None
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))

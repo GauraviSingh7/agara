@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useWords } from "../../voice/words";
+import { openInChat } from "../chat/opened";
 import { type Alert, type Alerts, getAlerts, NO_ALERTS, readAlerts } from "./api";
 import { useAlertWords } from "./words";
 import "./bell.css";
@@ -76,6 +77,7 @@ export function Bell() {
   const line = (alert: Alert) =>
     alert.kind === "board" ? words.board(alert.nickname, alert.title ?? "") : words[alert.kind](alert.nickname);
   const to = (alert: Alert) => {
+    if (alert.message_id) return `/?message=${alert.message_id}`;
     if (alert.kind === "linked") return `/people/${alert.person_id}`;
     return alert.kind === "board" ? "/board" : "/";
   };
@@ -117,7 +119,11 @@ export function Bell() {
                   <Link
                     to={to(alert)}
                     className={`bell__item${alert.is_read ? "" : " bell__item--new"}`}
-                    onClick={() => setIsOpen(false)}
+                    onClick={() => {
+                      setIsOpen(false);
+                      // The chat may be open already, on the home page, and then it hears of it here.
+                      if (alert.message_id) openInChat(alert.message_id);
+                    }}
                   >
                     <span className="bell__avatar" aria-hidden="true">
                       {Array.from(alert.nickname)[0]?.toUpperCase()}

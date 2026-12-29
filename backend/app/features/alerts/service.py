@@ -25,6 +25,8 @@ class AlertOut(BaseModel):
     nickname: str
     person_id: UUID
     title: str | None
+    # Where the bell opens the chat. None for those that open somewhere else.
+    message_id: UUID | None
     created_at: datetime
     is_read: bool
 
@@ -68,6 +70,7 @@ async def alerts(ctx: VoiceContext, me: UUID) -> AlertsOut:
                 nickname=person.nickname,
                 person_id=person.id,
                 title=alert.title,
+                message_id=alert.message_id,
                 created_at=alert.created_at,
                 is_read=alert.read_at is not None,
             )
@@ -79,17 +82,29 @@ async def read_all(ctx: VoiceContext, me: UUID) -> None:
     await ctx.alerts.read_all(me)
 
 
-async def news(ctx: VoiceContext, me: UUID, person_id: UUID, kind: Kind, event: UUID) -> None:
-    await _keep(ctx, Alert(me, kind, person_id, event))
+async def news(
+    ctx: VoiceContext,
+    me: UUID,
+    person_id: UUID,
+    kind: Kind,
+    event: UUID,
+    message_id: UUID | None = None,
+) -> None:
+    await _keep(ctx, Alert(me, kind, person_id, event, message_id=message_id))
 
 
 async def call_changed(
-    ctx: VoiceContext, moment: Moment, actor: UUID, kind: Kind, event: UUID
+    ctx: VoiceContext, moment: Moment, actor: UUID, kind: Kind, event: UUID, told: str
 ) -> None:
+    """`told` is the event of the card that the chat was given for it, which the bell opens."""
+    # Here, as the chat tells the bell too.
+    from app.features.chat.inbox import message_of
+
     if moment.other_id is None:
         return
     if actor == moment.other_id:
-        await news(ctx, moment.asker_id, moment.person_id, kind, event)
+        card = message_of(moment.id, told, moment.asker_id)
+        await news(ctx, moment.asker_id, moment.person_id, kind, event, card)
     else:
         try:
             person = await _as_known(ctx, moment.other_id, actor)
@@ -97,7 +112,8 @@ async def call_changed(
             log.error("looking up a call alert failed: %s", type(error).__name__)
             return
         if person:
-            await news(ctx, moment.other_id, person, kind, event)
+            card = message_of(moment.id, told, moment.other_id)
+            await news(ctx, moment.other_id, person, kind, event, card)
 
 
 async def _keep(ctx: VoiceContext, alert: Alert) -> None:

@@ -5,6 +5,7 @@ import { Player } from "../../voice/Player";
 import { useWords } from "../../voice/words";
 import { AgentCard } from "./AgentCard";
 import { getMessage, type Message } from "./api";
+import { onOpen, takeAsked } from "./opened";
 import { Composer } from "./Composer";
 import { timeOf } from "./time";
 import { useChat } from "./useChat";
@@ -27,6 +28,8 @@ interface ChatScreenProps {
 
 // Pixels left above an answer, so that it does not touch the edge.
 const ROOM_ABOVE = 16;
+// How long a card the bell opened stays marked.
+const FOUND_FOR_MS = 2400;
 const DEMO_NAMES = ["Riya", "Dadi"];
 
 /** The chat with your agent. It fills the space it is given, and keeps the message box in reach. */
@@ -41,6 +44,30 @@ export function ChatScreen({ title, corner, draft, people = DEMO_NAMES, onNews }
   const count = chat.messages?.length;
   const lastId = chat.messages?.at(-1)?.id;
   const lastSeen = useRef<string | undefined>(undefined);
+  // A card the bell asked for, and the one marked a moment ago.
+  const [asked, setAsked] = useState<string | null>(takeAsked);
+  const [found, setFound] = useState<string | null>(null);
+
+  useEffect(() => onOpen(setAsked), []);
+
+  useEffect(() => {
+    if (!asked || !chat.messages) return;
+    const cards = Array.from(list.current?.children ?? []) as HTMLElement[];
+    const card = cards.find((one) => one.dataset.message === asked);
+    const box = scroller.current;
+    // One that is no longer shown, as a later card took its place, leaves the chat as it was.
+    if (card && box) {
+      box.scrollTop = card.offsetTop - box.offsetTop - ROOM_ABOVE;
+      setFound(asked);
+    }
+    setAsked(null);
+  }, [asked, chat.messages]);
+
+  useEffect(() => {
+    if (!found) return;
+    const timer = setTimeout(() => setFound(null), FOUND_FOR_MS);
+    return () => clearTimeout(timer);
+  }, [found]);
 
   // Keep the newest message in view by moving the chat's own scroller. scrollIntoView would also move
   // the page, which is not wanted when the chat sits among other things. An answer that is taller
@@ -99,10 +126,11 @@ export function ChatScreen({ title, corner, draft, people = DEMO_NAMES, onNews }
           {onePerRequest(chat.messages)?.map((message, place, all) => (
             <li
               key={message.id}
+              data-message={message.id}
               // Only the first of a run from one side has the point of the bubble, as in a chat app.
               className={`chat__message chat__message--${message.author}${
                 all[place - 1]?.author === message.author ? " chat__message--run" : ""
-              }`}
+              }${message.id === found ? " chat__message--found" : ""}`}
             >
               {message.author === "me" ? (
                 <Mine message={message} />
