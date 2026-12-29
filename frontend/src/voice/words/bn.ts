@@ -160,6 +160,7 @@ export const bn: Words = {
     notFree: "এখন সময় পাওয়া গেল না। ক্যালেন্ডার আর বিশ্রামের সময় দেখুন।",
     nav: { home: "হোম", explore: "খুঁজুন", board: "বোর্ড", memories: "স্মৃতি", main: "প্রধান" },
     settings: "সেটিংস",
+    toTop: "উপরে ফিরে যান",
   },
 
   chat: {

@@ -157,6 +157,7 @@ const words: Words = {
     notFree: "ଏବେ କୌଣସି ସମୟ ମିଳୁନାହିଁ। କ୍ୟାଲେଣ୍ଡର ଏବଂ ଶାନ୍ତ ସମୟ ଯାଞ୍ଚ କରନ୍ତୁ।",
     nav: { home: "ହୋମ୍", explore: "ଖୋଜନ୍ତୁ", board: "ବୋର୍ଡ", memories: "ସ୍ମୃତି", main: "ମୁଖ୍ୟ" },
     settings: "ସେଟିଂ",
+    toTop: "ପୁଣି ଉପରକୁ ଯାଆନ୍ତୁ",
   },
 
   chat: {

@@ -231,6 +231,7 @@ export const en = {
     notFree: "No opening right now. Check your calendar and quiet hours.",
     nav: { home: "Home", explore: "Explore", board: "Board", memories: "Memories", main: "Main" },
     settings: "Settings",
+    toTop: "Back to top",
   },
 
   chat: {

@@ -160,6 +160,7 @@ export const mr: Words = {
     notFree: "आत्ता वेळ मिळाली नाही. कॅलेंडर आणि शांततेची वेळ पाहा.",
     nav: { home: "होम", explore: "शोधा", board: "बोर्ड", memories: "आठवणी", main: "मुख्य" },
     settings: "सेटिंग",
+    toTop: "परत वर जा",
   },
 
   chat: {

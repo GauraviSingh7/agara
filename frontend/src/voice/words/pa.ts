@@ -160,6 +160,7 @@ export const pa: Words = {
     notFree: "ਹੁਣੇ ਸਮਾਂ ਨਹੀਂ ਮਿਲਿਆ। ਕੈਲੰਡਰ ਅਤੇ ਆਰਾਮ ਦਾ ਸਮਾਂ ਦੇਖੋ।",
     nav: { home: "ਹੋਮ", explore: "ਖੋਜੋ", board: "ਬੋਰਡ", memories: "ਯਾਦਾਂ", main: "ਮੁੱਖ" },
     settings: "ਸੈਟਿੰਗ",
+    toTop: "ਵਾਪਸ ਉੱਪਰ ਜਾਓ",
   },
 
   chat: {

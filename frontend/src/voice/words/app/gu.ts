@@ -157,6 +157,7 @@ const words: Words = {
     notFree: "અત્યારે કોઈ સમય ખાલી નથી. તમારું કેલેન્ડર અને આરામનો સમય તપાસો.",
     nav: { home: "હોમ", explore: "શોધો", board: "બોર્ડ", memories: "યાદો", main: "મુખ્ય" },
     settings: "સેટિંગ",
+    toTop: "પાછા ઉપર જાઓ",
   },
 
   chat: {
