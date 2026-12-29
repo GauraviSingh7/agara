@@ -86,7 +86,7 @@ def test_her_page_says_it_is_a_meeting_and_where(guest, ask, words, filled, plac
 
 def test_the_message_and_preview_never_say_where(guest, ask):
     _, share, token = ask()
-    assert share["message"].startswith("Dadi, Om से मिलने का समय चुनिए 💙\n")
+    assert share["message"].startswith("Dadi, Om से मिलने का समय चुनिए :)\n")
     page = unescape(guest.get(f"/g/{token}").text)
     assert 'content="Dadi, Om से मिलने का समय चुनिए"' in page
     for text in (share["message"], share["whatsapp_url"], page):
@@ -96,7 +96,7 @@ def test_the_message_and_preview_never_say_where(guest, ask):
 def test_an_english_reader_gets_english(guest, ask, circles):
     circles[OM][0] = replace(circles[OM][0], language="en-IN")
     _, share, token = ask()
-    assert share["message"].startswith("Dadi, pick a time to meet Om 💙")
+    assert share["message"].startswith("Hi Dadi, Om would like to meet you :)\n")
     assert "<title>Dadi, pick a time to meet Om</title>" in guest.get(f"/g/{token}").text
 
 
@@ -113,7 +113,7 @@ def test_a_call_looks_as_before(om, guest, plan, yes):
     url = f"/v1/thoughts/{card['thought_id']}/link"
     share = om.post(url).json()
     token = share["url"].split("/g/")[1]
-    assert share["message"].startswith("Dadi, Om से बात करने का समय चुनिए")
+    assert share["message"].startswith("Dadi, Om से बात करने का समय चुनिए :)\n")
     assert share["my_phone"] == "+919876543210"
     om.patch(url, json={"share_phone": True})
     seen = shown(guest, token)

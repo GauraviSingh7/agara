@@ -23,7 +23,7 @@ def pick(guest, token, start):
 def test_she_taps_a_time_and_om_hears_of_it(om, guest, asked):
     card, token, share = asked
     assert card["way"] == "phone" and not card["has_app"]
-    assert share["message"].startswith("Dadi, Om से बात करने का समय चुनिए")
+    assert share["message"].startswith("Dadi, Om से बात करने का समय चुनिए :)\n")
 
     seen = guest.get(f"/v1/guest/{token}").json()
     # She hears the question in Hindi, and sees the times under it.
