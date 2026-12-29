@@ -5,6 +5,7 @@ have files of their own.
 """
 
 import json
+import re
 from datetime import date, time, timedelta
 from pathlib import Path
 from uuid import UUID
@@ -118,6 +119,27 @@ def test_relatives_are_never_mixed_up(said):
 
 def test_hindi_twins_never_pass_for_their_own_words(said):
     assert only_their_words(in_hindi(said["today"]), said["today"]) is None
+
+
+WORDS = Path(__file__).resolve().parents[3] / "frontend" / "src" / "voice" / "words" / "app"
+
+
+@pytest.mark.parametrize("code", TABLES)
+def test_the_lines_the_app_writes_are_understood(code):
+    """The screens put these in the message box, so the agent has to know them."""
+    app = (WORDS / f"{code}.ts").read_text(encoding="utf-8")
+
+    def lines(key):
+        found = re.findall(rf'\b{key}: [^`"\n]*[`"]([^`"]*)[`"]', app)
+        assert found, key
+        return [re.sub(r"\$\{(\w+)\}", "Riya", line) for line in found]
+
+    for line in [*lines("scheduleLine"), *lines("talk"), lines("book")[-1], lines("music")[-1]]:
+        assert asks_for_call(line) and not asks_to_meet(line), line
+    for line in [*lines("planLine"), lines("outing")[-1]]:
+        assert asks_to_meet(line) and not asks_for_call(line), line
+    for line in [*lines("reminderLine"), *lines("reminderBlank")]:
+        assert asks_to_be_reminded(line), line
 
 
 def test_letters_that_can_be_typed_two_ways():

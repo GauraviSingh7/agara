@@ -395,6 +395,7 @@ def _checked(
         intent, filled = "send_thought", filled | {"words_to_send": question}
     person = named[0] if is_sure else None
     words_to_send = only_their_words(text_of(filled.get("words_to_send")), said)
+    words_to_send = _THAT.sub("", words_to_send) if words_to_send else None
     words_to_send = words_for_one(words_to_send, said, person, people)
     language, words_to_send = language_asked(said, words_to_send)
     # "Tell her dinner is at 8" says nothing about when to talk.
@@ -446,6 +447,8 @@ def _checked(
     )
 
 
+# "That" comes last in the south: "ನಾನು ಮನೆ ತಲುಪಿದೆ ಎಂದು" is "that I reached home".
+_THAT = re.compile(r"\s+(?:ಎಂದು|ಅಂತ|എന്ന്|என்று|అని)$")
 # What Marathi writes after a name, typed apart from one in English letters.
 _ENDING_FIRST = re.compile(r"^(?:ला|शी|ना|यांना|यांच्याशी)\s+(?!सांग|कळव|विचार)")
 
