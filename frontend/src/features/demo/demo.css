@@ -5,6 +5,7 @@
   background: var(--color-ink);
   color: var(--color-paper);
   font-size: var(--text-small);
+  letter-spacing: 0.015em;
 }
 
 .demo__bar {
@@ -20,6 +21,10 @@
   margin: 0;
 }
 
+.demo__about strong {
+  margin-right: 4px;
+}
+
 .demo__people {
   display: flex;
   gap: 4px;
@@ -32,10 +37,12 @@
   min-height: 44px;
   padding: 4px 10px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  /* The same above as below, so that the names stand on one line with the words before them. */
+  border-block: 2px solid transparent;
   background: none;
   color: inherit;
   font: inherit;
+  letter-spacing: inherit;
   cursor: pointer;
 }
 
