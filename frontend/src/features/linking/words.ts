@@ -21,6 +21,7 @@ const en = {
   waiting: (name: string) => `You answered ${name}'s invite. You are linked once they say yes.`,
   takeBack: "Take it back",
   linked: (name: string) => `You and ${name} are linked. What you ask goes to their own chat.`,
+  linkedNote: (name: string) => `${name} answered your invite. You two are linked now.`,
   unlink: "Unlink",
   unlinkSure: (name: string) =>
     `Unlink from ${name}? Calls and questions between you two are cancelled, and neither of you sees the other’s board any more. ${name} stays in your people, and you can link again later.`,
@@ -50,8 +51,8 @@ const en = {
   nicknameNote: "Only you see it.",
   accept: "Yes, link us",
   notNow: "Not now",
-  doneTitle: "Almost there",
-  done: (account: string) => `${account} now confirms that it is you. After that, you two are linked.`,
+  doneTitle: "You're linked",
+  done: (account: string) => `You and ${account} are linked now.`,
 };
 
 const hi: typeof en = {
@@ -75,6 +76,7 @@ const hi: typeof en = {
   waiting: (name) => `आपने ${name} के न्योते का जवाब दे दिया है। उनकी हाँ के बाद आपके खाते जुड़ जाएँगे।`,
   takeBack: "जवाब वापस लें",
   linked: (name) => `आपका और ${name} का खाता जुड़ा है। आपका सवाल सीधे उनकी चैट में जाता है।`,
+  linkedNote: (name) => `${name} ने आपके न्योते का जवाब दिया। अब आपके खाते जुड़ गए हैं।`,
   unlink: "खाते अलग करें",
   unlinkSure: (name) =>
     `${name} से खाता अलग करना है? आप दोनों के बीच की कॉल और सवाल रद्द हो जाएँगे, और एक-दूसरे का बोर्ड नहीं दिखेगा। ${name} आपके लोगों में बने रहेंगे, और आप बाद में फिर जुड़ सकते हैं।`,
@@ -104,8 +106,8 @@ const hi: typeof en = {
   nicknameNote: "यह सिर्फ़ आपको दिखता है।",
   accept: "हाँ, जोड़ दें",
   notNow: "अभी नहीं",
-  doneTitle: "बस थोड़ा और",
-  done: (account) => `अब ${account} को पक्का करना है कि ये आप ही हैं। उसके बाद आपके खाते जुड़ जाएँगे।`,
+  doneTitle: "खाते जुड़ गए",
+  done: (account) => `अब आप और ${account} जुड़ गए हैं।`,
 };
 
 /** English until a language has its own words, as in the voice screens. */

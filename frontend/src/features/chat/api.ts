@@ -1,5 +1,6 @@
 import { request } from "../../voice/http";
 import type { ThoughtView } from "../../voice/thought";
+import type { LinkedCard } from "../linking/api";
 import type { NearbyCard } from "../nearby/api";
 import type { SuggestionsCard } from "../suggestions/api";
 
@@ -250,6 +251,7 @@ export type Card =
   | CalendarCard
   | SuggestionsCard
   | NearbyCard
+  | LinkedCard
   | { kind: "help"; why: HelpWhy };
 
 export interface Message {

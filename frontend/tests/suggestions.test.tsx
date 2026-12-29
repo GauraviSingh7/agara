@@ -329,6 +329,11 @@ test("a nearby match only fills the message box", async () => {
   expect(posts).toEqual([]);
 });
 
+test("the one who sent an invite is told when it links them", async () => {
+  await show({ kind: "linked", nickname: "Riya", person_id: "p1" });
+  expect(screen.getByText("Riya answered your invite. You two are linked now.")).toBeTruthy();
+});
+
 test("tastes: two to enjoy, one crossed out, needs, price and area are saved", async () => {
   render(<TastesSection />);
   await screen.findByText("What you like");
