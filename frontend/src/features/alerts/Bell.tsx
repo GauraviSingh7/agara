@@ -107,6 +107,7 @@ export function Bell() {
       </button>
       {isOpen && (
         <div className="bell__panel" role="region" aria-label={words.bell}>
+          <p className="bell__title">{words.bell}</p>
           {found.items.length === 0 ? (
             <p className="bell__empty">{words.empty}</p>
           ) : (
@@ -118,8 +119,13 @@ export function Bell() {
                     className={`bell__item${alert.is_read ? "" : " bell__item--new"}`}
                     onClick={() => setIsOpen(false)}
                   >
-                    <span className="bell__line">{line(alert)}</span>
-                    <span className="bell__when">{ago(alert.created_at, locale, words.justNow)}</span>
+                    <span className="bell__avatar" aria-hidden="true">
+                      {Array.from(alert.nickname)[0]?.toUpperCase()}
+                    </span>
+                    <span className="bell__text">
+                      <span className="bell__line">{line(alert)}</span>
+                      <span className="bell__when">{ago(alert.created_at, locale, words.justNow)}</span>
+                    </span>
                   </Link>
                 </li>
               ))}

@@ -86,6 +86,21 @@
   color: var(--color-ink);
 }
 
+/* The secondary buttons on those cards share the same light fill, with only a faint outline, so they
+   read as one family with the main one and still sit a step below it. */
+.chat__message--agent .card .button--quiet,
+.postit .button--quiet {
+  background: color-mix(in srgb, #fff 55%, transparent);
+  border-color: color-mix(in srgb, var(--color-ink) 22%, transparent);
+  color: var(--color-ink);
+}
+
+.chat__message--agent .card .button--quiet:hover:not(:disabled),
+.postit .button--quiet:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-ink) 60%, transparent);
+  background: color-mix(in srgb, #fff 85%, transparent);
+}
+
 /* For dark surfaces. */
 .button--light {
   background: var(--color-paper);
