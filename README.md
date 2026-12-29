@@ -75,13 +75,13 @@ Two people's free time is matched by their two agents: each looks after its own 
 
 ### Is it polished?
 
-You type or speak, and nothing is sent before a yes. The screens are in English, Hindi, Punjabi and Bengali, and the guest page is made for a phone. The pictures below show it, [Run it](#run-it) sets it up, and [how it works](docs/voice-guest.md) goes deeper.
+You type or speak, and nothing is sent before a yes. The screens are in English, Hindi, Marathi, Punjabi and Bengali, and the guest page is made for a phone. The pictures below show it, [Run it](#run-it) sets it up, and [how it works](docs/voice-guest.md) goes deeper.
 
 ## What it can do
 
 ### Just say who you miss
 
-Type or speak to your agent, in English, Hindi, Punjabi, Bengali or a bit of each. It shows what it understood, and asks before sending anything to anyone.
+Type or speak to your agent, in English, Hindi, Marathi, Punjabi, Bengali or a bit of each. It shows what it understood, and asks before sending anything to anyone.
 
 ![Om's chat: a time asked of Dadi, and a call agreed with Riya](docs/screenshots/chat.png)
 
@@ -127,8 +127,8 @@ Real phones are being tried next.
 
 | Part | State |
 |---|---|
-| Chat that understands a typed or spoken request, in English, Hindi, Punjabi and Bengali | Works |
-| The whole app in Punjabi and Bengali | Works. The words were written by an AI, and no native speaker has checked them yet, so the guest page still shows English to Punjabi and Bengali readers |
+| Chat that understands a typed or spoken request, in English, Hindi, Marathi, Punjabi and Bengali | Works |
+| The whole app in Marathi, Punjabi and Bengali | Works. The words were written by an AI, and no native speaker has checked them yet, so the guest page still shows them English |
 | Voice notes, written down, translated and read aloud in 11 languages | Works |
 | Web page for someone with no app: listen, answer, pick a time, call back. It asks before recording, and they can delete their answer | Works, in English and Hindi |
 | Moving or cancelling a call by saying so, such as "I'm busy then" or "an hour later" | Works |

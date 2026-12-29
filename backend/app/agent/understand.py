@@ -18,7 +18,8 @@ from app.features.moments.models import Place
 from app.voice.context import Person
 
 from . import outings
-from .in_person import asks_for_call
+from .in_person import asks_for_call, asks_to_meet
+from .language_asked import language_asked, without_language
 from .meeting_times import Meal, meal_in
 from .names import any_of, is_name, names_in, one_named
 from .plain_words import (
@@ -44,11 +45,11 @@ from .plain_words import (
     without_words,
     words_for_one,
 )
-from .punjabi import in_hindi
 from .relatives import are_different
 from .repeats import Repeats, repeats_said
 from .their_words import only_their_words
 from .times import Day, Part, When
+from .twins import in_hindi
 
 # What the form below can hold. `errands.py` reads the others.
 TalkIntent = Literal["find_moment", "send_thought", "start_now", "something_else"]
@@ -79,6 +80,8 @@ class Request(BaseModel):
     by: By | None = None
     when: When = When()
     words_to_send: str | None = None
+    # The language they asked for, as in "tell her in Punjabi". None is the one kept for the person.
+    language: str | None = None
     # The first voice note of this request, which can go along with it.
     voice_id: UUID | None = None
     # A second person they asked for in the same message, who is not part of this request.
@@ -118,6 +121,28 @@ async def understand(
     before, for words like "her" or "again". `assumed` is what they want, for words that are too few
     to say so, such as "Riya on Sunday".
     """
+    context = (people, now, earlier, voice_id, last_person, assumed)
+    rest = without_language(said)
+    if rest is None:
+        return await _understand(reader, said, *context)
+    # With a language named, the AI often leaves out the words to send. So it reads them without it
+    # too, at the same time. Only the whole sentence tells "in Hindi" from "I passed in Hindi".
+    whole, request = await asyncio.gather(
+        _understand(reader, said, *context), _understand(reader, rest, *context)
+    )
+    return request.model_copy(update={"language": whole.language}) if whole.language else whole
+
+
+async def _understand(
+    reader: Reader,
+    said: str,
+    people: list[Person],
+    now: datetime,
+    earlier: Request | None,
+    voice_id: UUID | None,
+    last_person: Person | None,
+    assumed: Intent | None,
+) -> Request:
     message = said
     if earlier:
         # An open request holds its own person.
@@ -160,6 +185,7 @@ async def understand(
             return changed.model_copy(
                 update={
                     "voice_id": earlier.voice_id,
+                    "language": changed.language or earlier.language,
                     "when": _still_meant(changed.when, earlier.when),
                     "is_only_once": how_often.is_only_once or bool(meeting and is_every_week),
                     "repeats": None if meeting else how_often.repeats,
@@ -361,6 +387,8 @@ def _checked(
     intent = one_of_kind(TalkIntent, filled.get("intent"), "something_else")
     if intent == "find_moment" and LIKING.search(in_hindi(said)):
         intent = "something_else"
+    if intent == "send_thought" and _is_no_message(text_of(filled.get("words_to_send")), said):
+        intent, filled = "find_moment", filled | {"words_to_send": None}
     question = _question_for(said, named[0] if is_sure else None, people)
     if intent == "find_moment" and question:
         # "Ask Riya if she wants to see a film on Saturday" is for Riya to answer, and no call then.
@@ -368,6 +396,7 @@ def _checked(
     person = named[0] if is_sure else None
     words_to_send = only_their_words(text_of(filled.get("words_to_send")), said)
     words_to_send = words_for_one(words_to_send, said, person, people)
+    language, words_to_send = language_asked(said, words_to_send)
     # "Tell her dinner is at 8" says nothing about when to talk.
     asked = without_words(said, words_to_send)
     meeting = None
@@ -413,6 +442,19 @@ def _checked(
         meal=meeting and meal_in(asked),
         when=when,
         words_to_send=words_to_send,
+        language=language,
+    )
+
+
+# What Marathi writes after a name, typed apart from one in English letters.
+_ENDING_FIRST = re.compile(r"^(?:ला|शी|ना|यांना|यांच्याशी)\s+(?!सांग|कळव|विचार)")
+
+
+def _is_no_message(words: str | None, said: str) -> bool:
+    """Of "Riya ला भेटायचं आहे" the AI makes a message, "ला भेटायचं आहे". Words that begin with the
+    ending of a name were said to the agent, and ask to meet or to talk."""
+    return bool(words and _ENDING_FIRST.search(words)) and (
+        asks_to_meet(said) or asks_for_call(said)
     )
 
 
@@ -447,6 +489,7 @@ def _question_for(said: str, person: Person | None, people: list[Person]) -> str
 
 
 _JOINED = re.compile(r"\b(and|also|then)\b", re.IGNORECASE)
+_BENGALI = re.compile("[\u0980-\u09ff]")
 
 
 def when_of(filled: dict[str, Any], said: str, today: date) -> When:
@@ -496,8 +539,10 @@ def _near_day_said(day: Day, said: str) -> Day:
     if is_made_up and len(days := days_in(said)) == 1:
         # On a Sunday the AI may take "on Sunday" for today or this week, which nobody said.
         return days[0]
-    # Bengali "কাল" is yesterday and tomorrow both, and then the AI may leave the day out.
-    return named[0] if day in (*NEAR_DAYS, "any") and len(named) == 1 else day
+    # Bengali "কাল" is yesterday and tomorrow both, so the AI may leave the day out. Only there:
+    # elsewhere a day it left out stays out, as "Riya is busy tomorrow" is no request.
+    is_left_out = day == "any" and _BENGALI.search(said) is not None
+    return named[0] if (day in NEAR_DAYS or is_left_out) and len(named) == 1 else day
 
 
 def one_of_kind(kind: Any, value: Any, otherwise: Any) -> Any:

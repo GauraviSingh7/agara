@@ -1,19 +1,7 @@
-"""Reads Punjabi with the rules that are written for Hindi.
+"""The Punjabi words that the rules look for, each with its Hindi twin. `twins.py` swaps them."""
 
-The two put their words in the same order, so the few words the rules look for are swapped for their
-Hindi twins, and one set of rules serves both. The result is only ever looked at: it must never be
-kept, sent or shown, as it is no longer what the person said.
-"""
-
-import re
-import unicodedata
-from functools import lru_cache
-
-from . import bengali
-
-# Punjabi on the left, as many spellings as people use. A "*" stands for the rest of a word.
-# Dots below a letter and the mark that doubles one are often left out, so neither is compared.
-_TWINS = {
+# Punjabi on the left, in as many spellings as people use. A "*" stands for the rest of a word.
+TWINS = {
     # Days, and parts of one
     "ਅੱਜ|ਟੁਡੇ": "आज",
     "ਕੱਲ੍ਹ|ਕੱਲ|ਭਲਕੇ|ਟੁਮਾਰੋ": "कल",
@@ -233,42 +221,3 @@ _TWINS = {
     "aitvaar|aitvar": "itvaar",
     "veervaar|veervar": "guruvaar",
 }  # fmt: skip
-
-_GURMUKHI = re.compile("[\u0a00-\u0a7f]+")
-_LEFT_OUT = re.compile("[\u0a3c\u0a71]")
-_LETTER = r"\w\u0900-\u097f\u0a00-\u0a7f"
-# Punjabi meets "to" someone where Hindi meets "with" them, and a day or a place may come between.
-_MEETS = re.compile(r"(?<!\S)ਨੂੰ(?=(?:\s+[^\s,.!?।]+){0,6}?\s+ਮਿਲ(?:ਣਾ|ਣੀ|ਣ|ਾਂਗੇ)(?![\u0a00-\u0a7f]))")
-
-
-def _plain(text: str) -> str:
-    """One spelling for each Punjabi word. Other alphabets are left exactly as they are."""
-    return _GURMUKHI.sub(
-        lambda word: _LEFT_OUT.sub("", unicodedata.normalize("NFD", word[0])), text
-    )
-
-
-_HINDI = {_plain(word): hindi for words, hindi in _TWINS.items() for word in words.split("|")}
-# The longest first, so that "ਯਾਦ ਰੱਖ" is not read as its two words.
-_KNOWN = re.compile(
-    rf"(?<![{_LETTER}])(?:"
-    + "|".join(
-        f"(?P<w{number}>{re.escape(word).replace(r'\*', f'[{_LETTER}]*').replace(r'\ ', r'\s+')})"
-        for number, word in enumerate(sorted(_HINDI, key=len, reverse=True))
-    )
-    + rf")(?![{_LETTER}])",
-    re.IGNORECASE,
-)
-_BY_NUMBER = [_HINDI[word] for word in sorted(_HINDI, key=len, reverse=True)]
-
-
-@lru_cache(maxsize=512)
-def in_hindi(said: str) -> str:
-    """The same words with the Punjabi ones the rules know in Hindi. Only for a rule to look at.
-
-    Bengali is read here too (bengali.py), so that every rule that calls this reads both.
-    """
-    said = bengali.in_hindi(said)
-    if _GURMUKHI.search(said):
-        said = _plain(_MEETS.sub("ਨਾਲ", said))
-    return _KNOWN.sub(lambda found: _BY_NUMBER[int(found.lastgroup[1:])], said)

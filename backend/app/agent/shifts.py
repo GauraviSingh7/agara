@@ -13,8 +13,8 @@ from app.voice.context import Person
 
 from .names import names_in
 from .plain_words import known_words
-from .punjabi import in_hindi
 from .times import When
+from .twins import in_hindi
 
 _EARLIER = {"earlier", "early", "sooner", "prepone", "preponed", "pehle", "pahle", "jaldi"}
 _EARLIER |= {"back", "पहले", "जल्दी", "पीछे"}

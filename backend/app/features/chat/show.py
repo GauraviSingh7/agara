@@ -249,7 +249,8 @@ async def _plan(ctx: VoiceContext, me: UUID, card: PlanCard) -> PlanOut | None:
     return PlanOut(
         intent=request.intent,
         nickname=person.nickname,
-        language=person.language,
+        language=request.language or person.language,
+        is_language_asked=request.language is not None,
         has_app=person.user_id is not None,
         minutes=length_of(request) if card.options else None,
         options=card.options,

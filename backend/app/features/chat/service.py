@@ -14,6 +14,7 @@ from app.agent.everyday import begins_as_small_talk, small_talk, wants_a_new_one
 from app.agent.follow_up import FollowUp, follow_up
 from app.agent.hear_fact import HeardFact, hear_facts, looks_like_a_fact, wants_a_reminder
 from app.agent.in_person import asks_to_change
+from app.agent.language_asked import language_asked
 from app.agent.names import in_order, names_in, one_named
 from app.agent.plain_words import is_together, without_words
 from app.agent.repeats import Repeats, next_time
@@ -87,12 +88,14 @@ MOST_EVENTS = 20
 # Sent with the times when they type "yes" and have not written a line of their own.
 USUAL_LINE = {
     "hi-IN": "हम कब बात कर सकते हैं? जो समय ठीक लगे, चुन लीजिए।",
+    "mr-IN": "आपण कधी बोलू शकतो? जी वेळ सोयीची असेल, ती निवडा.",
     "pa-IN": "ਅਸੀਂ ਕਦੋਂ ਗੱਲ ਕਰ ਸਕਦੇ ਹਾਂ? ਜੋ ਸਮਾਂ ਠੀਕ ਲੱਗੇ, ਚੁਣ ਲਓ।",
     "bn-IN": "আমরা কখন কথা বলতে পারি? যে সময়টা সুবিধা, বেছে নিন।",
     "en-IN": "When can we talk? Pick a time that suits you.",
 }
 USUAL_LINE_TO_MEET = {
     "hi-IN": "हम कब मिल सकते हैं? जो समय ठीक लगे, चुन लीजिए।",
+    "mr-IN": "आपण कधी भेटू शकतो? जी वेळ सोयीची असेल, ती निवडा.",
     "pa-IN": "ਅਸੀਂ ਕਦੋਂ ਮਿਲ ਸਕਦੇ ਹਾਂ? ਜੋ ਸਮਾਂ ਠੀਕ ਲੱਗੇ, ਚੁਣ ਲਓ।",
     "bn-IN": "আমরা কখন দেখা করতে পারি? যে সময়টা সুবিধা, বেছে নিন।",
     "en-IN": "When can we meet? Pick a time that suits you.",
@@ -549,6 +552,7 @@ async def _change_call(ctx: VoiceContext, mine: ChatMessage, about: FollowUp) ->
             intent="send_thought",
             person_id=person and person.id,
             words_to_send=mine.words,
+            language=language_asked(mine.words, None)[0],
             voice_id=mine.id if mine.voice_path else None,
         )
         return await _card_for(ctx, me, request)
@@ -735,6 +739,7 @@ def _why(error: SpeechError) -> WhyWho:
 # What the reminder says, in the owner's language.
 _CALL_WORDS = {
     "hi-IN": "{name} को फ़ोन करें",
+    "mr-IN": "{name} यांना फोन करा",
     "pa-IN": "{name} ਨੂੰ ਫ਼ੋਨ ਕਰੋ",
     "bn-IN": "{name}-কে ফোন করুন",
 }
@@ -944,7 +949,11 @@ async def _make_thought(
     ctx: VoiceContext, owner_id: UUID, message_id: UUID, request: Request, words: str | None
 ) -> tuple[Thought, bool]:
     new = thoughts.NewThought(
-        person_id=request.person_id, kind="text", client_id=message_id, words=words
+        person_id=request.person_id,
+        kind="text",
+        client_id=message_id,
+        words=words,
+        language=request.language,
     )
     if words is None:
         note = request.voice_id and await ctx.chat.get(owner_id, request.voice_id)
@@ -953,7 +962,8 @@ async def _make_thought(
         new = replace(
             new,
             kind="voice",
-            words=note.words,
+            # "Tell Riya in Punjabi that" is for the agent, and is not carried across.
+            words=(request.language and request.words_to_send) or note.words,
             file=await ctx.files.get(note.voice_path),
             duration_ms=note.duration_ms,
         )

@@ -46,7 +46,7 @@ export function GuestPage({ token, firstLanguage }: GuestPageProps) {
     void open();
   }, [open]);
 
-  const language = opening.state === "open" ? opening.thought.listener_language : firstLanguage;
+  const language = opening.state === "open" ? opening.thought.page_language : firstLanguage;
   const words = useGuestPageWords(language);
   useEffect(() => {
     // The language of the interface, so a screen reader uses the right voice.

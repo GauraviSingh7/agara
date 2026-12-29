@@ -32,5 +32,8 @@
   {"said": "दादी के घर रविवार को खाना खाने जाना है", "person": "Dadi", "day": "sunday", "meeting": "their_home"},
   {"said": "रिया से ऑनलाइन मिलना है कल", "person": "Riya", "day": "tomorrow", "meeting": null},
   {"said": "ਰੀਆ ਨੂੰ ਸ਼ਨੀਵਾਰ ਨੂੰ ਬਲੂ ਟੋਕਾਈ ਵਿੱਚ ਮਿਲਣਾ ਹੈ", "person": "Riya", "day": "saturday", "meeting": "named", "place": "ਬਲੂ ਟੋਕਾਈ"},
-  {"said": "ਦਾਦੀ ਨੂੰ ਐਤਵਾਰ ਨੂੰ ਉਨ੍ਹਾਂ ਦੇ ਘਰ ਮਿਲਣਾ ਹੈ", "person": "Dadi", "day": "sunday", "meeting": "their_home"}
+  {"said": "ਦਾਦੀ ਨੂੰ ਐਤਵਾਰ ਨੂੰ ਉਨ੍ਹਾਂ ਦੇ ਘਰ ਮਿਲਣਾ ਹੈ", "person": "Dadi", "day": "sunday", "meeting": "their_home"},
+  {"said": "रियाला शनिवारी ब्लू टोकाईमध्ये भेटायचं आहे", "person": "Riya", "day": "saturday", "meeting": "named", "place": "ब्लू टोकाईमध्ये"},
+  {"said": "दादींना रविवारी त्यांच्या घरी भेटायचं आहे", "person": "Dadi", "day": "sunday", "meeting": "their_home"},
+  {"said": "Riya ला भेटायचं आहे", "person": "Riya", "meeting": "open"}
 ]

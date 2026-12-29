@@ -263,6 +263,7 @@ export const en = {
     choices: (name: string) => `${name} can choose from:`,
     withNote: (name: string) => `${name} will hear this:`,
     withLine: (name: string) => `${name} will get this:`,
+    inLanguage: (name: string, language: string) => `${name} will get your words in ${language}.`,
     line: "When can we talk? Pick a time that suits you.",
     useLine: "Write a line instead",
     useNote: "Send my voice note instead",

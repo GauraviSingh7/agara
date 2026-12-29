@@ -1,4 +1,4 @@
-"""Reads Bengali with the rules that are written for Hindi, as punjabi.py does for Punjabi.
+"""Reads Bengali with the rules that are written for Hindi, as twins.py does Punjabi and Marathi.
 
 Bengali puts its words in the same order as Hindi, but adds endings to them ("রবিবারে" is "on
 Sunday") and writes its own digits. So the digits and the clock are made Hindi first, and then the

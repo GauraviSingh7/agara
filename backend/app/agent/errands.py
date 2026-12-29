@@ -15,11 +15,12 @@ from uuid import UUID
 from app.voice.context import Person
 
 from .in_person import asks_to_meet
+from .language_asked import is_only_a_language
 from .names import in_order
 from .plain_words import hour_said, is_again_and_again, without_words
-from .punjabi import in_hindi
 from .repeats import first_day_of, repeats_said, without_when
 from .times import Day, Part, When
+from .twins import in_hindi
 from .understand import (
     Reader,
     Request,
@@ -46,7 +47,7 @@ _NEXT_FREE = re.compile(
 _CALL = re.compile(r"\b(?:call|ring|phone|talk to|baat)\b|कॉल|फ़ोन|फोन|बात", re.IGNORECASE)
 _NOTE_THIS = re.compile(
     r"^\W*(?:please\s+)?(?:note\s+kar\s*(?:lo|lena|do)|note\s+(?:this|down)|नोट\s+कर\s*(?:लो|लेना|दो)"
-    r"|ਨੋਟ\s+ਕਰ\s*(?:ਲਓ|ਲਵੋ|ਲੈਣਾ|ਦਿਓ))[\s,:-]+",
+    r"|ਨੋਟ\s+ਕਰ\s*(?:ਲਓ|ਲਵੋ|ਲੈਣਾ|ਦਿਓ)|नोंद\s+(?:करा|ठेवा))[\s,:-]+",
     re.IGNORECASE,
 )
 _WAKES = re.compile(
@@ -78,6 +79,9 @@ async def understand_all(
 ) -> Request:
     """An errand, or else a request to talk. See `understand` for the rest."""
     is_errand = earlier is not None and earlier.intent in ERRANDS
+    if earlier and not is_errand and (language := is_only_a_language(said)):
+        # "In Punjabi" leaves the rest of the plan as it is.
+        return earlier.model_copy(update={"language": language})
     if not asks_to_be_reminded(said) and asks_to_meet(said) and in_order(said, people):
         # In Punjabi the AI takes "Riya ਨੂੰ ਮਿਲਣਾ ਹੈ" for more about the reminder that was just made.
         is_errand = False

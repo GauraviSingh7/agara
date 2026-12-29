@@ -14,6 +14,7 @@ from app.features.thoughts import service as thoughts
 from app.features.thoughts.models import Kind, Thought, now
 from app.voice.context import Person, Profile, VoiceContext
 from app.voice.errors import Gone, NotFound, Refused, TooMany
+from app.voice.languages import normalise
 from app.voice.phone import international
 
 from .models import GuestLink, GuestMoment, GuestThought, ShareOut
@@ -133,6 +134,7 @@ async def open_thought(ctx: VoiceContext, token: str) -> GuestThought:
         from_photo_url=opened.sender.photo_url,
         from_phone=international(opened.sender.phone) if shares_phone else None,
         nickname=opened.person.nickname,
+        page_language=normalise(opened.person.language) or "en-IN",
         sent_at=thought.sent_at or thought.created_at,
         replied=bool(await ctx.thoughts.list(thought.owner_id, reply_to=thought.id)),
         moment=await _show_moment(ctx, moment) if moment else None,

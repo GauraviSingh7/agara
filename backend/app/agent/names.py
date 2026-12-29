@@ -10,7 +10,7 @@ import unicodedata
 
 from app.voice.context import Person
 
-from .relatives import are_different
+from .relatives import MARATHI_ENDING, are_different
 
 _CONSONANTS = dict(
     zip(
@@ -43,8 +43,6 @@ MORE = "\\w\u0900-\u0d7f"
 # Tamil writes one letter where others tell two or more apart, and Bengali and Odia have no "v".
 _ALIKE = {_TAMIL: ("th?|dh?", "kh?|gh?", "p|ph|bh?|f", "chh?|sh?|jh?"), _BENGALI: ("b|v",)}
 _ALIKE[_ODIA] = _ALIKE[_BENGALI]
-# What Marathi writes onto a name, in the letters of Hindi, which writes such words apart.
-_MARATHI = re.compile("^(.{2,}?)(ला|शी|ने|नी|चा|ची|चे|च्या|ना|कडे)$")
 # Shorter names than this are too often the beginning of another word.
 _LONG_ENOUGH = 4
 
@@ -89,7 +87,7 @@ def _without_ending(form: str, nickname: str) -> str | None:
     if not _INDIAN.match(form) or len(spelled) < _LONG_ENOUGH:
         return None
     if _script(form[0]) == _FIRST:
-        found = _MARATHI.match(form)
+        found = MARATHI_ENDING.match(form)
         return found[1] if found and is_name(found[1], nickname) else None
     ends_open = spelled[-1:].casefold() in "aeiouy"
     for end in range(len(form) - 1, 2, -1):

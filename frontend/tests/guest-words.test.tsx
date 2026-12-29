@@ -94,6 +94,7 @@ const thought = (language: string): GuestThought => ({
   from_phone: "+919876543210",
   nickname: "Paati",
   listener_language: language,
+  page_language: language,
   kind: "text",
   voice_url: null,
   duration_ms: null,

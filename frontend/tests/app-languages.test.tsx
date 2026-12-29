@@ -35,17 +35,25 @@ function wordsIn<T>(language: string, useOwn: () => T): Map<string, unknown> {
 const SCREENS: [string, () => unknown][] = [
   ["voice, home and chat", useWords],
   ["account", useAuthWords],
+  ["bell", useAlertWords],
   ["board", useBoardWords],
   ["calendar", useCalendarWords],
   ["people", useCircleWords],
   ["linking", useLinkWords],
   ["nearby", useNearbyWords],
   ["suggestions", useSuggestionWords],
-  ["bell", useAlertWords],
 ];
 
+// Letters each language is written in, and those it never has. Hindi and Marathi share theirs.
+const LETTERS: Record<string, { own: RegExp; never: RegExp }> = {
+  "pa-IN": { own: /[\u0a00-\u0a7f]/, never: /undefined|[\u0900-\u0963\u0966-\u097f]/ },
+  "mr-IN": { own: /[\u0900-\u097f]/, never: /undefined|।|[\u0a00-\u0a7f]/ },
+  // Bengali shares only "।" with Hindi.
+  "bn-IN": { own: /[\u0980-\u09ff]/, never: /undefined|[\u0900-\u0963\u0966-\u097f\u0a00-\u0a7f]/ },
+};
+
 // Names of products, and lines that are only a name with a number or a language's code.
-const NOT_BENGALI = ["locale", "title", "importSource"];
+const NOT_TRANSLATED = ["locale", "title", "importSource"];
 // These take a list or a choice, and not words to fill in.
 const OWN_BLANKS: Record<string, unknown[]> = {
   "home.greeting": ["evening", "⟨two⟩"],
@@ -55,13 +63,21 @@ const OWN_BLANKS: Record<string, unknown[]> = {
   ask: ["outing", "⟨two⟩", "⟨three⟩"],
 };
 
-test.each(SCREENS)("%s: every line is in Bengali, with every blank used", (_, useOwn) => {
+const EVERY = Object.keys(LETTERS).flatMap((language) =>
+  SCREENS.map(([screen, useOwn]) => [language, screen, useOwn] as const),
+);
+
+test.each(EVERY)("%s, %s: every line is there, with every blank used", (language, _, useOwn) => {
+  const { own: letters, never } = LETTERS[language]!;
   const english = wordsIn("en-IN", useOwn);
-  const bengali = wordsIn("bn-IN", useOwn);
-  expect([...bengali.keys()]).toEqual(expect.arrayContaining([...english.keys()]));
-  for (const [key, line] of bengali) {
+  const theirs = wordsIn(language, useOwn);
+  const hindi = wordsIn("hi-IN", useOwn);
+  expect([...theirs.keys()]).toEqual(expect.arrayContaining([...english.keys()]));
+  for (const [key, line] of theirs) {
     if (typeof line !== "function") {
-      if (!NOT_BENGALI.includes(key)) expect(line, key).toMatch(/[\u0980-\u09ff]/);
+      if (!NOT_TRANSLATED.includes(key)) expect(line, key).toMatch(letters);
+      // A whole sentence that is the same in Hindi was left untranslated.
+      if (String(line).length > 25) expect(line, key).not.toBe(hindi.get(key));
       continue;
     }
     const usual = ["⟨one⟩", "⟨two⟩"].slice(0, line.length);
@@ -69,30 +85,41 @@ test.each(SCREENS)("%s: every line is in Bengali, with every blank used", (_, us
     // Asking for a place takes only a name, and asking from the board a kind and a title too.
     const blanks = own && own.length >= line.length && !(key === "ask" && line.length === 1) ? own : usual;
     const text = [line(...blanks)].flat().join(" ");
-    expect(text, key).not.toMatch(/undefined|[\u0900-\u0963\u0966-\u097f\u0a00-\u0a7f]/);
+    expect(text, key).not.toMatch(never);
     for (const blank of blanks.flat()) {
       if (typeof blank === "string" && blank.startsWith("⟨")) expect(text, key).toContain(blank);
     }
   }
 });
 
-test("the time is said as it is in Bengali, and the others stay as they were", () => {
+test("the time is said as it is in each language", () => {
+  expect(clockOf(EVENING, "mr-IN")).toBe("संध्याकाळी ७:०० वा.");
+  expect(clockOf("2026-12-27T03:00:00Z", "mr-IN")).toBe("सकाळी ८:३० वा.");
+  expect(clockOf(EVENING, "pa-IN")).toMatch(/^ਸ਼ਾਮ\S* 7:00 ਵਜੇ$/u);
+  expect(whenOf(EVENING, "pa-IN")).toMatch(/^ਐਤਵਾਰ, 27 ਦਸੰਬਰ, /u);
   expect(clockOf(EVENING, "bn-IN")).toBe("সন্ধ্যা ৭:০০");
   expect(whenOf(EVENING, "bn-IN")).toMatch(/^রবিবার,? ২৭ ডিসেম্বর/u);
-  expect(clockOf(EVENING, "pa-IN")).toMatch(/^ਸ਼ਾਮ\S* 7:00 ਵਜੇ$/u);
   expect(clockOf(EVENING, "hi-IN")).toBe("शाम 7:00 बजे");
   expect(clockOf(EVENING, "en-IN")).toMatch(/^7:00\spm$/i);
 });
 
 test("the guest page's own words stay out until somebody has checked them", () => {
+  expect(wordsFor("pa-IN").locale).toBe("en-IN");
+  expect(wordsFor("mr-IN").locale).toBe("en-IN");
   expect(wordsFor("bn-IN").locale).toBe("en-IN");
   expect(appWordsFor("bn").locale).toBe("bn-IN");
-  expect(appWordsFor("bn-IN").locale).toBe("bn-IN");
-  expect(appWordsFor("pa-IN").locale).toBe("pa-IN");
+  expect(appWordsFor("pa").locale).toBe("pa-IN");
+  expect(appWordsFor("mr-IN").locale).toBe("mr-IN");
+  expect(appWordsFor("ta-IN").locale).toBe("en-IN");
+  expect(appWordsFor(undefined).locale).toBe("en-IN");
 });
 
-test("a page that breaks says so in Bengali", () => {
-  document.documentElement.lang = "bn-IN";
+test.each([
+  ["pa-IN", "ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ"],
+  ["mr-IN", "पुन्हा उघडा"],
+  ["bn-IN", "আবার খুলুন"],
+])("a page that breaks says so in %s", (language, reload) => {
+  document.documentElement.lang = language;
   const Broken = () => {
     throw new Error("broken on purpose");
   };
@@ -103,5 +130,5 @@ test("a page that breaks says so in Bengali", () => {
       </ErrorBoundary>
     </MemoryRouter>,
   );
-  expect(screen.getByRole("button", { name: "আবার খুলুন" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: reload })).toBeTruthy();
 });

@@ -1,0 +1,13 @@
+[
+  {"said": "tell Riya in Punjabi that I want to call her", "person": "Riya", "words_to_send": "I want to call her", "language": "pa-IN", "intent": "send_thought"},
+  {"said": "tell Dadi in Tamil that I reached home", "person": "Dadi", "words_to_send": "I reached home", "language": "ta-IN", "intent": "send_thought"},
+  {"said": "send Riya a message in Bengali saying happy birthday", "person": "Riya", "words_to_send": "happy birthday", "language": "bn-IN", "intent": "send_thought"},
+  {"said": "Riya ko Marathi mein bolo ki main late ho jaunga", "person": "Riya", "words_to_send": "main late ho jaunga", "language": "mr-IN", "intent": "send_thought"},
+  {"said": "दादी को गुजराती में बताओ कि मैं घर पहुँच गया", "person": "Dadi", "words_to_send": "मैं घर पहुँच गया", "language": "gu-IN", "intent": "send_thought"},
+  {"said": "ਰੀਆ ਨੂੰ ਹਿੰਦੀ ਵਿੱਚ ਦੱਸੋ ਕਿ ਮੈਂ ਠੀਕ ਹਾਂ", "person": "Riya", "words_to_send": "ਮੈਂ ਠੀਕ ਹਾਂ", "language": "hi-IN", "intent": "send_thought"},
+  {"said": "रियाला कन्नडमध्ये सांगा की मी पोहोचलो", "person": "Riya", "words_to_send": "मी पोहोचलो", "language": "kn-IN", "intent": "send_thought"},
+  {"said": "tell Riya I will be late in Telugu", "person": "Riya", "words_to_send": "I will be late", "language": "te-IN", "intent": "send_thought"},
+  {"said": "tell Riya in Malayalam that the train is late", "person": "Riya", "words_to_send": "the train is late", "language": "ml-IN", "intent": "send_thought"},
+  {"said": "tell Riya in Odia that dinner is ready", "person": "Riya", "words_to_send": "dinner is ready", "language": "od-IN", "intent": "send_thought"},
+  {"said": "Tell Riya I passed in Hindi", "person": "Riya", "words_to_send": "I passed in Hindi", "language": null, "intent": "send_thought"}
+]

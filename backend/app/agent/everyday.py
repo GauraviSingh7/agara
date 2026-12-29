@@ -1,15 +1,15 @@
 """Everyday words that need no AI: thanks, "what did Riya say?", "cancel the milk reminder".
 
-These answer at once and for free, and work when Sarvam does not. They know English, and Hindi
-and Punjabi in both scripts. Anything else goes on to the AI.
+These answer at once and for free, and work when Sarvam does not. They know English, and Hindi,
+Punjabi and Marathi in both scripts. Anything else goes on to the AI.
 """
 
 import re
 from typing import Literal
 
 from .plain_words import is_late, known_words
-from .punjabi import in_hindi
 from .repeats import repeats_said
+from .twins import in_hindi
 
 SmallTalk = Literal["hello", "thanks", "bye"]
 Ask = Literal["what_they_said", "whom_to_call", "next_call"]

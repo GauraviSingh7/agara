@@ -35,6 +35,9 @@ export interface WhoCard {
 export interface PlanCard extends Meeting {
   kind: "plan";
   nickname: string;
+  /** The one it reaches them in, and whether that was asked for just this once. */
+  language?: string;
+  is_language_asked?: boolean;
   /** It reaches their own chat. Otherwise it goes by WhatsApp. */
   has_app: boolean;
   minutes: number | null;

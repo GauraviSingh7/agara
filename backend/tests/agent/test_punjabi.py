@@ -30,11 +30,12 @@ from app.agent.plain_words import (
     says_no_today,
     week_of_month,
 )
-from app.agent.punjabi import _TWINS, in_hindi
+from app.agent.punjabi import TWINS
 from app.agent.relatives import are_different
 from app.agent.repeats import birthday_in, repeats_said, without_when
 from app.agent.shifts import Shift, says_same_time, shift_said
 from app.agent.their_words import only_their_words
+from app.agent.twins import in_hindi
 from app.agent.wishes import looks_like_several
 from app.voice.context import Person
 
@@ -44,7 +45,7 @@ NANA = Person(UUID(int=2), "Nana", "pa-IN")
 
 
 def test_no_word_is_listed_twice():
-    words = [word for spellings in _TWINS for word in spellings.split("|")]
+    words = [word for spellings in TWINS for word in spellings.split("|")]
     assert len(words) == len(set(words))
 
 

@@ -29,9 +29,9 @@ from app.agent.plain_words import (
     part_said,
     says_no_today,
 )
-from app.agent.punjabi import in_hindi
 from app.agent.repeats import birthday_in, repeats_said
 from app.agent.their_words import only_their_words
+from app.agent.twins import in_hindi
 from app.voice.context import Person
 
 TODAY = date(2026, 12, 25)
@@ -265,10 +265,12 @@ def test_the_phrases_for_the_ai_are_whole():
     assert all(phrase["said"] for phrase in json.loads(phrases.read_text(encoding="utf-8")))
 
 
-def test_a_near_day_the_ai_left_out_is_taken_from_their_words():
-    """Bengali "কাল" is yesterday and tomorrow both, so the AI may leave it out of a reminder."""
+def test_a_near_day_the_ai_left_out_is_taken_from_their_words_in_bengali_only():
+    """Bengali "কাল" is yesterday and tomorrow both, so the AI may leave it out."""
     from app.agent.understand import when_of
 
-    said = "কাল ৬টায় মনে করিয়ে দিও"
-    assert when_of({"at": "18:00"}, said, TODAY).day == "tomorrow"
+    assert when_of({"at": "18:00"}, "কাল ৬টায় মনে করিয়ে দিও", TODAY).day == "tomorrow"
+    assert when_of({"part": "evening"}, "কাল সন্ধ্যায় রিয়ার সঙ্গে কথা বলতে চাই", TODAY).day == "tomorrow"
     assert when_of({"at": "18:00"}, "৬টায় মনে করিয়ে দিও", TODAY).day == "any"
+    # Elsewhere a day the AI left out stays out: "Riya is busy tomorrow" is no request.
+    assert when_of({}, "Riya is busy tomorrow", TODAY).day == "any"
