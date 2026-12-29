@@ -7,6 +7,7 @@ import { Field } from "../../ui/Field";
 import { CalendarSection } from "../calendar/CalendarSection";
 import { TastesSection } from "../suggestions/TastesSection";
 import { DEMO_PEOPLE } from "./session";
+import { useDemoWords } from "../demo/words";
 import { useAuthWords } from "./words";
 
 /** In their own script, so people can find theirs before the app speaks it. */
@@ -28,12 +29,19 @@ interface Props {
   me: Me;
   onSave: (setup: Setup) => Promise<void>;
   onSignOut: () => Promise<void>;
+  /** Sign out and be remembered here. Without it, signing out asks nothing. */
+  onStepAway?: () => void;
+  /** In the public demo nobody is signed in, so they leave it instead. */
+  isDemoVisit?: boolean;
 }
 
 /** Sets up your agent the first time, and changes it later. */
-export function SetupScreen({ me, onSave, onSignOut }: Props) {
+export function SetupScreen({ me, onSave, onSignOut, onStepAway, isDemoVisit = false }: Props) {
   const words = useAuthWords();
+  const demoWords = useDemoWords();
   const isFirstTime = me.account === null;
+  const asksToRemember = onStepAway !== undefined && !isFirstTime;
+  const [isLeaving, setIsLeaving] = useState(false);
   const draftKey = `agara-setup-${me.user_id}`;
   const [setup, setSetup] = useState<Setup>(() => (isFirstTime && readDraft(draftKey)) || start(me));
   const [isSaving, setIsSaving] = useState(false);
@@ -69,9 +77,10 @@ export function SetupScreen({ me, onSave, onSignOut }: Props) {
       type="button"
       className="setup__signout"
       disabled={isSaving}
-      onClick={() => void attempt(onSignOut)}
+      aria-expanded={asksToRemember ? isLeaving : undefined}
+      onClick={() => (asksToRemember ? setIsLeaving(!isLeaving) : void attempt(onSignOut))}
     >
-      {words.signOut}
+      {isDemoVisit ? demoWords.exit : words.signOut}
     </button>
   );
 
@@ -91,6 +100,18 @@ export function SetupScreen({ me, onSave, onSignOut }: Props) {
             <h1 className="title">{title}</h1>
             {isFirstTime ? <p className="lede">{words.setUpBody}</p> : signOut}
           </div>
+          {asksToRemember && isLeaving && (
+            <div className="setup__leaving" role="group" aria-label={words.signOut}>
+              <button type="button" disabled={isSaving} onClick={onStepAway}>
+                <strong>{words.remember}</strong>
+                <span>{words.rememberNote}</span>
+              </button>
+              <button type="button" disabled={isSaving} onClick={() => void attempt(onSignOut)}>
+                <strong>{words.dontRemember}</strong>
+                <span>{words.dontRememberNote}</span>
+              </button>
+            </div>
+          )}
         </header>
         <form className={`setup__form${isFirstTime ? "" : " setup__form--before"}`} onSubmit={save}>
           <fieldset className="setup__group">

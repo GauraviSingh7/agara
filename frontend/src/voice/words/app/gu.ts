@@ -452,6 +452,10 @@ const auth: OwnWords["auth"] = {
   save: "સેવ કરો",
   failed: "તે કામ ન આવ્યું. કૃપા કરીને ફરી પ્રયત્ન કરો.",
   signOut: "સાઇન આઉટ કરો",
+  remember: "મને યાદ રાખો",
+  rememberNote: "આગલી વખતે ફક્ત “શરૂ કરો” દબાવો. ફક્ત તમારા પોતાના ફોન કે કમ્પ્યુટર પર પસંદ કરો.",
+  dontRemember: "મને યાદ ન રાખો",
+  dontRememberNote: "આગલી વખતે Google થી ફરી સાઇન ઇન કરવું પડશે.",
 };
 
 const board: OwnWords["board"] = {

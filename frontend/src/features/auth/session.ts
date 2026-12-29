@@ -12,10 +12,30 @@ export interface Session {
   /** Google opens in place of this page. `person` is only for the demo. */
   signIn: (person?: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** For someone who signed out and asked to be remembered. Not in the demos. */
+  away?: Away;
   headers: () => Promise<Record<string, string>>;
   /** Tells when someone signs in or out, also from another tab. Returns how to stop. */
   onChange: (told: () => void) => () => void;
 }
+
+/**
+ * Signed out to look at, and still signed in underneath, so that Begin lets them back in without
+ * Google. Kept on this browser until they come back, or sign in or out for real.
+ */
+export interface Away {
+  is: () => boolean;
+  start: () => void;
+  end: () => void;
+}
+
+const AWAY_KEY = "agara-remembered";
+
+const away: Away = {
+  is: () => localStorage.getItem(AWAY_KEY) !== null,
+  start: () => localStorage.setItem(AWAY_KEY, "yes"),
+  end: () => localStorage.removeItem(AWAY_KEY),
+};
 
 export async function openSession(login: Login): Promise<Session> {
   if (login.is_visitor_demo) return visitSession();
@@ -72,7 +92,11 @@ async function supabaseSession(login: Login): Promise<Session> {
     isDemo: false,
     hasFailed,
     isSignedIn: async () => (await current()) !== null,
+    away,
     signIn: async () => {
+      // Whoever was remembered is not kept, or turning back at Google would let them in.
+      if (away.is()) await auth.signOut({ scope: "local" });
+      away.end();
       const { error } = await auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -86,6 +110,7 @@ async function supabaseSession(login: Login): Promise<Session> {
     signOut: async () => {
       const { error } = await auth.signOut({ scope: "local" });
       if (error) throw error;
+      away.end();
     },
     headers: async (): Promise<Record<string, string>> => {
       const session = await current();
@@ -98,7 +123,15 @@ async function supabaseSession(login: Login): Promise<Session> {
         // Supabase is still busy inside this callback, and asking it anything would hang.
         setTimeout(told, 0);
       });
-      return () => data.subscription.unsubscribe();
+      // Leaving in one tab leaves in all of them, as signing out does.
+      const inOtherTab = ({ key }: StorageEvent) => {
+        if (key === AWAY_KEY) told();
+      };
+      window.addEventListener("storage", inOtherTab);
+      return () => {
+        data.subscription.unsubscribe();
+        window.removeEventListener("storage", inOtherTab);
+      };
     },
   };
 }

@@ -10,6 +10,8 @@ export interface SignedIn {
   me: Me;
   save: (setup: Setup) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Sign out, but be remembered on this browser. Not in the demos. */
+  stepAway?: () => void;
   /** Only in the public demo: be someone else in it, or start again. */
   be?: (person?: string) => Promise<void>;
 }
@@ -24,12 +26,14 @@ export type AccountState =
       hasVisitorDemo: boolean;
       hasFailed: boolean;
       signIn: (person?: string) => Promise<void>;
+      /** For someone who is remembered: back in, without signing in again. */
+      comeBack?: () => Promise<void>;
     }
   | SignedIn;
 
 type Step =
   | { step: "opening" | "offline" }
-  | { step: "signedOut"; hasFailed: boolean }
+  | { step: "signedOut"; hasFailed: boolean; isRemembered?: boolean }
   | { step: "signedIn"; me: Me };
 
 export function useAccount(): AccountState {
@@ -43,7 +47,12 @@ export function useAccount(): AccountState {
     if (!open) return;
     try {
       if (!(await open.isSignedIn())) {
+        open.away?.end();
         setNow({ step: "signedOut", hasFailed: open.hasFailed });
+        return;
+      }
+      if (open.away?.is()) {
+        setNow({ step: "signedOut", hasFailed: false, isRemembered: true });
         return;
       }
       const me = await getMe();
@@ -101,6 +110,12 @@ export function useAccount(): AccountState {
           // With Google the page is already leaving, and comes back signed in.
           if (session.current?.isDemo) await look();
         },
+        comeBack: now.isRemembered
+          ? async () => {
+              session.current?.away?.end();
+              await look();
+            }
+          : undefined,
       };
     case "signedIn":
       return {
@@ -113,6 +128,10 @@ export function useAccount(): AccountState {
           if (session.current?.isVisit) leaveDemo();
           else setNow({ step: "signedOut", hasFailed: false });
         },
+        stepAway: session.current?.away && (() => {
+          session.current?.away?.start();
+          setNow({ step: "signedOut", hasFailed: false, isRemembered: true });
+        }),
         be: session.current?.isVisit
           ? async (person) => {
               await session.current?.signIn(person);

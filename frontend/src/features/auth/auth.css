@@ -152,6 +152,14 @@
   text-decoration: none;
 }
 
+/* For someone who is remembered it is a button, and looks the same. */
+button.landing__cue {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
 .landing__cue:hover {
   text-decoration: underline;
 }
@@ -318,6 +326,33 @@
 .setup__signout:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* The two ways to sign out, once it is pressed. */
+.setup__leaving {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+
+.setup__leaving button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 44px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 400 var(--text-small) / 1.4 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--fast);
+}
+
+.setup__leaving button:hover:not(:disabled) {
+  background: var(--color-raised);
 }
 
 .setup__aside .title {

@@ -25,6 +25,7 @@ export function App() {
   const [invite, setInvite] = useState(takeInvite);
   const account = useAccount();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const isSetUp = account.step === "signedIn" && account.me.account !== null;
 
   // A new screen or page starts at its top. Otherwise the landing's scroll carries over, and signing
@@ -55,10 +56,23 @@ export function App() {
           hasFailed={account.hasFailed}
           isInvited={invite !== null}
           onSignIn={account.signIn}
+          onReturn={
+            account.comeBack &&
+            (async () => {
+              // Home, and not the settings they signed out from.
+              navigate("/", { replace: true });
+              await account.comeBack?.();
+            })
+          }
         />
       )}
       {account.step === "signedIn" && account.be && (
-        <DemoBar people={demoPeople()} current={account.me.user_id} onBe={account.be} />
+        <DemoBar
+          people={demoPeople()}
+          current={account.me.user_id}
+          onBe={account.be}
+          onExit={account.signOut}
+        />
       )}
       {/* The key drops everything on screen when someone else signs in. */}
       {account.step === "signedIn" && (
@@ -120,6 +134,8 @@ function Inside({ account, invite, onInviteClosed }: InsideProps) {
               navigate("/");
             }}
             onSignOut={account.signOut}
+            onStepAway={account.stepAway}
+            isDemoVisit={account.be !== undefined}
           />
         }
       />

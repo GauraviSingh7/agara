@@ -12,7 +12,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
+  gap: 4px 20px;
   padding: 6px var(--gutter);
 }
 
@@ -27,7 +27,9 @@
 
 .demo__people {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  letter-spacing: 0.03em;
   margin: 0;
   padding: 0;
   list-style: none;

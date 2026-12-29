@@ -38,6 +38,10 @@ const en = {
   save: "Save",
   failed: "That didn't work. Please try again.",
   signOut: "Sign out",
+  remember: "Remember me",
+  rememberNote: "Press Begin next time and you're in. Only on a phone or computer that is yours.",
+  dontRemember: "Don't remember me",
+  dontRememberNote: "Sign in with Google again next time.",
 };
 
 const hi: typeof en = {
@@ -78,6 +82,10 @@ const hi: typeof en = {
   save: "सेव कीजिए",
   failed: "यह नहीं हो पाया। फिर से कोशिश कीजिए।",
   signOut: "साइन आउट",
+  remember: "मुझे याद रखें",
+  rememberNote: "अगली बार बस “शुरू करें” दबाइए। केवल अपने फ़ोन या कंप्यूटर पर चुनिए।",
+  dontRemember: "मुझे याद न रखें",
+  dontRememberNote: "अगली बार Google से फिर साइन इन करना होगा।",
 };
 
 const bn: typeof en = {
@@ -118,6 +126,10 @@ const bn: typeof en = {
   save: "সেভ করুন",
   failed: "হল না। আবার চেষ্টা করুন।",
   signOut: "সাইন আউট",
+  remember: "আমাকে মনে রাখুন",
+  rememberNote: "পরের বার শুধু “শুরু করুন” টিপুন। কেবল নিজের ফোন বা কম্পিউটারে বেছে নিন।",
+  dontRemember: "আমাকে মনে রাখবেন না",
+  dontRememberNote: "পরের বার আবার Google দিয়ে সাইন ইন করতে হবে।",
 };
 
 const mr: typeof en = {
@@ -158,6 +170,10 @@ const mr: typeof en = {
   save: "सेव्ह करा",
   failed: "हे होऊ शकलं नाही. पुन्हा प्रयत्न करा.",
   signOut: "साइन आउट",
+  remember: "मला लक्षात ठेवा",
+  rememberNote: "पुढच्या वेळी फक्त “सुरू करा” दाबा. फक्त स्वतःच्या फोनवर किंवा कॉम्प्युटरवर निवडा.",
+  dontRemember: "मला लक्षात ठेवू नका",
+  dontRememberNote: "पुढच्या वेळी Google ने पुन्हा साइन इन करावे लागेल.",
 };
 
 const pa: typeof en = {
@@ -198,6 +214,10 @@ const pa: typeof en = {
   save: "ਸੇਵ ਕਰੋ",
   failed: "ਇਹ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   signOut: "ਸਾਈਨ ਆਊਟ",
+  remember: "ਮੈਨੂੰ ਯਾਦ ਰੱਖੋ",
+  rememberNote: "ਅਗਲੀ ਵਾਰ ਬੱਸ “ਸ਼ੁਰੂ ਕਰੋ” ਦਬਾਓ। ਸਿਰਫ਼ ਆਪਣੇ ਫ਼ੋਨ ਜਾਂ ਕੰਪਿਊਟਰ 'ਤੇ ਚੁਣੋ।",
+  dontRemember: "ਮੈਨੂੰ ਯਾਦ ਨਾ ਰੱਖੋ",
+  dontRememberNote: "ਅਗਲੀ ਵਾਰ Google ਨਾਲ ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰਨਾ ਪਵੇਗਾ।",
 };
 
 export type AuthWords = typeof en;
