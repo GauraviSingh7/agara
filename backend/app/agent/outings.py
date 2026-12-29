@@ -22,20 +22,23 @@ Where = Literal["named", "near", "my_home", "their_home", "online", "not_said"]
 
 _HOME = r"(?:house|flat|place|home)"
 _MY_HOME = re.compile(
-    rf"\bmy\s+{_HOME}\b|(?<!\w)(?:mere|hamare)\s+(?:ghar|yahan|yahaan)\b|(?:मेरे|हमारे)\s+घर|(?:ਮੇਰੇ|ਸਾਡੇ)\s+ਘਰ",
+    rf"\bmy\s+{_HOME}\b|(?<!\w)(?:mere|hamare)\s+(?:ghar|yahan|yahaan)\b|(?:मेरे|हमारे)\s+घर|(?:ਮੇਰੇ|ਸਾਡੇ)\s+ਘਰ"
+    r"|(?:আমার|আমাদের)\s+বাড়ি",
     re.IGNORECASE,
 )
 _THEIR_HOME = re.compile(
     rf"\b(?:her|his|their)\s+{_HOME}\b|\b(?:uske|unke)\s+ghar\b|(?:उसके|उनके)\s+घर"
-    r"|(?:ਉਸਦੇ|ਉਹਦੇ|(?:ਉਸ|ਉਨ੍ਹਾਂ)\s+ਦੇ)\s+ਘਰ",
+    r"|(?:ਉਸਦੇ|ਉਹਦੇ|(?:ਉਸ|ਉਨ੍ਹਾਂ)\s+ਦੇ)\s+ਘਰ|(?:ওর|ওঁর|ওদের|ওঁদের|তাঁর|তার)\s+বাড়ি",
     re.IGNORECASE,
 )
 # "Dadi's house", "Nana ke ghar": whose it is decides what it means.
 _SOMEONES_HOME = re.compile(
-    rf"(?P<whose>[^\s,.!?।]+?)(?:['’]s\s+{_HOME}\b|\s+(?:ke\s+ghar\b|के\s+घर|ਦੇ\s+ਘਰ))",
+    rf"(?P<whose>[^\s,.!?।]+?)(?:['’]s\s+{_HOME}\b|\s+(?:ke\s+ghar\b|के\s+घर|ਦੇ\s+ਘਰ)"
+    # Bengali puts "of" on the name: "দিদার বাড়ি" is Dida's home.
+    r"|(?:এর|র)\s+বাড়ি)",
     re.IGNORECASE,
 )
-_A_HOME_WORD = re.compile(rf"\b{_HOME}\b|\bghar\b|घर|ਘਰ", re.IGNORECASE)
+_A_HOME_WORD = re.compile(rf"\b{_HOME}\b|\bghar\b|घर|ਘਰ|বাড়ি", re.IGNORECASE)
 _LOOKING = re.compile(r"\b(find|suggest|book)\s+(us\b|me\b|a\b|some\b)", re.IGNORECASE)
 # Words that say when or point somewhere, and so are no place on their own.
 _NOT_A_PLACE = {word for words in (NEAR_DAYS | WEEKDAY_WORDS).values() for word in words}

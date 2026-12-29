@@ -2,7 +2,7 @@
  * Opens the chat on its own, until the shared app has its home screen.
  *
  * /chat.html is Om, and /chat.html?as=riya is Riya, so two windows can talk to each other.
- * Add &lang=hi for Hindi, or &lang=pa for Punjabi.
+ * Add &lang=hi for Hindi, &lang=pa for Punjabi, or &lang=bn for Bengali.
  */
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

@@ -199,6 +199,18 @@ def test_punjabi_messages_are_whole(way):
     assert wording.preview("Om", "Paati", "ta-IN", "text").language == "en"
 
 
+@pytest.mark.parametrize("way", [None, "call", "in_person"])
+def test_bengali_messages_are_whole(way):
+    dida = replace(DADI, nickname="দিদা", language="bn-IN")
+    message = wording.share_message(dida, "Om", "https://agara.test/g/x", way)
+    assert message.startswith("দিদা, ") and message.endswith("\nhttps://agara.test/g/x")
+    assert "কোনো অ্যাপ লাগবে না।" in message
+    for kind in ("voice", "photo", "text"):
+        shown = wording.preview("Om", "দিদা", "bn-IN", kind, way)
+        assert shown.language == "bn" and shown.title.startswith("দিদা, Om")
+        assert "কোনো অ্যাপ লাগবে না।" in shown.description
+
+
 def test_whatsapp_opens_on_her_chat_when_her_number_is_known(om, context):
     context.directory.circles = {OM: [replace(DADI, whatsapp_phone="+91 98765 43210")]}
     url = f"/v1/thoughts/{send(om, 'text', None, words='hi').json()['id']}/link"

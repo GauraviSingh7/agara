@@ -15,7 +15,7 @@ NAMES = {
 }
 
 # The languages our own words are written in. Everyone else reads English.
-_INTERFACE = {"hi-IN": "hi", "pa-IN": "pa"}
+_INTERFACE = {"hi-IN": "hi", "pa-IN": "pa", "bn-IN": "bn"}
 
 # First and last code point of each script. Devanagari is shared, so it is handled below.
 _SCRIPTS = {
@@ -41,7 +41,7 @@ def normalise(code: str | None) -> str | None:
 
 
 def interface(language: str) -> str:
-    """Which of our own words someone reads: "hi", "pa" or "en"."""
+    """Which of our own words someone reads: "hi", "pa", "bn" or "en"."""
     return _INTERFACE.get(language, "en")
 
 

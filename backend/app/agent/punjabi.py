@@ -9,6 +9,8 @@ import re
 import unicodedata
 from functools import lru_cache
 
+from . import bengali
+
 # Punjabi on the left, as many spellings as people use. A "*" stands for the rest of a word.
 # Dots below a letter and the mark that doubles one are often left out, so neither is compared.
 _TWINS = {
@@ -262,7 +264,11 @@ _BY_NUMBER = [_HINDI[word] for word in sorted(_HINDI, key=len, reverse=True)]
 
 @lru_cache(maxsize=512)
 def in_hindi(said: str) -> str:
-    """The same words with the Punjabi ones the rules know in Hindi. Only for a rule to look at."""
+    """The same words with the Punjabi ones the rules know in Hindi. Only for a rule to look at.
+
+    Bengali is read here too (bengali.py), so that every rule that calls this reads both.
+    """
+    said = bengali.in_hindi(said)
     if _GURMUKHI.search(said):
         said = _plain(_MEETS.sub("ਨਾਲ", said))
     return _KNOWN.sub(lambda found: _BY_NUMBER[int(found.lastgroup[1:])], said)

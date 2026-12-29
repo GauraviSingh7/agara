@@ -4,6 +4,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 const SAYS = {
   en: { title: "Something went wrong", body: "Nothing you did has been lost. Reloading the page usually puts it right.", reload: "Reload" },
   hi: { title: "कुछ गड़बड़ हो गई", body: "आपका किया हुआ कुछ भी खोया नहीं है। पेज को दोबारा खोलने से अक्सर सब ठीक हो जाता है।", reload: "दोबारा खोलें" },
+  bn: { title: "কিছু একটা গোলমাল হয়েছে", body: "আপনার করা কিছুই হারায়নি। পাতাটা আবার খুললে সাধারণত সব ঠিক হয়ে যায়।", reload: "আবার খুলুন" },
   pa: { title: "ਕੁਝ ਗੜਬੜ ਹੋ ਗਈ", body: "ਤੁਹਾਡਾ ਕੀਤਾ ਹੋਇਆ ਕੁਝ ਵੀ ਗੁਆਚਿਆ ਨਹੀਂ। ਪੰਨਾ ਦੁਬਾਰਾ ਖੋਲ੍ਹਣ ਨਾਲ ਅਕਸਰ ਸਭ ਠੀਕ ਹੋ ਜਾਂਦਾ ਹੈ।", reload: "ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ" },
 } as const;
 
@@ -30,7 +31,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   render() {
     if (!this.state.hasFailed) return this.props.children;
     const language = document.documentElement.lang.slice(0, 2);
-    const says = language === "hi" || language === "pa" ? SAYS[language] : SAYS.en;
+    const says = language === "hi" || language === "pa" || language === "bn" ? SAYS[language] : SAYS.en;
     return (
       <main className="screen screen--center" role="alert">
         <h1 className="title">{says.title}</h1>

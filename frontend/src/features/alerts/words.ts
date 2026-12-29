@@ -1,4 +1,4 @@
-import { useWords } from "../../voice/words";
+import { useOwnWords } from "../../voice/words/app";
 
 const en = {
   bell: "Notifications",
@@ -18,4 +18,22 @@ const hi: typeof en = {
   board: (name, title) => `${name} ने अपने बोर्ड पर “${title}” जोड़ा ✨`,
 };
 
-export const useAlertWords = () => (useWords().locale.startsWith("hi") ? hi : en);
+const pa: typeof en = {
+  bell: "ਸੂਚਨਾਵਾਂ",
+  bellNew: (count) => `ਸੂਚਨਾਵਾਂ, ${count} ਨਵੀਆਂ`,
+  empty: "ਹਾਲੇ ਕੁਝ ਨਵਾਂ ਨਹੀਂ।",
+  justNow: "ਹੁਣੇ",
+  linked: (name) => `${name} ਨੇ ਤੁਹਾਡਾ ਸੱਦਾ ਮੰਨ ਲਿਆ। ਹੁਣ ਤੁਸੀਂ ਜੁੜ ਗਏ ਹੋ 💙`,
+  board: (name, title) => `${name} ਨੇ ਆਪਣੇ ਬੋਰਡ 'ਤੇ “${title}” ਲਾਇਆ ✨`,
+};
+
+const bn: typeof en = {
+  bell: "বিজ্ঞপ্তি",
+  bellNew: (count) => `বিজ্ঞপ্তি, ${count}টি নতুন`,
+  empty: "এখনও নতুন কিছু নেই।",
+  justNow: "এইমাত্র",
+  linked: (name) => `${name} আপনার আমন্ত্রণ গ্রহণ করেছেন। এখন আপনারা যুক্ত 💙`,
+  board: (name, title) => `${name} নিজের বোর্ডে “${title}” যোগ করেছেন ✨`,
+};
+
+export const useAlertWords = () => useOwnWords({ en, hi, pa, bn });

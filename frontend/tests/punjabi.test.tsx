@@ -2,6 +2,7 @@ import { render, renderHook, screen } from "@testing-library/react";
 import { type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { expect, test } from "vitest";
+import { useAlertWords } from "../src/features/alerts/words";
 import { useAuthWords } from "../src/features/auth/words";
 import { useBoardWords } from "../src/features/board/words";
 import { useCalendarWords } from "../src/features/calendar/words";
@@ -40,6 +41,7 @@ const SCREENS: [string, () => unknown][] = [
   ["linking", useLinkWords],
   ["nearby", useNearbyWords],
   ["suggestions", useSuggestionWords],
+  ["bell", useAlertWords],
 ];
 
 // Names of products, and lines that are only a name with a number or a language's code.
