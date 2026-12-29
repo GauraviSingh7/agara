@@ -73,7 +73,8 @@ def test_busy_now_moves_the_call_that_was_just_agreed(om, riya, agreed, tell_age
     assert riya.get("/v1/alerts").json()["items"] == []
     respond(riya, asked, start=asked["options"][0], round=asked["round"])
     assert [item["kind"] for item in riya.get("/v1/alerts").json()["items"]] == ["moved"]
-    assert om.get("/v1/alerts").json()["items"] == []
+    # Om moved it himself, so he only hears of her two yeses.
+    assert [i["kind"] for i in om.get("/v1/alerts").json()["items"]] == ["agreed", "agreed"]
     for client in (om, riya):
         latest = cards(client)[-1]
         assert (latest["state"], latest["chosen_start"]) == ("agreed", asked["options"][0])
@@ -145,7 +146,8 @@ def test_cancelling_asks_first_and_tells_both(om, riya, agreed, tell_agent, cale
         latest = cards(client)[-1]
         assert (latest["state"], latest["moved_from"]) == ("cancelled", agreed["chosen_start"])
     assert [item["kind"] for item in riya.get("/v1/alerts").json()["items"]] == ["cancelled"]
-    assert om.get("/v1/alerts").json()["items"] == []
+    # Om cancelled it himself, so he only has her yes from before.
+    assert [i["kind"] for i in om.get("/v1/alerts").json()["items"]] == ["agreed"]
     # A second yes changes nothing, and neither does an answer from an old screen.
     tap_yes(om, message)
     respond(riya, agreed, start=agreed["chosen_start"])

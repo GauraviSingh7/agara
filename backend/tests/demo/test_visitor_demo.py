@@ -55,7 +55,11 @@ def test_a_visitor_is_set_up_with_friends_a_board_and_a_chat(visit):
     board = ask("Aarav", "GET", "/board").json()
     assert {item["nickname"] for item in board["shared"]} == linked
     assert any(item["me_too"] for item in board["items"])
-    assert ask("Aarav", "GET", "/alerts").json()["unread"] == 3
+    # What each friend put on their board, and Kabir's yes to the coffee.
+    alerts = ask("Aarav", "GET", "/alerts").json()
+    assert alerts["unread"] == 4
+    bell = [(item["kind"], item["nickname"]) for item in alerts["items"]]
+    assert sorted(bell) == [("agreed", "Kabir"), *(("board", name) for name in sorted(linked))]
     assert len(ask("Aarav", "GET", "/chat/messages").json()) >= 5
     assert len(ask("Aarav", "GET", "/memories").json()) == 5
 

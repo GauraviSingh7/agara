@@ -58,6 +58,8 @@ export function ChatScreen({ title, corner, draft, people = DEMO_NAMES, onNews }
     // One that is no longer shown, as a later card took its place, leaves the chat as it was.
     if (card && box) {
       box.scrollTop = card.offsetTop - box.offsetTop - ROOM_ABOVE;
+      // They asked for this card, so the page goes to the chat too, which may be further down.
+      box.scrollIntoView?.({ block: "center" });
       setFound(asked);
     }
     setAsked(null);
