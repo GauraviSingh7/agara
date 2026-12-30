@@ -16,6 +16,7 @@ from pydantic import SecretStr
 from app.core import auth
 from app.core.config import Settings, get_settings
 from app.features.actions.service import propose_action
+from app.features.board.store import Item
 from app.features.calls import queries as calls
 from app.features.calls import talks
 from app.features.calls.models import CallLog
@@ -26,6 +27,7 @@ from app.features.moments.models import Moment, Window, expiry_of, now
 from app.features.nudges.models import Nudge
 from app.features.nudges.queries import store as nudges
 from app.features.reminders.store import Reminder
+from app.features.suggestions.sets import Card, SuggestionSet
 from app.features.thoughts.models import Thought
 from app.main import create_app
 from app.voice.dev import DEMO_RIYA, DEMO_USER
@@ -36,6 +38,7 @@ from ..test_account import SETUP
 OM, RIYA = DEMO_USER, DEMO_RIYA
 STRANGER = UUID("00000000-0000-4000-8000-000000000099")
 DADI = UUID("00000000-0000-4000-8000-000000000011")
+OMS_RIYA = UUID("00000000-0000-4000-8000-000000000013")
 # In everything that is Om's. If the stranger ever sees it, something leaked.
 SECRET = "mango pickle"
 
@@ -57,6 +60,7 @@ WITH_AN_ID = {
     "PUT /v1/moments/{moment_id}/meet-link": {"url": "https://meet.google.com/abc-defg-hij"},
     "POST /v1/reminders/{reminder_id}/done": None,
     "DELETE /v1/reminders/{reminder_id}": None,
+    "POST /v1/reminders/{reminder_id}/back": None,
     "GET /v1/thoughts/{thought_id}": None,
     "PATCH /v1/thoughts/{thought_id}": {"words": "changed"},
     "DELETE /v1/thoughts/{thought_id}": None,
@@ -69,6 +73,27 @@ WITH_AN_ID = {
     "POST /v1/actions/{action_id}/confirm": None,
     "POST /v1/actions/{action_id}/reject": None,
     "GET /v1/nudges/{nudge_id}": None,
+    "POST /v1/chat/messages/{message_id}/suggest": None,
+    "POST /v1/suggestions/{set_id}/send": {"cross_out": None},
+    "POST /v1/suggestions/{set_id}/pick": {"place_id": "chai-ghar", "start": START},
+    "POST /v1/suggestions/{set_id}/refuse": {"answer": "not_now", "place_id": None},
+    "GET /v1/nearby/{person_id}": None,
+    "PUT /v1/home/free-now/{person_id}": None,
+    "DELETE /v1/home/free-now/{person_id}": None,
+    "PUT /v1/nearby/{person_id}": {"adult": True},
+    "DELETE /v1/nearby/{person_id}": None,
+    "POST /v1/nearby/{person_id}/press": {"area": "indiranagar", "until": START},
+    "DELETE /v1/nearby/{person_id}/press": None,
+    "PUT /v1/people/{added_id}": {"nickname": "changed", "language": "en-IN"},
+    "DELETE /v1/people/{added_id}": None,
+    "POST /v1/people/{added_id}/invite": None,
+    "POST /v1/people/{added_id}/link": {"invite_id": str(uuid4())},
+    "DELETE /v1/people/{added_id}/link": None,
+    "PUT /v1/board/{item_id}": {"kind": "film", "title": "changed"},
+    "DELETE /v1/board/{item_id}": None,
+    "PUT /v1/board/{item_id}/me-too": None,
+    "DELETE /v1/board/{item_id}/me-too": None,
+    "POST /v1/board/{item_id}/watch": {"person_id": str(DADI)},
 }
 # Deleting what isn't there is fine, so this says yes to anyone, and changes nothing.
 SAYS_NOTHING = ["DELETE /v1/memories/{fact_id}"]
@@ -79,18 +104,47 @@ THEIR_OWN = [
     "GET /v1/reminders",
     "GET /v1/nudges",
     "GET /v1/home",
+    "GET /v1/home/free-now",
+    "GET /v1/people",
+    "GET /v1/links",
+    "GET /v1/board",
+    "GET /v1/alerts",
+    "GET /v1/memories",
     "GET /v1/me",
     "GET /v1/calendar",
+    "GET /v1/calls/free-until",
+    "GET /v1/tastes",
+    "GET /v1/places/areas",
+    "GET /v1/calendar/events",
+    # The list read from your own Google Contacts, for ten minutes. tests/test_google_contacts.py.
+    "GET /v1/contacts",
 ]
+# What some of them cannot be asked without.
+ASKED_WITH = {
+    "GET /v1/calendar/events": "?start=2026-12-27T00:00:00Z&end=2026-12-28T00:00:00Z",
+}
 # These add something of their own, or change only their own settings.
 FOR_THEMSELVES = [
     "POST /v1/chat/messages",
     "POST /v1/thoughts",
     "POST /v1/reminders",
     "POST /v1/calls",
+    "POST /v1/people",
+    "POST /v1/board",
+    "POST /v1/alerts/read",
+    "POST /v1/memories",
+    # The invite itself is the key, and is tested in tests/test_links.py.
+    "POST /v1/links/look",
+    "POST /v1/links/answer",
     "PUT /v1/me",
+    "PUT /v1/tastes",
+    "PATCH /v1/tastes/area",
     "POST /v1/calendar/connect",
     "DELETE /v1/calendar",
+    # Only ever your own list from Google, and the people you tick go to your own circle.
+    "POST /v1/contacts/connect",
+    "POST /v1/contacts/add",
+    "DELETE /v1/contacts",
 ]
 # Open without an account. A guest's link is its own key, and is tested in tests/voice.
 PUBLIC = [
@@ -151,17 +205,37 @@ def ids(client) -> dict[str, UUID]:
     )
     fact = Fact(owner_id=OM, person_id=DADI, kind="note", words=SECRET)
     nudge = Nudge(owner_id=OM, person_id=DADI, person_name=SECRET, reason=SECRET, created_at=now())
+    suggested = SuggestionSet(
+        id=uuid4(),
+        asker_id=OM,
+        person_id=OMS_RIYA,
+        other_id=RIYA,
+        cards=(Card("chai-ghar", SECRET, "cafe", 50, 50, 50),),
+        windows=(Window(start, start + timedelta(hours=3)),),
+        expires_at=start,
+        removed=0,
+        engine="1",
+        language="en-IN",
+    )
+
+    item = Item(OM, "film", SECRET, state="done", rating=4, review=SECRET)
 
     async def add():
         await ctx.thoughts.add(thought)
         await ctx.chat.add(message)
         await ctx.reminders.save(reminder)
+        await ctx.board.add(item)
+        await ctx.board.me_too(item.id, RIYA, True)
         await ctx.moments.add(moment)
         await nudges().add(nudge)
         await ctx.memories.save(fact, [])
         await weekly.start(ctx, moment)
+        await ctx.suggestions.sets.add(suggested, 3, now())
+        await client.app.state.nearby.store.switch_on(OM, RIYA)
 
     client.portal.call(add)
+    person = {"nickname": SECRET, "language": "en-IN"}
+    added = client.post("/v1/people", json=person, headers={"X-Demo-User": str(OM)}).json()
     call = calls.put(
         CallLog(owner_id=OM, person_id=DADI, person_name=SECRET, channel="phone", started_at=now())
     )
@@ -171,8 +245,13 @@ def ids(client) -> dict[str, UUID]:
         "reminder_id": reminder.id,
         "moment_id": moment.id,
         "nudge_id": nudge.id,
+        "set_id": suggested.id,
+        # Riya as Om knows her. Nobody else has anyone by this ID.
+        "person_id": OMS_RIYA,
         "fact_id": fact.id,
+        "item_id": item.id,
         "call_id": call.id,
+        "added_id": UUID(added["id"]),
         "action_id": propose_action(OM, "send_thought", {"words": SECRET}, SECRET),
     }
 
@@ -195,7 +274,13 @@ def everything_of_oms(client, ids) -> list:
             await nudges().get(ids["nudge_id"]),
             await ctx.memories.get(OM, ids["fact_id"]),
             await ctx.weekly.get(OM, DADI),
+            await ctx.board.of(OM),
+            await ctx.board.said_to(OM),
             await talks.store().last_talked(OM, DADI),
+            await ctx.suggestions.sets.get(ids["set_id"]),
+            await ctx.suggestions.tastes.get(OM),
+            await client.app.state.nearby.store.own(OM, RIYA, now().date()),
+            await ctx.directory.person(OM, ids["added_id"]),
         ]
 
     return [*client.portal.call(read), calls.get(ids["call_id"])]
@@ -213,7 +298,7 @@ def test_nothing_of_anothers_can_be_read_or_changed(client, ids):
 
 def test_lists_only_show_your_own(client, ids):
     for address in THEIR_OWN:
-        answer = ask(client, address, ids, STRANGER)
+        answer = ask(client, address + ASKED_WITH.get(address, ""), ids, STRANGER)
         assert answer.status_code == 200 and SECRET not in answer.text, address
     # Om does see it, so the test would notice.
     assert SECRET in ask(client, "GET /v1/home", ids, OM).text
@@ -258,9 +343,13 @@ def test_nothing_opens_without_signing_in(tmp_path, monkeypatch):
             "reminder_id",
             "moment_id",
             "nudge_id",
+            "set_id",
+            "person_id",
             "call_id",
             "fact_id",
             "action_id",
+            "added_id",
+            "item_id",
         ),
         uuid4(),
     )

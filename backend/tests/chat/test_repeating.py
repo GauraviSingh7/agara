@@ -217,3 +217,16 @@ def test_it_ends_when_they_leave_the_circle(om, weekly, context, circles):
     ask(context)
     assert context.weekly.rows == {} and len(context.moments.rows) == 1
     assert DADI in circles[OM]
+
+
+def test_a_daily_reminder_that_was_stopped_comes_back_once(om, remind, context):
+    words = "Remind me every day at 8 am to take my medicine"
+    first = remind(om, words, "take my medicine", at="08:00")
+    ring(context)
+    om.delete(f"/v1/reminders/{first['reminder_id']}")
+    assert pending(context) == []
+    # Today's and tomorrow's card are both in the chat, and both can be tapped.
+    for reminder_id in list(context.reminders.rows):
+        assert om.post(f"/v1/reminders/{reminder_id}/back").status_code == 204
+    [coming] = pending(context)
+    assert timedelta() < coming.at - now() <= timedelta(days=1, minutes=1)

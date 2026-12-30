@@ -5,27 +5,35 @@ import logging
 from collections.abc import Awaitable
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from itertools import takewhile
 from typing import Literal
 from uuid import UUID, uuid5
 
-from app.agent.errands import understand_all
+from app.agent.errands import ERRANDS, asks_to_be_reminded, is_call, understand_all, when_free
 from app.agent.everyday import begins_as_small_talk, small_talk, wants_a_new_one
 from app.agent.follow_up import FollowUp, follow_up
 from app.agent.hear_fact import HeardFact, hear_facts, looks_like_a_fact, wants_a_reminder
+from app.agent.in_person import asks_to_change
+from app.agent.language_asked import language_asked
 from app.agent.names import in_order, names_in, one_named
-from app.agent.plain_words import is_together
+from app.agent.plain_words import is_together, without_words
 from app.agent.repeats import Repeats, next_time
 from app.agent.replies import is_no, is_yes, says_cancel, says_they_talked
 from app.agent.several import MOST_AT_ONCE, also_asked, for_each, who_gets_what
+from app.agent.shifts import Shift, shift_said, shifted, shifted_reminder
 from app.agent.times import When, span_of, time_to_remind, times_to_offer, windows_for
 from app.agent.understand import SHORTEST, Request
+from app.agent.wishes import MOST_WISHES, split_wishes
 from app.features.calls import talks
 from app.features.memories import service as memories
 from app.features.memories.models import LONGEST_FACT, Fact
 from app.features.memories.service import about_times, best_first
 from app.features.moments import agents, weekly
 from app.features.moments import service as moments
-from app.features.moments.models import Moment, expiry_of, now
+from app.features.moments.models import TRAVEL, Moment, expiry_of, now
+from app.features.nearby.consent import is_still_linked
+from app.features.reminders.mine import put_in_calendar
+from app.features.reminders.mine import remove as remove_reminder
 from app.features.reminders.store import Reminder
 from app.features.thoughts import service as thoughts
 from app.features.thoughts.models import Thought
@@ -34,11 +42,21 @@ from app.voice.context import Person, VoiceContext
 from app.voice.errors import NotFound, Refused
 from app.voice.files import mime_of
 from app.voice.media import voice_extension
+from app.voice.messages import messages_in
 from app.voice.sarvam import DAILY_LIMIT, SpeechError
 
+from . import suggest
 from .inbox import tell
-from .models import (
+from .meetings import (
     USUAL_MINUTES,
+    as_a_call,
+    heard_without_ai,
+    length_of,
+    way_of,
+    windows_of,
+    with_place,
+)
+from .models import (
     CalendarCard,
     CallCard,
     CancelCard,
@@ -54,21 +72,20 @@ from .models import (
     PlanCard,
     ReminderCard,
     RemindersCard,
+    SuggestionsCard,
     TalkedCard,
     ThoughtCard,
     WhoCard,
     WhyWho,
 )
-from .quick import quick_answer
-from .recall import Recall, answer_id, person_in, recall
+from .quick import call_with, moved, quick_answer
+from .recall import MOST_CARDS, Recall, answer_id, person_in, recall
 
 log = logging.getLogger("agara.chat")
 
-# Sent with the times when they type "yes" and have not written a line of their own.
-USUAL_LINE = {
-    "hi-IN": "हम कब बात कर सकते हैं? जो समय ठीक लगे, चुन लीजिए।",
-    "en-IN": "When can we talk? Pick a time that suits you.",
-}
+# More than this is too much to read in a chat.
+MOST_EVENTS = 20
+
 
 
 @dataclass(frozen=True)
@@ -91,8 +108,7 @@ async def say(
     mine = await ctx.chat.get(owner_id, message_id)
     if mine is None:
         mine = await _keep(ctx, owner_id, message_id, new)
-
-    if answers := await _answers_to(ctx, mine):
+    elif answers := await _answers_to(ctx, mine):
         return mine, answers, None
     thought = None
     before = await recall(ctx, owner_id, before=mine)
@@ -108,7 +124,7 @@ async def say(
                 card, thought = card_and_thought
                 cards = [card]
             else:
-                earlier = await _open_request(ctx, mine)
+                earlier = await _open_request(ctx, mine, before)
                 cards = await _answer(ctx, mine, earlier, before)
     answers = [
         ChatMessage(id=answer_id(mine, number), owner_id=owner_id, author="agent", card=card)
@@ -122,10 +138,15 @@ async def say(
 
 async def _answers_to(ctx: VoiceContext, mine: ChatMessage) -> list[ChatMessage]:
     """What the agent answered to this message, or nothing if it has not finished."""
-    found = []
-    while answer := await ctx.chat.get(mine.owner_id, answer_id(mine, len(found))):
-        found.append(answer)
-    return found
+    ids = [answer_id(mine, number) for number in range(MOST_CARDS)]
+    return _in_turn(mine, await ctx.chat.some(mine.owner_id, ids))
+
+
+def _in_turn(mine: ChatMessage, messages: list[ChatMessage]) -> list[ChatMessage]:
+    """The answers to this message among these, up to the first one that is missing."""
+    by_id = {message.id: message for message in messages}
+    answers = (by_id.get(answer_id(mine, number)) for number in range(MOST_CARDS))
+    return list(takewhile(bool, answers))
 
 
 async def _reply(
@@ -133,6 +154,9 @@ async def _reply(
 ) -> tuple[Card, Thought | None] | None:
     """A typed yes or no to what the agent just proposed. It does the same as the button."""
     proposed = before.proposed
+    # A typed yes never picks a place or sends one. The card is shown again, to tap.
+    if before.shows_places and is_yes(mine.words):
+        return before.shows_places, None
     if before.asks_talked and (talked := says_they_talked(mine.words)) is not None:
         return (await answer_talked(ctx, mine.owner_id, before.asks_talked, talked)).card, None
     # "Cancel it" is a no to a plan, and otherwise it is about a call.
@@ -153,7 +177,9 @@ async def _reply(
         request = proposed.card.request
         if request.voice_id is None:
             language = (await ctx.directory.profile(mine.owner_id)).language
-            usual = USUAL_LINE.get(language, USUAL_LINE["en-IN"]) if proposed.card.options else None
+            lines = messages_in(language)
+            usual = lines.line_to_meet if request.meeting else lines.line
+            usual = usual if proposed.card.options else None
             words = request.words_to_send or usual
             if words is None:
                 return proposed.card, None
@@ -194,24 +220,25 @@ async def _without_ai(ctx: VoiceContext, mine: ChatMessage, error: SpeechError) 
     if not await ctx.directory.people(mine.owner_id):
         return HelpCard(why=_why(error))
     voice_id = mine.id if mine.voice_path else None
-    return WhoCard(why=_why(error), request=Request(voice_id=voice_id))
+    request = heard_without_ai(mine.words or "").model_copy(update={"voice_id": voice_id})
+    return WhoCard(why=_why(error), request=request)
 
 
-async def _open_request(ctx: VoiceContext, mine: ChatMessage) -> Request | None:
+async def _open_request(ctx: VoiceContext, mine: ChatMessage, before: Recall) -> Request | None:
     """What the person last asked for, if nothing was sent yet. "No, Sunday" then makes sense."""
     said = [
         message
-        for message in await ctx.chat.latest(mine.owner_id)
+        for message in before.messages
         if message.author == "me" and message.created_at < mine.created_at
     ]
     # A "thanks" in between changes nothing.
     answers: list[ChatMessage] = []
     for message in reversed(said):
-        answers = await _answers_to(ctx, message)
+        answers = _in_turn(message, before.messages)
         card = answers[0].card if answers else None
         if not (isinstance(card, HelpCard) and card.why in ("hello", "thanks", "bye")):
             break
-    kinds = WhoCard | PlanCard | NoTimesCard | ReminderCard
+    kinds = WhoCard | PlanCard | NoTimesCard | ReminderCard | SuggestionsCard
     requests = [a.card.request for a in answers if isinstance(a.card, kinds) and a.card.request]
     if len(requests) > 1:
         # Only a name says which of them "Riya on Monday" is about.
@@ -221,6 +248,28 @@ async def _open_request(ctx: VoiceContext, mine: ChatMessage) -> Request | None:
 
 
 async def _answer(
+    ctx: VoiceContext, mine: ChatMessage, earlier: Request | None, before: Recall
+) -> list[Card]:
+    """The cards for everything they asked for in this message."""
+    try:
+        wishes = await split_wishes(ctx.reader, mine.words) if ctx.reader else [mine.words]
+    except SpeechError:
+        wishes = [mine.words]
+    if len(wishes) == 1:
+        return await _answer_one(ctx, mine, earlier, before)
+    cards: list[Card] = []
+    people = await ctx.directory.people(mine.owner_id)
+    for number, words in enumerate(wishes[:MOST_WISHES]):
+        # Each as if it were said alone, with an ID of its own for what it makes. A voice note was
+        # spoken about all of it, so it goes along with none.
+        part = replace(mine, id=uuid5(mine.id, f"wish {number}"), words=words, voice_path=None)
+        cards += await _answer_one(ctx, part, earlier if number == 0 else None, before)
+        # "Riya likes mornings, set up a call with her."
+        before = replace(before, last_person=one_named(words, people) or before.last_person)
+    return cards[:MOST_CARDS]
+
+
+async def _answer_one(
     ctx: VoiceContext, mine: ChatMessage, earlier: Request | None, before: Recall
 ) -> list[Card]:
     """One card, or one for each person when they named several."""
@@ -241,7 +290,8 @@ async def _answer(
         [request] = requests
         return [await _call_in(ctx, mine, request, here) or await _card_for(ctx, me, request)]
     is_apart = request.intent == "find_moment" and is_together(mine.words)
-    requests = [r.model_copy(update={"is_apart": is_apart, "voice_id": None}) for r in requests]
+    same = {"is_apart": is_apart, "voice_id": None}
+    requests = [r.model_copy(update=same) for r in requests]
     return [await _card_for(ctx, me, r) for r in requests]
 
 
@@ -276,6 +326,10 @@ async def _several(
     earlier: Request | None,
 ) -> list[Request]:
     """One for each person they ask for."""
+    place = request.meeting and request.meeting.words
+    if place and len(in_order(without_words(mine.words, place), people)) < 2:
+        # "Meet Riya at Nana's cafe" asks for nothing from Nana.
+        parts = []
     if parts is None:
         others = await also_asked(ctx.reader, mine.words, request, people, here)
         if others:
@@ -301,6 +355,9 @@ async def _call_in(
         return None
     windows = windows_for(request.when, SHORTEST, here)
     for moment in await ctx.moments.agreed(mine.owner_id):
+        # A call that day is no answer to a wish to meet, nor the other way round.
+        if moment.is_meeting != (request.meeting is not None):
+            continue
         person = await person_in(ctx, mine.owner_id, moment)
         if person and person.id == request.person_id:
             if any(window.start <= moment.chosen_start < window.end for window in windows):
@@ -324,19 +381,34 @@ async def _understood(
     voice_id = mine.id if mine.voice_path else None
     facts: list[HeardFact] = []
     try:
-        if card := await quick_answer(ctx, mine, here, people, before, is_open=earlier is not None):
+        # A reminder that was just made can still be put right, and is no plan with anybody.
+        is_open = earlier is not None and earlier.intent not in ERRANDS
+        if card := await quick_answer(ctx, mine, here, people, before, is_open):
+            return [card]
+        if (shift := shift_said(mine.words, people)) and (
+            card := await _shifted(ctx, mine, shift, earlier, before, here)
+        ):
             return [card]
         if ctx.reader is None:
             raise SpeechError("no_key")
+        # "Remind me to call Riya" is about no call that is planned, and tells nothing about her.
+        is_plain = asks_to_be_reminded(mine.words)
         request, about, facts = await asyncio.gather(
             understand_all(
                 ctx.reader, mine.words, people, here, earlier, voice_id, before.last_person
             ),
-            _about_a_call(ctx, mine.words, here, before, people, must_name=earlier is not None),
-            _facts(ctx, mine.words, here, people, before, must_look_like_it=True),
+            _nothing(None)
+            if is_plain
+            else _about_a_call(ctx, mine.words, here, before, people, must_name=is_open),
+            _nothing([])
+            if is_plain
+            else _facts(ctx, mine.words, here, people, before, must_look_like_it=True),
         )
         if about and len(await parts or []) > 1:
             # Asking for two people is something new, whatever the AI makes of one of them.
+            about = None
+        if about and about.what == "move" and request.meeting and not asks_to_change(mine.words):
+            # "I want to meet Riya at Blue Tokai" is new, whatever call is agreed already.
             about = None
         if about is None and request.intent == "something_else":
             # In other languages the words alone don't show it, and this is the last guess left.
@@ -349,7 +421,7 @@ async def _understood(
         return await _remember(ctx, mine, facts, earlier, here)
     match request.intent:
         case "remind":
-            return [await _remind(ctx, mine, request, here)]
+            return [await _remind(ctx, mine, request, here, people)]
         case "see_reminders":
             return [RemindersCard()]
     # "What do I have on Sunday?" is about the whole day, and not only the call in it.
@@ -366,6 +438,10 @@ async def _understood(
     if not people:
         return [HelpCard(why="nobody_yet")]
     return request
+
+
+async def _nothing[T](value: T) -> T:
+    return value
 
 
 async def _about_a_call(
@@ -463,13 +539,63 @@ async def _change_call(ctx: VoiceContext, mine: ChatMessage, about: FollowUp) ->
             intent="send_thought",
             person_id=person and person.id,
             words_to_send=mine.words,
+            language=language_asked(mine.words, None)[0],
             voice_id=mine.id if mine.voice_path else None,
         )
         return await _card_for(ctx, me, request)
-    draft = await agents.other_times(ctx, me, moment, about.wanted, about.busy)
+    wanted = about.wanted
+    if about.same_time and moment.chosen_start and wanted != When() and not wanted.names_hours:
+        here = moment.chosen_start.astimezone((await ctx.directory.profile(me)).time_zone)
+        wanted = replace(wanted, at=here.time())
+    draft = await agents.other_times(ctx, me, moment, wanted, about.busy)
+    return await _offer(ctx, me, moment, draft)
+
+
+async def _shifted(
+    ctx: VoiceContext,
+    mine: ChatMessage,
+    shift: Shift,
+    earlier: Request | None,
+    before: Recall,
+    here: datetime,
+) -> Card | None:
+    """ "An hour later", for the plan that is open or else the call talked about last."""
+    me = mine.owner_id
+    if earlier and earlier.reminder_id:
+        kept = await ctx.reminders.get(me, earlier.reminder_id)
+        if kept and kept.at and kept.state == "pending":
+            at = shifted_reminder(shift, kept.at.astimezone(here.tzinfo))
+            if at <= here:
+                return HelpCard(why="time_passed")
+            await ctx.reminders.save(replace(kept, at=at))
+            return ReminderCard(reminder_id=kept.id, request=earlier)
+    plan = before.proposed.card if before.proposed else None
+    if earlier and isinstance(plan, PlanCard) and plan.options:
+        options = [start.astimezone(here.tzinfo) for start in plan.options]
+        for when in shifted(shift, options, length_of(earlier)):
+            card = await _card_for(ctx, me, earlier.model_copy(update={"when": when}))
+            if not isinstance(card, NoTimesCard):
+                break
+        return card
+    named = one_named(mine.words, await ctx.directory.people(me))
+    moment = await call_with(ctx, me, named, before)
+    starts = [moment.chosen_start] if moment and moment.chosen_start else moment and moment.options
+    if not starts:
+        return None
+    for when in shifted(shift, [start.astimezone(here.tzinfo) for start in starts], moment.minutes):
+        draft = await agents.other_times(ctx, me, moment, when, When())
+        if draft.options:
+            break
+    if not draft.options:
+        # The times on offer stay, and they hear that there is nothing else on that side of them.
+        return _move_card(moment, draft)
+    return await _offer(ctx, me, moment, draft)
+
+
+async def _offer(ctx: VoiceContext, me: UUID, moment: Moment, draft: Moment) -> Card:
     if me == moment.other_id and moment.state == "asking":
         # They were asked and can't make it, so there is nothing to give up. New times come at once.
-        await agents.move(ctx, moment, draft)
+        await agents.move(ctx, moment, draft, me)
         return MomentCard(moment_id=moment.id)
     return _move_card(moment, draft)
 
@@ -489,7 +615,7 @@ async def settle_dropped(
     done: Card = MomentCard(moment_id=moment.id)
     if is_still_agreed(moment, message.card):
         if choice == "cancel":
-            await moments.withdraw(ctx, moment)
+            await moments.withdraw(ctx, moment, me)
         elif choice == "keep":
             await moments.put_back(ctx, me, moment)
         else:
@@ -522,9 +648,19 @@ def _move_card(moment: Moment, draft: Moment) -> MoveCard:
     )
 
 
-async def _remind(ctx: VoiceContext, mine: ChatMessage, request: Request, here: datetime) -> Card:
+async def _remind(
+    ctx: VoiceContext, mine: ChatMessage, request: Request, here: datetime, people: list[Person]
+) -> Card:
+    kept = request.reminder_id and await ctx.reminders.get(mine.owner_id, request.reminder_id)
+    if kept and kept.state != "pending":
+        # It has rung or was removed since, so this is a new one.
+        kept, request = None, request.model_copy(update={"reminder_id": None})
     if request.in_minutes:
         at = here + timedelta(minutes=request.in_minutes)
+    elif kept and kept.at:
+        # "Not tomorrow, Monday" about the one just made keeps its hour.
+        at = moved(kept, request.when, here) or kept.at
+        request = request.model_copy(update={"repeats": request.repeats or kept.repeats})
     else:
         at = time_to_remind(request.when, here)
     if at and request.repeats and (at <= here or _is_day_off(at, request.repeats)):
@@ -533,11 +669,16 @@ async def _remind(ctx: VoiceContext, mine: ChatMessage, request: Request, here: 
         return HelpCard(why="time_passed")
     # The ID comes from the message, so a resend does not add it twice.
     reminder_id = request.reminder_id or uuid5(mine.id, "reminder")
+    next_free = at is None and when_free(mine.words)
+    call = next_free and is_call(request.remind_of)
+    person = one_named(request.remind_of, people) if call else None
     await ctx.reminders.save(
         Reminder(
             id=reminder_id,
             owner_id=mine.owner_id,
             what=request.remind_of,
+            next_free=next_free,
+            person_id=person.id if person else None,
             at=at,
             repeats=request.repeats if at else None,
         )
@@ -545,7 +686,7 @@ async def _remind(ctx: VoiceContext, mine: ChatMessage, request: Request, here: 
     still_open = request.model_copy(update={"reminder_id": reminder_id})
     return ReminderCard(
         reminder_id=reminder_id,
-        request=None if at else still_open,
+        request=still_open,
         is_only_once=request.is_only_once,
     )
 
@@ -564,7 +705,8 @@ async def _look_in_calendar(
         log.error("calendar read failed: %s", type(error).__name__)
         return CalendarCard(state="unavailable", start=span.start, end=span.end)
     state = "not_connected" if events is None else "found"
-    return CalendarCard(state=state, start=span.start, end=span.end, events=events or [])
+    shown = (events or [])[:MOST_EVENTS]
+    return CalendarCard(state=state, start=span.start, end=span.end, events=shown)
 
 
 async def _listen(ctx: VoiceContext, mine: ChatMessage, people: list[Person]) -> ChatMessage:
@@ -581,15 +723,13 @@ def _why(error: SpeechError) -> WhyWho:
     return {DAILY_LIMIT: "daily_limit", "nothing_heard": "not_heard"}.get(error.reason, "no_answer")
 
 
-# What the reminder says, in the owner's language.
-_CALL_WORDS = {"hi-IN": "{name} को फ़ोन करें"}
-
-
-async def _remind_to_call(ctx: VoiceContext, owner_id: UUID, person: Person, at: datetime) -> UUID:
+async def _remind_to_call(
+    ctx: VoiceContext, owner_id: UUID, person: Person, at: datetime
+) -> Reminder:
     """For someone who can only be rung. One at a time for each person: a new good time takes
     the place of the one before."""
     language = (await ctx.directory.profile(owner_id)).language
-    what = _CALL_WORDS.get(language, "Call {name}").format(name=person.nickname)
+    what = messages_in(language).call.format(name=person.nickname)
     reminder = Reminder(
         id=uuid5(owner_id, f"call {person.id} at {at.isoformat()}"),
         owner_id=owner_id,
@@ -600,9 +740,29 @@ async def _remind_to_call(ctx: VoiceContext, owner_id: UUID, person: Person, at:
     for earlier in await ctx.reminders.open(owner_id):
         is_older = earlier.state == "pending" and earlier.id != reminder.id
         if earlier.person_id == person.id and is_older:
-            await ctx.reminders.set_state(owner_id, earlier.id, "cancelled")
+            await remove_reminder(ctx, owner_id, earlier.id)
     await ctx.reminders.save(reminder)
-    return reminder.id
+    # They removed this very one before, and ask for it again.
+    await ctx.reminders.put_back(owner_id, reminder.id, at)
+    return reminder
+
+
+async def _own_time(
+    ctx: VoiceContext, owner_id: UUID, person: Person, request: Request
+) -> datetime | None:
+    """The time they named, when all that is in the way is the call they already planned with this
+    same person."""
+    if not request.when.at:
+        return None
+    zone = (await ctx.directory.profile(owner_id)).time_zone
+    for window in windows_for(request.when, USUAL_MINUTES, now().astimezone(zone)):
+        for planned in await ctx.reminders.open(owner_id):
+            is_theirs = planned.person_id == person.id and planned.state == "pending"
+            if not is_theirs or not planned.at:
+                continue
+            if abs(planned.at - window.start) < timedelta(minutes=USUAL_MINUTES):
+                return window.start
+    return None
 
 
 async def _card_for(ctx: VoiceContext, owner_id: UUID, request: Request) -> Card:
@@ -613,23 +773,29 @@ async def _card_for(ctx: VoiceContext, owner_id: UUID, request: Request) -> Card
     if (request.left_out or "").casefold() == person.nickname.casefold():
         # They tapped the second name themselves.
         request = request.model_copy(update={"left_out": None})
-    call = CallCard(person_id=person.id, left_out=request.left_out)
+    call = CallCard(person_id=person.id, left_out=request.left_out, meeting=request.meeting)
     if request.intent == "start_now":
         return call
     can_be_sent_to = person.user_id is not None or person.has_whatsapp
     if request.intent == "send_thought":
         return PlanCard(request=request) if can_be_sent_to else call
 
+    if request.meeting and not can_be_sent_to:
+        # They ring now to agree on it, so there is no time to work out or to remind them of.
+        return call
     options, memory_ids = await _times(ctx, owner_id, person, request)
     if not can_be_sent_to:
-        best = options[0] if options else None
-        reminder_id = best and await _remind_to_call(ctx, owner_id, person, best)
-        return call.model_copy(update={"best_time": best, "reminder_id": reminder_id})
+        best = options[0] if options else await _own_time(ctx, owner_id, person, request)
+        if best is None:
+            return call
+        reminder = await _remind_to_call(ctx, owner_id, person, best)
+        # A time they named is a plan. One that we suggest is only a suggestion.
+        in_calendar = bool(request.when.at) and await put_in_calendar(ctx, reminder)
+        kept = {"best_time": best, "reminder_id": reminder.id, "in_calendar": in_calendar}
+        return call.model_copy(update=kept)
     if not options:
         return NoTimesCard(request=request)
-    # Someone with no app picks up a phone more easily than a video call.
-    is_call = request.by == "phone" or (request.by is None and person.user_id is None)
-    way = "phone" if is_call else "meet"
+    way = way_of(request, person)
     return PlanCard(request=request, options=options, way=way, memory_ids=memory_ids)
 
 
@@ -640,14 +806,22 @@ async def _times(
     other person, or their agent, then chooses."""
     profile = await ctx.directory.profile(owner_id)
     zone = profile.time_zone
-    minutes = request.minutes or USUAL_MINUTES
-    wished = windows_for(request.when, minutes, now().astimezone(zone))
+    minutes = length_of(request)
+    wished = windows_of(request, now().astimezone(zone))
     # A clock time they named themselves matters more than their usual quiet hours.
-    free = await moments.free_for(ctx, owner_id, wished, keeps_quiet=not request.when.at)
+    free = await moments.free_for(
+        ctx,
+        owner_id,
+        wished,
+        keeps_quiet=not request.when.at,
+        travel=TRAVEL if request.meeting else timedelta(),
+    )
     # Hours they name now matter more than a habit.
     known = [] if request.when.names_hours else await about_times(ctx, owner_id, person.id)
     for windows, memory_ids in best_first(free, known, person.time_zone):
-        if options := times_to_offer(windows, minutes, [zone, person.time_zone]):
+        if options := times_to_offer(
+            windows, minutes, [zone, person.time_zone], is_meeting=bool(request.meeting)
+        ):
             return options, memory_ids
     return [], []
 
@@ -668,7 +842,12 @@ async def choose_person(
 
 
 async def say_yes(
-    ctx: VoiceContext, owner_id: UUID, message_id: UUID, words: str | None
+    ctx: VoiceContext,
+    owner_id: UUID,
+    message_id: UUID,
+    words: str | None,
+    place: str | None = None,
+    as_call: bool = False,
 ) -> tuple[ChatMessage, Thought | None]:
     """The person agreed to the plan, so it goes out now, and only now.
 
@@ -676,6 +855,13 @@ async def say_yes(
     """
     message = await get(ctx, owner_id, message_id)
     card = message.card
+    if isinstance(card, SuggestionsCard):
+        # "Or just call", while nothing is sent. Otherwise it is a late tap on the old plan.
+        if not (as_call and card.request and await suggest.drop(ctx, owner_id, card.set_id)):
+            return message, None
+        done = await _card_for(ctx, owner_id, as_a_call(card.request))
+        await ctx.chat.set_card(owner_id, message_id, done)
+        return replace(message, card=done), None
     if isinstance(card, MomentCard | ThoughtCard):
         return message, None  # a second tap
     if isinstance(card, MoveCard | CancelCard):
@@ -684,9 +870,15 @@ async def say_yes(
         return replace(message, card=done), None
     if not isinstance(card, PlanCard):
         raise Refused("There is nothing to send yet.")
+    if as_call:
+        # Before the times are looked at, as this asks for new ones. Nothing is sent.
+        done = await _card_for(ctx, owner_id, as_a_call(card.request))
+        await ctx.chat.set_card(owner_id, message_id, done)
+        return replace(message, card=done), None
     person = await ctx.directory.person(owner_id, card.request.person_id)
     if person is None:
         raise NotFound("That person isn't in your circle.")
+    card = card.model_copy(update={"request": with_place(card.request, place, person)})
     options = [start for start in card.options if start > now()]
     if card.options and not options:
         raise Refused("Those times have passed. Please ask for new ones.")
@@ -710,11 +902,15 @@ async def say_yes(
 async def _do_change(ctx: VoiceContext, me: UUID, card: MoveCard | CancelCard) -> MomentCard:
     moment = await moments.get(ctx, me, card.moment_id)
     if isinstance(card, CancelCard):
-        await moments.withdraw(ctx, moment)
+        await moments.withdraw(ctx, moment, me)
     elif (moment.round, moment.chosen_start) == (card.round, card.start):
         options = [start for start in card.options if start > now()]
         if not options:
             raise Refused("Those times have passed. Please ask for new ones.")
+        if moment.other_id and not await is_still_linked(
+            ctx.directory, moment.asker_id, moment.person_id, moment.other_id
+        ):
+            raise Refused("You two are not linked any more.")
         draft = replace(
             moment,
             options=options,
@@ -722,7 +918,7 @@ async def _do_change(ctx: VoiceContext, me: UUID, card: MoveCard | CancelCard) -
             refused=card.refused,
             minutes=card.minutes or moment.minutes,
         )
-        await agents.move(ctx, moment, draft)
+        await agents.move(ctx, moment, draft, me)
     # Otherwise it was settled or moved since, and they see how it stands now.
     return MomentCard(moment_id=moment.id)
 
@@ -731,7 +927,11 @@ async def _make_thought(
     ctx: VoiceContext, owner_id: UUID, message_id: UUID, request: Request, words: str | None
 ) -> tuple[Thought, bool]:
     new = thoughts.NewThought(
-        person_id=request.person_id, kind="text", client_id=message_id, words=words
+        person_id=request.person_id,
+        kind="text",
+        client_id=message_id,
+        words=words,
+        language=request.language,
     )
     if words is None:
         note = request.voice_id and await ctx.chat.get(owner_id, request.voice_id)
@@ -740,7 +940,8 @@ async def _make_thought(
         new = replace(
             new,
             kind="voice",
-            words=note.words,
+            # "Tell Riya in Punjabi that" is for the agent, and is not carried across.
+            words=(request.language and request.words_to_send) or note.words,
             file=await ctx.files.get(note.voice_path),
             duration_ms=note.duration_ms,
         )
@@ -756,7 +957,7 @@ async def _make_moment(
     options: list[datetime],
     thought: Thought,
 ) -> Moment:
-    minutes = card.request.minutes or USUAL_MINUTES
+    minutes = length_of(card.request)
     zone = (await ctx.directory.profile(owner_id)).time_zone
     moment = Moment(
         id=uuid5(message_id, "moment"),
@@ -765,13 +966,14 @@ async def _make_moment(
         other_id=person.user_id,
         minutes=minutes,
         way=card.way,
+        place=card.request.meeting,
         # All the time they said would do, so that the other person's agent can suggest more.
-        windows=windows_for(card.request.when, minutes, now().astimezone(zone)),
+        windows=windows_of(card.request, now().astimezone(zone)),
         options=options,
         expires_at=expiry_of(options),
         thought_id=thought.id,
     )
     await moments.ask(ctx, moment)
-    if card.request.repeats == "weekly":
+    if card.request.repeats == "weekly" and not moment.is_meeting:
         await weekly.start(ctx, moment)
     return moment

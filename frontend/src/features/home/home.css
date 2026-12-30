@@ -88,6 +88,54 @@
   margin-top: 18px;
 }
 
+.people__more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 24px;
+  margin-top: 6px;
+}
+
+/* Adding people: its own group under a line, apart from the buttons for calling someone. */
+.people__add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-line);
+}
+
+.people__add--first {
+  margin-top: 18px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.people__add-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.people__google {
+  gap: 10px;
+}
+
+.people__google-mark {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.people__more a {
+  padding: 12px 4px;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
 /*
  * The address book: a bordered panel like the others on the page, with a slim header on the light blue haze,
  * plain pages filed A to Z, and a small index down the edge. It is a phonebook by what it holds and how
@@ -232,6 +280,60 @@
 }
 
 /* The index: a letter for each initial in the book, small, down the edge. */
+/* Adding someone is the book's main act, so it closes the book: a quiet strip with two outlined buttons
+   of one width, set apart from the list by a rule and given room on every side. */
+.people__add--book {
+  flex: none;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 14px;
+  border-top: 1.5px solid var(--color-line-strong);
+  background: var(--color-paper);
+}
+
+.people__add--book .people__add-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+}
+
+.people__add--book .button {
+  min-width: 0;
+  justify-content: center;
+  min-height: 52px;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.25;
+  text-align: center;
+  /* The longer label may take a second line rather than touch the edges. */
+  white-space: normal;
+}
+
+/* Two lines, deliberately: what it does, then where from beside the Google mark. Both are set exactly
+   as the "Add someone" beside it, so only the layout is different. */
+.people__google-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.people__plus {
+  margin-right: 2px;
+  font: 500 22px / 1 var(--font-sans);
+}
+
+.people__add--book .people__google {
+  gap: 6px;
+}
+
+.people__add--book .people__google-mark {
+  width: 16px;
+  height: 16px;
+}
+
 .book__index {
   display: flex;
   flex-direction: column;
@@ -272,6 +374,45 @@
   .people__heading {
     grid-column: 1 / -1;
   }
+}
+
+/* Nobody yet: there is no book beside it, so the whole is one centred column and not half of a pair. */
+@media (min-width: 900px) {
+  .people--empty {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    gap: 28px;
+  }
+}
+
+.people--empty .people__focus {
+  gap: 22px;
+}
+
+.people--empty .lede {
+  max-width: 30ch;
+  text-wrap: balance;
+}
+
+/* The two ways to add someone, side by side and exactly the same size; one above the other only when the screen is too narrow. */
+.people__add--first {
+  width: min(100%, 420px);
+}
+
+.people__add--first .people__add-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.people__add--first .button {
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 14px;
+  font-size: 15px;
+  line-height: 1.25;
 }
 
 .home__problem {
@@ -454,39 +595,51 @@
 
 /* ---------- Something to talk about: the one dark room ---------- */
 
+/* On the page itself, like the others: no dark panel behind it, so its words are the page's own colour. */
 .flow {
   display: flex;
   flex-direction: column;
   gap: 32px;
-  padding: var(--gutter);
-  color: var(--color-paper);
 }
 
 .flow__head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  /* The title and the tabs on one line, the tabs in the middle of the title's height. */
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
 }
 
+/* Which part of the list: tabs with a line under the open one, as on the board. */
 .flow__filters {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 4px 26px;
 }
 
 .flow__filter {
-  padding: 8px 16px;
-  border: 1.5px solid transparent;
+  padding: 10px 2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
   background: none;
-  font-size: var(--text-small);
-  font-weight: 600;
+  color: var(--color-muted);
+  font: 600 17px / 1.2 var(--font-sans);
   cursor: pointer;
 }
 
 .flow__filter[aria-selected="true"] {
-  background: var(--color-paper);
+  border-bottom-color: var(--color-ink);
   color: var(--color-ink);
+}
+
+.flow__filter:hover:not([aria-selected="true"]) {
+  color: var(--color-ink);
+}
+
+.flow__none {
+  padding: 48px 0;
+  text-align: center;
 }
 
 .flow__stage {
@@ -494,10 +647,6 @@
   height: clamp(300px, 36vw, 440px);
   perspective: 1400px;
   overflow: hidden;
-}
-
-.flow__stage:focus-visible {
-  outline-color: var(--color-paper);
 }
 
 .cover {
@@ -573,6 +722,14 @@
   position: relative;
 }
 
+.cover__picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .cover__kind {
   font: 600 11px / 1 var(--font-sans);
   letter-spacing: 0.16em;
@@ -600,7 +757,7 @@
 .flow__step {
   width: 48px;
   height: 48px;
-  border: 1.5px solid color-mix(in srgb, var(--color-paper) 70%, transparent);
+  border: 1.5px solid var(--color-ink);
   border-radius: 50%;
   background: none;
   font-size: 20px;
@@ -611,8 +768,8 @@
 }
 
 .flow__step:hover:not(:disabled) {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-paper);
 }
 
 .flow__step:disabled {
@@ -633,20 +790,42 @@
 }
 
 .flow__meta {
-  color: color-mix(in srgb, var(--color-paper) 70%, transparent);
+  color: var(--color-muted);
   font-size: var(--text-small);
 }
 
 .flow__line {
+  max-width: var(--measure);
   margin-top: 10px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .flow__cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
   margin-top: 14px;
 }
 
-.flow :focus-visible {
-  outline-color: var(--color-paper);
+.flow__more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 24px;
+  color: inherit;
+}
+
+.flow__more > * {
+  padding: 14px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--text-small);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
 
 @media (max-width: 599px) {
@@ -682,8 +861,9 @@
 
 .bundle {
   width: min(100%, 640px);
-  /* Room above the stack for a note to rise into. */
-  padding-top: 200px;
+  /* Room above the stack for the tallest note to rise into, whichever is open, so that opening one
+     never moves the page. Measured in Archive.tsx. */
+  padding-top: var(--room, 280px);
 }
 
 .envelopes {
@@ -693,7 +873,8 @@
 }
 
 .envelope {
-  --lift: 0px;
+  /* Down inside, with its top edge just behind the front. */
+  --sink: calc(100% + 4px);
   position: relative;
   /* Its own layer, so a note lifted out passes in front of the envelopes above it. */
   isolation: isolate;
@@ -756,29 +937,39 @@
   outline-offset: 2px;
 }
 
-/* The note starts tucked behind the front, and rises out of it when opened. */
+/* The inside of the envelope. Whatever is below its bottom edge is cut off, so a note of any length
+   is out of sight until it rises, and is never seen under the folder. The top and sides stay open. */
+.envelope__pocket {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  clip-path: inset(-9999px -60px 0);
+}
+
+/* The note rests on the pocket by its bottom edge, so a longer one only reaches higher. */
 .note-card {
   position: absolute;
-  top: 18px;
+  bottom: 33px;
   left: 18%;
-  z-index: 1;
   width: 64%;
-  min-height: 230px;
-  padding: 16px 18px;
+  min-height: 260px;
+  /* Its last line stays clear of the tab with the name. The same while closed, so that its height, and
+     with it the room above, never changes on opening. */
+  padding: 16px 18px 46px;
   background: #1c1c1c;
   color: var(--color-paper);
   font: 400 13px / 1.65 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   box-shadow: 0 14px 26px -16px rgb(0 0 0 / 0.6);
-  transform: translateY(var(--lift));
+  transform: translateY(var(--sink));
   transition: transform 0.7s var(--ease);
 }
 
 .envelope:not(.is-open):hover {
-  --lift: -30px;
+  --sink: calc(100% - 26px);
 }
 
 .envelope.is-open {
-  --lift: -190px;
+  --sink: 0px;
 }
 
 .note-card__head {
@@ -927,51 +1118,31 @@
   --lean: 2deg;
 }
 
+.postit strong {
+  /* "Both free until 1:01 PM." is always about this long, so it is set to fit the note on one line. */
+  font-size: 15px;
+  text-wrap: balance;
+}
+
 .postit__name {
   font: 400 34px / 1 var(--font-serif);
+  overflow-wrap: anywhere;
 }
 
-.postit__times {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.postit .button {
+  align-self: flex-start;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-.postit__time {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  padding: 8px 10px;
-  border: 0;
-  border-left: 3px solid var(--color-ink);
-  background: color-mix(in srgb, var(--color-paper) 45%, transparent);
-  font-size: var(--text-small);
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--fast);
-}
-
-.postit__time:hover {
-  background: color-mix(in srgb, var(--color-paper) 80%, transparent);
-}
-
-.postit__time strong {
-  font-size: 17px;
+/* The small link under the note: a little smaller, and a long name is split evenly, not left alone on a line. */
+.postit .button--plain {
+  font-size: 15px;
+  text-wrap: balance;
 }
 
 /* ---------- Notes (on the memories page) ---------- */
-
-.notes {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 40rem;
-  width: 100%;
-}
-
 /* ---------- A page with nothing on it yet ---------- */
 
 .empty {
@@ -1020,6 +1191,8 @@
 }
 
 .note-card__forget {
+  flex: none;
+  white-space: nowrap;
   padding: 2px 0;
   border: 0;
   background: none;
@@ -1300,4 +1473,366 @@
   border-radius: 28px;
   background: color-mix(in srgb, #fbe7a6 55%, var(--color-raised));
   box-shadow: var(--shadow-soft);
+}
+
+/* Adding from Google Contacts: a plain list to tick, with search. */
+.import__find {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--color-line-strong);
+  background: var(--color-raised);
+  font-size: 18px;
+}
+
+.import__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-line);
+}
+
+.import__list li {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.import__item {
+  padding: 12px 4px;
+}
+
+.import__name {
+  display: block;
+  font-weight: 600;
+}
+
+.import__phone {
+  display: block;
+}
+
+.import__language {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px 14px 40px;
+}
+
+.import__language select {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--color-line-strong);
+  border-radius: 0;
+  background: var(--color-raised);
+  font-size: 16px;
+}
+
+/* A person's file: parts one under another, each with a small heading, and a line to forget for what is yours. */
+.note-card__parts {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.note-card__subhead {
+  margin: 0 0 6px;
+  color: color-mix(in srgb, var(--color-paper) 55%, transparent);
+  font: 500 11px / 1.3 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.note-card__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note-card__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.note-card__line--board {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.note-card__meta {
+  color: color-mix(in srgb, var(--color-paper) 60%, transparent);
+  font-size: 12px;
+}
+
+/* Notes: a line to write on, and the latest few notes under it, each with the first letter of whom it is about. */
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 46rem;
+  width: 100%;
+}
+
+.notes__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* One line to write on, as the other forms are: no box. It goes blue under the words while writing. */
+.notes__write {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1.5px solid var(--color-line-strong);
+  transition: border-color var(--fast), box-shadow var(--fast);
+}
+
+.notes__write:focus-within {
+  border-bottom-color: var(--color-blue);
+  box-shadow: 0 1.5px 0 var(--color-blue);
+}
+
+/* Whom it is about: their letter, and their name to change it, with the caret close behind the name. */
+.notes__who {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.notes__who .notes__initial {
+  position: absolute;
+  left: 0;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  pointer-events: none;
+}
+
+.notes__who select {
+  min-height: 56px;
+  padding: 0 24px 0 42px;
+  border: 0;
+  background-color: transparent;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 10px) 50%,
+    calc(100% - 5px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  appearance: none;
+  -webkit-appearance: none;
+  font: 600 17px / 1 var(--font-sans);
+  cursor: pointer;
+}
+
+/* What you write is set as the notes below it are, so that it is already what it will look like. */
+.notes__write input {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  background-color: var(--color-paper);
+  font: 400 22px / 1.25 var(--font-serif);
+}
+
+.notes__write input::placeholder {
+  color: var(--color-muted);
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.notes__write :focus-visible {
+  outline: none;
+}
+
+/* Add note and Remove: bold words with a line under them, as Remove is on the board cards. */
+.notes__action {
+  flex: none;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 16px / 1.2 var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.notes__action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.notes__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.notes__initial {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font: 400 21px / 1 var(--font-serif);
+}
+
+.notes__initial--rust {
+  background: var(--color-rust);
+  color: var(--color-paper);
+}
+
+.notes__initial--blue {
+  background: var(--color-blue);
+  color: var(--color-ink);
+}
+
+.notes__initial--ink {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.notes__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.notes__title {
+  font: 400 22px / 1.25 var(--font-serif);
+  overflow-wrap: anywhere;
+}
+
+.notes__meta {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+
+.notes__empty {
+  padding: 8px 0 4px;
+  color: var(--color-muted);
+  font: 400 italic 20px / 1.4 var(--font-serif);
+}
+
+/* On a narrow screen the line becomes two: whom it is about, then the words with the button. */
+@media (max-width: 600px) {
+  .notes__write {
+    flex-wrap: wrap;
+    gap: 0 14px;
+  }
+
+  .notes__who {
+    flex: 1 0 100%;
+  }
+
+  .notes__item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .notes__item .notes__action {
+    grid-column: 2;
+    justify-self: start;
+    min-height: 36px;
+  }
+}
+
+/* The portrait, with a pencil on its edge at the upper right, where a badge would be on a round picture. */
+.people__portrait {
+  position: relative;
+  width: fit-content;
+  margin-inline: auto;
+}
+
+.people__edit {
+  position: absolute;
+  top: 15%;
+  right: 15%;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  transform: translate(50%, -50%);
+  border: 1.5px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  transition:
+    background var(--fast),
+    color var(--fast);
+}
+
+.people__edit:hover,
+.people__edit:focus-visible {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.people__pencil {
+  width: 20px;
+  height: 20px;
+}
+
+/* A person's scrapbook page: what you wrote, what you told your agent, what they put up, when you next talk. */
+.page-frame__parts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.page-frame__subhead {
+  margin: 0 0 6px;
+  color: var(--color-muted);
+  font: 700 var(--text-label) / 1.3 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.page-frame__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-frame__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  line-height: 1.45;
+}
+
+.page-frame__line--board {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.page-frame__meta {
+  color: var(--color-muted);
+  font-size: 15px;
 }

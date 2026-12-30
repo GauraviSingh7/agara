@@ -14,12 +14,12 @@ from app.agent.everyday import (
     what_they_ask,
 )
 from app.agent.names import one_named
-from app.agent.plain_words import PRONOUNS, split_words
+from app.agent.plain_words import PRONOUNS, known_words, split_words
 from app.agent.times import When, time_to_remind
 from app.agent.understand import LONGEST, SHORTEST, Request
 from app.features.moments import agents, weekly
 from app.features.moments.models import Moment, now
-from app.features.reminders.mine import remove
+from app.features.reminders.mine import put_in_calendar, remove
 from app.features.reminders.store import Reminder
 from app.features.thoughts.models import Thought
 from app.voice.context import Person, VoiceContext
@@ -71,7 +71,7 @@ async def quick_answer(
         case "whom_to_call" if people:
             return WhoCard(why="none_planned", request=Request())
         case "next_call" if named is None:
-            coming = await ctx.moments.agreed(me)
+            coming = [m for m in await ctx.moments.agreed(me) if m.is_ahead]
             if not coming:
                 return HelpCard(why="no_calls")
             return MomentCard(moment_id=min(coming, key=lambda m: m.chosen_start).id)
@@ -120,25 +120,29 @@ async def _change_reminder(
     if ctx.reader is None:
         raise SpeechError("no_key")
     when, minutes = await time_in(ctx.reader, mine.words, here)
-    at = here + timedelta(minutes=minutes) if minutes else _moved(found, when, here)
+    at = here + timedelta(minutes=minutes) if minutes else moved(found, when, here)
     if at is None:
         return ReminderCard(reminder_id=found.id)
     if at <= here:
         return HelpCard(why="time_passed")
     if found.state == "pending":
-        moved = replace(found, at=at)
+        changed = replace(found, at=at, next_free=False)
     else:
         # It has rung already, so this is a new one in its place, for the same person.
-        moved = Reminder(
-            id=uuid5(mine.id, "reminder"), owner_id=mine.owner_id, what=found.what, at=at,
+        changed = Reminder(
+            id=uuid5(mine.id, "reminder"),
+            owner_id=mine.owner_id,
+            what=found.what,
+            at=at,
             person_id=found.person_id,
         )
         await ctx.reminders.set_state(mine.owner_id, found.id, "done")
-    await ctx.reminders.save(moved)
-    return ReminderCard(reminder_id=moved.id)
+    await ctx.reminders.save(changed)
+    await put_in_calendar(ctx, changed)
+    return ReminderCard(reminder_id=changed.id)
 
 
-def _moved(reminder: Reminder, when: When, here: datetime) -> datetime | None:
+def moved(reminder: Reminder, when: When, here: datetime) -> datetime | None:
     """ "To Monday" keeps its hour, and "to 6" keeps its day."""
     if when == When():
         return None
@@ -152,11 +156,11 @@ def _moved(reminder: Reminder, when: When, here: datetime) -> datetime | None:
 
 def _which(reminders: list[Reminder], said: str) -> Reminder | None:
     """The one whose words they used. If none fits best, they choose from the list."""
-    words = split_words(said) - _NOT_THE_THING
+    words = known_words(said) - _NOT_THE_THING
     # Of one that repeats, the one to come stands for all of them.
     coming = {(r.what, r.repeats) for r in reminders if r.repeats and r.state == "pending"}
     reminders = [r for r in reminders if r.state == "pending" or (r.what, r.repeats) not in coming]
-    fits = [(len(split_words(r.what) - _NOT_THE_THING & words), r) for r in reminders]
+    fits = [(len(known_words(r.what) - _NOT_THE_THING & words), r) for r in reminders]
     best = max((count for count, _ in fits), default=0)
     found = [reminder for count, reminder in fits if count == best]
     return found[0] if best and len(found) == 1 else None
@@ -168,7 +172,7 @@ async def _change_length(
     """None when there is no such call, and then it is a new request."""
     if not SHORTEST <= minutes <= LONGEST:
         return None
-    moment = await _call_with(ctx, me, named, before)
+    moment = await call_with(ctx, me, named, before)
     if moment is None:
         return None
     if moment.minutes == minutes:
@@ -199,7 +203,7 @@ async def _weekly_call(
     return found[0] if len(found) == 1 else None
 
 
-async def _call_with(
+async def call_with(
     ctx: VoiceContext, me: UUID, named: Person | None, before: Recall
 ) -> Moment | None:
     for call in before.calls:  # the one talked about last comes first

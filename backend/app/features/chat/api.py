@@ -8,9 +8,9 @@ from app.features.thoughts import service as thoughts
 from app.features.thoughts.api import read_upload
 from app.voice.context import Context, Owner
 
-from . import service
+from . import service, suggest
 from .models import DroppedIn, MessageOut, PersonIn, TalkedIn, YesIn
-from .show import show
+from .show import show, show_all
 
 router = APIRouter(prefix="/v1/chat/messages", tags=["chat"])
 
@@ -32,7 +32,7 @@ async def say(
     mine, answers, thought = await service.say(ctx, owner, new)
     if thought:
         jobs.add_task(thoughts.write_words, ctx, owner, thought.id)
-    return [await show(ctx, message) for message in (mine, *answers)]
+    return await show_all(ctx, [mine, *answers])
 
 
 @router.get("")
@@ -40,7 +40,7 @@ async def latest(
     ctx: Context, owner: Owner, since: AwareDatetime | None = None
 ) -> list[MessageOut]:
     """Oldest first. With `since`, only what came after it."""
-    return [await show(ctx, message) for message in await ctx.chat.latest(owner, since)]
+    return await show_all(ctx, await ctx.chat.latest(owner, since))
 
 
 @router.get("/{message_id}")
@@ -59,9 +59,23 @@ async def say_yes(
     ctx: Context, owner: Owner, jobs: BackgroundTasks, message_id: UUID, body: YesIn
 ) -> MessageOut:
     """Agree to the plan on this card. Nothing reaches the other person before this."""
-    message, thought = await service.say_yes(ctx, owner, message_id, body.words)
+    message, thought = await service.say_yes(
+        ctx, owner, message_id, body.words, body.place, body.as_call
+    )
     if thought:
         jobs.add_task(thoughts.write_words, ctx, owner, thought.id)
+    return await show(ctx, message)
+
+
+@router.post("/{message_id}/suggest")
+async def find_places(
+    ctx: Context, owner: Owner, jobs: BackgroundTasks, message_id: UUID
+) -> MessageOut:
+    """ "Find us a place". The answer says it is looking, and the same message later holds the
+    places, or says that there are none. Only you see them, until you say yes."""
+    message, started = await suggest.suggest(ctx, owner, message_id)
+    if started:
+        jobs.add_task(suggest.look, ctx, owner, message_id)
     return await show(ctx, message)
 
 

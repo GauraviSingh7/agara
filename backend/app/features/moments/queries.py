@@ -10,7 +10,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
-from .models import LONGEST, Moment, Window, now
+from .models import LISTED_FOR, Moment, Place, Window, now
 
 COLUMNS = [f.name for f in fields(Moment)]
 
@@ -25,14 +25,24 @@ class MomentStore(Protocol):
         """The request that this thought was sent along with."""
 
     async def agreed(self, user_id: UUID) -> list[Moment]:
-        """What this person has agreed to, with either of the two asking, and is still ahead."""
+        """What this person has agreed to, with either of the two asking: what is still ahead,
+        and what started not long ago, which `Moment.is_ahead` tells apart."""
+
+    async def between(self, one_id: UUID, other_id: UUID) -> list[Moment]:
+        """What is agreed or asked between two accounts, with either of them asking."""
+
+    async def shut_between(self, one_id: UUID, other_id: UUID) -> None:
+        """Call off whatever is not agreed between them, also what could still be asked again."""
 
     async def upcoming(self) -> list[Moment]:
         """Every agreed call that is still ahead, for everyone. Only for the server's own rounds."""
 
-    async def agree(self, moment_id: UUID, start: datetime) -> Moment | None:
+    async def agree(
+        self, moment_id: UUID, start: datetime, at_place: tuple[Place, int] | None = None
+    ) -> Moment | None:
         """Settle on a time that is on offer. None if it was already settled or stopped, or if
-        other times are on offer by now: the first answer wins."""
+        other times are on offer by now: the first answer wins. `at_place` is where and for how
+        many minutes, when that is chosen in the same step."""
 
     async def next_round(
         self, moment: Moment, gives_up: datetime | None = None, reopens: bool = False
@@ -72,17 +82,31 @@ class MemoryMoments:
             for row in self.rows.values()
             if row.state == "agreed"
             and user_id in (row.asker_id, row.other_id)
-            and row.chosen_start > now() - LONGEST
+            and row.chosen_start > now() - LISTED_FOR
         ]
+
+    async def between(self, one_id, other_id):
+        pair = {one_id, other_id}
+        return [
+            row
+            for row in self.rows.values()
+            if {row.asker_id, row.other_id} == pair and row.state in _LIVE
+        ]
+
+    async def shut_between(self, one_id, other_id):
+        for row in list(self.rows.values()):
+            if {row.asker_id, row.other_id} == {one_id, other_id}:
+                self._change(row.id, (*_OPEN, "closed"), state="withdrawn")
 
     async def upcoming(self):
         return [r for r in self.rows.values() if r.state == "agreed" and r.chosen_start > now()]
 
-    async def agree(self, moment_id, start):
+    async def agree(self, moment_id, start, at_place=None):
         row = self.rows.get(moment_id)
         if row is None or start not in row.options:
             return None
-        return self._change(moment_id, _OPEN, state="agreed", chosen_start=start)
+        changes = {"place": at_place[0], "minutes": at_place[1]} if at_place else {}
+        return self._change(moment_id, _OPEN, state="agreed", chosen_start=start, **changes)
 
     async def next_round(self, moment, gives_up=None, reopens=False):
         row = self.rows.get(moment.id)
@@ -115,8 +139,10 @@ class MemoryMoments:
 
 _OPEN = ("looking", "asking", "suggesting")
 _LIVE = (*_OPEN, "agreed")
+# Nobody asks themselves, so these are the two of them, either way round.
+_PAIR = "asker_id = any(%s) and other_id = any(%s) and asker_id <> other_id"
 # What a new round may change.
-_ROUND = ("state", "minutes", "windows", "options", "refused", "expires_at")
+_ROUND = ("state", "minutes", "windows", "options", "refused", "expires_at", "moved_by")
 
 
 class PostgresMoments:
@@ -128,7 +154,8 @@ class PostgresMoments:
             _names(COLUMNS), sql.SQL(", ").join(map(sql.Placeholder, COLUMNS))
         )
         async with self._pool.connection() as db:
-            values = asdict(moment) | {"windows": _json(moment.windows)}
+            place = moment.place and Jsonb(asdict(moment.place))
+            values = asdict(moment) | {"windows": _json(moment.windows), "place": place}
             return (await db.execute(query, values)).rowcount == 1
 
     async def get(self, moment_id):
@@ -142,8 +169,24 @@ class PostgresMoments:
             "select {} from moments where state = 'agreed' and %s in (asker_id, other_id)"
             " and chosen_start > %s",
             user_id,
-            now() - LONGEST,
+            now() - LISTED_FOR,
         )
+
+    async def between(self, one_id, other_id):
+        return await self._all(
+            f"select {{}} from moments where {_PAIR} and state = any(%s)",
+            [one_id, other_id],
+            [one_id, other_id],
+            list(_LIVE),
+        )
+
+    async def shut_between(self, one_id, other_id):
+        async with self._pool.connection() as db:
+            await db.execute(
+                f"update moments set state = 'withdrawn', updated_at = now()"
+                f" where {_PAIR} and state = any(%s)",
+                ([one_id, other_id], [one_id, other_id], [*_OPEN, "closed"]),
+            )
 
     async def upcoming(self):
         return await self._all(
@@ -152,11 +195,15 @@ class PostgresMoments:
             now(),
         )
 
-    async def agree(self, moment_id, start):
+    async def agree(self, moment_id, start, at_place=None):
+        place, minutes = at_place or (None, None)
         return await self._one(
-            "update moments set state = 'agreed', chosen_start = %s, updated_at = now()"
+            "update moments set state = 'agreed', chosen_start = %s, updated_at = now(),"
+            " place = coalesce(%s, place), minutes = coalesce(%s::int, minutes)"
             " where id = %s and state = any(%s) and %s = any(options) returning {}",
             start,
+            place and Jsonb(asdict(place)),
+            minutes,
             moment_id,
             list(_OPEN),
             start,
@@ -165,7 +212,7 @@ class PostgresMoments:
     async def next_round(self, moment, gives_up=None, reopens=False):
         return await self._one(
             "update moments set state = %s, windows = %s, options = %s, refused = %s,"
-            " expires_at = %s, round = round + 1, updated_at = now(),"
+            " expires_at = %s, moved_by = %s, round = round + 1, updated_at = now(),"
             " moved_from = coalesce(chosen_start, moved_from), chosen_start = null, join_url = null"
             " where id = %s and state = any(%s) and round = %s"
             " and chosen_start is not distinct from %s::timestamptz returning {}",
@@ -174,6 +221,7 @@ class PostgresMoments:
             moment.options,
             moment.refused,
             moment.expires_at,
+            moment.moved_by,
             moment.id,
             [*_LIVE, "closed"] if reopens else list(_LIVE),
             moment.round,
@@ -225,7 +273,8 @@ def _moment(row: dict) -> Moment:
         Window(datetime.fromisoformat(w["start"]), datetime.fromisoformat(w["end"]))
         for w in row["windows"]
     ]
-    return Moment(**row | {"windows": windows})
+    place = row["place"] and Place(**row["place"])
+    return Moment(**row | {"windows": windows, "place": place})
 
 
 def _names(columns: list[str]) -> sql.Composed:

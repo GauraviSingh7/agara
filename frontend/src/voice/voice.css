@@ -1,13 +1,150 @@
 /* The voice parts: letter, stamp, player, recorder, and the time buttons. */
 
-.time-button {
-  justify-content: space-between;
-  gap: 12px;
-  text-align: left;
+/* The times to choose from: large, bordered buttons with a fill, so that they look pressable. The
+   date is a small calendar page, the weekday and the clock are beside it, and a chevron ends the line. */
+.time-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.time-button strong {
+.time-option {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 78px;
+  padding: 12px 18px 12px 14px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 6px;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--fast), color var(--fast);
+}
+
+.date-leaf {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 46px;
+  overflow: hidden;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 5px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  text-align: center;
+}
+
+.date-leaf__month {
+  padding: 3px 0 2px;
+  background: var(--color-red);
+  color: var(--color-paper);
+  font: 700 10px / 1 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.date-leaf__day {
+  padding: 2px 0 4px;
+  font: 400 24px / 1.1 var(--font-serif);
+}
+
+.time-option__when {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.time-option__day {
+  font: 400 24px / 1.2 var(--font-serif);
+}
+
+.time-option__clock {
+  font: 600 18px / 1.2 var(--font-sans);
+}
+
+.time-option__go {
+  flex: none;
+  font: 500 38px / 1 var(--font-sans);
+}
+
+.time-option:hover:not(:disabled),
+.time-option:focus-visible {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.time-option:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Things to pick from, as a plain list: one to a line, each ruled off from the next, and the whole line
+   is the tap. Names in the chat and times to choose from share it. */
+.choices {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-line);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: none;
+  color: var(--color-ink);
+  font: 400 22px / 1.2 var(--font-serif);
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice__end {
+  flex: none;
+  color: var(--color-muted);
+  font: 600 16px / 1 var(--font-sans);
   white-space: nowrap;
+  transition: translate var(--fast), color var(--fast);
+}
+
+.choice:hover .choice__end,
+.choice:focus-visible .choice__end {
+  color: var(--color-ink);
+  translate: 4px 0;
+}
+
+.choice:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* One line under the question: what to do, and, for anyone who would rather hear it, a button for that. */
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.listen {
+  min-height: 44px;
+  padding-inline: 16px;
+  gap: 8px;
+}
+
+.listen__icon {
+  width: 22px;
+  height: 22px;
 }
 
 .agreed {
@@ -20,6 +157,18 @@
 
 .agreed__time {
   font: 500 26px / 1.2 var(--font-serif);
+}
+
+.meeting-place {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* On a line of its own, and tall enough to tap. */
+.meeting-place__map {
+  display: block;
+  width: fit-content;
+  padding: 12px 0;
 }
 
 /* Letter */
@@ -283,4 +432,29 @@
   to {
     box-shadow: 0 0 0 24px transparent;
   }
+}
+
+/* After a question with times in it, answering in words is the second thing to do, not the first. */
+.reply--after {
+  padding-top: 24px;
+  border-top: 1px solid var(--color-line);
+}
+
+.reply--after .title {
+  font-size: 22px;
+}
+
+.reply__ways {
+  display: flex;
+  gap: 12px;
+}
+
+.reply__ways .button {
+  flex: 1;
+}
+
+/* The promise at the foot of her page, in red with an asterisk, so that it is seen and not skimmed past. */
+.promise {
+  color: var(--color-red);
+  font: 600 16px / 1.4 var(--font-sans);
 }

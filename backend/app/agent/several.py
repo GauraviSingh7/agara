@@ -13,10 +13,12 @@ from typing import Any
 
 from app.voice.context import Person
 
-from .names import MORE, any_of, in_order, names_in
+from .in_person import asks_for_call
+from .names import any_of, in_order, names_in
 from .plain_words import days_in, hour_said, hours_between, others_asked, without_words
+from .their_words import in_whole_words, only_their_words
 from .times import When
-from .understand import Reader, Request, only_their_words, text_of, understand
+from .understand import Reader, Request, text_of, understand
 
 # More cards than this at once are hard to follow.
 MOST_AT_ONCE = 3
@@ -41,7 +43,7 @@ async def who_gets_what(
     parts: dict[Person, str] = {}
     unclear = []
     for number, person in enumerate(named, start=1):
-        part = _in_whole_words(text_of(filled.get(f"person_{number}_part")), said)
+        part = in_whole_words(text_of(filled.get(f"person_{number}_part")), said)
         inside = in_order(part, named) if part else []
         if filled.get(f"person_{number}_role") != "asked" or person not in inside:
             unclear.append(person)
@@ -57,15 +59,6 @@ async def who_gets_what(
             return None
         parts[unclear[0]] = rest
     return [(person, parts[person]) for person in named if person in parts]
-
-
-def _in_whole_words(part: str | None, said: str) -> str | None:
-    """Their own words, or None. The AI now and then leaves off the end of a long word."""
-    if part and part in said:
-        begin, end = said.find(part), said.find(part) + len(part)
-        end += re.match(f"[{MORE}]*", said[end:]).end()
-        return said[begin:end]
-    return only_their_words(part, said)
 
 
 def _what_is_left(said: str, parts: list[str]) -> str | None:
@@ -85,18 +78,38 @@ async def for_each(
     heard = await asyncio.gather(
         *(understand(reader, part, [person], now, assumed=whole.intent) for person, part in parts)
     )
+    # "Tell Riya and Dadi in Punjabi" is for both, and "Riya in Punjabi and Dadi in Tamil" is not.
+    for_all = None if any(request.language for request in heard) else whole.language
     return [
         request.model_copy(
             update={
+                "language": request.language or for_all,
                 "person_id": person.id,
                 "name_said": person.nickname,
                 "when": _when(part, request),
                 "left_out": None,
                 "minutes": request.minutes or whole.minutes,
+                **_meeting(part, request, whole),
             }
         )
         for (person, part), request in zip(parts, heard, strict=True)
     ]
+
+
+def _meeting(part: str, request: Request, whole: Request) -> dict[str, object]:
+    """ "Meet Riya and Dadi at a cafe" can leave only a name in one person's part, so it takes the
+    meeting and the place from the whole. Never for a part that asks for a call."""
+    if request.intent != "find_moment" or asks_for_call(part):
+        return {"meeting": None, "meal": None}
+    own = request.meeting
+    is_placed = own is not None and own.kind != "open"
+    meeting = own if is_placed else whole.meeting or own
+    return {
+        "meeting": meeting,
+        "meal": meeting and (request.meal or whole.meal),
+        "repeats": None if meeting else request.repeats,
+        "is_only_once": request.is_only_once or bool(meeting and request.repeats),
+    }
 
 
 def _when(part: str, request: Request) -> When:
@@ -160,6 +173,8 @@ async def also_asked(
     words = first.words_to_send
     is_said_now = words is not None and only_their_words(words, said) is not None
     asked = without_words(said, words) if is_said_now else said
+    if first.meeting and first.meeting.words:
+        asked = without_words(asked, first.meeting.words)
     person = next((p for p in people if p.id == first.person_id), None)
     requests = []
     for other, before, own in others_asked(asked, person, people)[: MOST_AT_ONCE - 1]:
@@ -176,7 +191,11 @@ async def also_asked(
         }
         if _JOINING.sub("", re.sub(forms, "", own, flags=re.IGNORECASE)):
             changes |= await _read_alone(reader, own, other, before, now)
-        requests.append(first.model_copy(update=changes))
+        request = first.model_copy(update=changes)
+        # "Meet Riya at a cafe and tell Dadi I'm home" asks to meet only one of them.
+        if request.intent != "find_moment":
+            request = request.model_copy(update={"meeting": None, "meal": None})
+        requests.append(request)
     return requests
 
 
@@ -192,6 +211,8 @@ async def _read_alone(
         changes |= {"intent": "find_moment", "when": heard.when}
     if heard.minutes:
         changes["minutes"] = heard.minutes
+    if heard.meeting:
+        changes |= {"meeting": heard.meeting, "meal": heard.meal, "repeats": None}
     return changes
 
 

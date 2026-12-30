@@ -9,3 +9,6 @@ export const startCall = (personId: string, nudgeId: string | null) =>
     body: JSON.stringify({ person_id: personId, nudge_id: nudgeId }),
     keepalive: true,
   });
+
+/** Until when you are free, or null if the server can't be sure. */
+export const getFreeUntil = () => request<{ free_until: string | null }>("/v1/calls/free-until");

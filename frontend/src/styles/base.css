@@ -25,6 +25,8 @@ p,
 dl,
 dd,
 figure {
+  /* A Telugu or Malayalam word can be wider than a small phone. */
+  overflow-wrap: break-word;
   margin: 0;
 }
 
@@ -34,6 +36,18 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+/*
+ * A field has its own colours, ink on paper, and does not take them from what is behind it. A browser that
+ * darkens pages for its own dark mode then cannot leave the typed words dark on a page it made dark. Fields
+ * that sit on something else set their own colours below this, in their own rules.
+ */
+input:not([type="checkbox"], [type="radio"]),
+select,
+textarea {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
 }
 
 a {
@@ -115,6 +129,30 @@ a {
   font: 500 28px / 1 var(--font-serif);
   letter-spacing: -0.01em;
   text-decoration: none;
+}
+
+/* On hover or focus the name is filled with the deep blue of the first page: blue and black, with a bright
+   glow and a trace of rust. The haze itself is drawn on pseudo-elements, which cannot show through letters, so
+   the same colours are laid as gradients and clipped to the text. */
+/* The fill stops at the edge of the box, which with a line height of one cuts the tail of the g. Room is
+   added below and at the sides, and taken back as margin, so nothing moves. */
+a.wordmark {
+  display: inline-block;
+  padding: 0.1em 0.06em 0.28em;
+  margin: -0.1em -0.06em -0.28em;
+}
+
+a.wordmark:hover,
+a.wordmark:focus-visible {
+  background:
+    radial-gradient(60% 120% at 18% 30%, color-mix(in srgb, var(--color-blue) 70%, var(--color-ink)), transparent 70%),
+    radial-gradient(50% 100% at 82% 20%, color-mix(in srgb, var(--color-paper) 42%, var(--color-blue)), transparent 70%),
+    radial-gradient(45% 90% at 95% 95%, color-mix(in srgb, var(--color-rust) 70%, transparent), transparent 70%),
+    var(--color-ink);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }
 
 /* Motion: things settle in, nothing performs. */

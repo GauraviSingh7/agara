@@ -9,12 +9,16 @@ import binascii
 import json
 import logging
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Literal
 
 import httpx
 
 from . import budget
+from .queue import CallQueue, Patience, one_for_each_api
 
 log = logging.getLogger("agara.voice")
 
@@ -33,6 +37,28 @@ WAIT_SECONDS = 15
 # Understanding takes about a second. Now and then one call hangs, and a second one does not.
 WAIT_TO_UNDERSTAND = 6
 _RETRY = {429, 500, 502, 503}
+# The longest to wait for a turn to call, over all the tries of one piece of work. Someone who
+# wrote a message is holding their phone, so they soon get the names to tap instead.
+WAIT_IN_LINE_TO_UNDERSTAND = 6
+# A voice note takes a while to hear anyway, and nobody watches one being translated.
+WAIT_IN_LINE = 20
+# They have waited for two tries by now, so the backup gets less time.
+WAIT_FOR_BACKUP = 4
+# The most to hold everyone back after Sarvam says it is busy, whatever it asks for.
+LONGEST_PAUSE = 10
+
+# True around work on a note already sent. It then lets people who are waiting go first.
+_nobody_waiting: ContextVar[bool] = ContextVar("nobody_waiting", default=False)
+
+
+@contextmanager
+def nobody_waiting() -> Iterator[None]:
+    token = _nobody_waiting.set(True)
+    try:
+        yield
+    finally:
+        _nobody_waiting.reset(token)
+
 
 _EXTENSIONS = {
     "audio/webm": "webm",
@@ -51,9 +77,11 @@ Gender = Literal["Male", "Female"]
 class SpeechError(Exception):
     """A Sarvam call that did not work. `reason` is safe to log and to store."""
 
-    def __init__(self, reason: str):
+    def __init__(self, reason: str, model_failed: bool = False):
         super().__init__(reason)
         self.reason = reason
+        # The model was too slow or broke down, so another one may well manage.
+        self.model_failed = model_failed
 
 
 @dataclass(frozen=True)
@@ -77,10 +105,14 @@ class Sarvam:
         limit: budget.DailyLimit | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
         retry_after: float = 0.8,
+        queues: dict[str, CallQueue] | None = None,
+        backup_model: str | None = None,
     ):
         self._voice = voice
         self._limit = limit
         self._retry_after = retry_after
+        self._queues = queues or one_for_each_api()
+        self._backup_model = backup_model
         self._http = httpx.AsyncClient(
             base_url=base_url,
             headers={"api-subscription-key": api_key},
@@ -178,22 +210,37 @@ class Sarvam:
             "temperature": 0,
             "max_tokens": 1500,
         }
+        patience = Patience(WAIT_IN_LINE_TO_UNDERSTAND)
         try:
-            return await self._filled(payload)
+            try:
+                return await self._filled(payload, patience)
+            except SpeechError as error:
+                if error.reason != "bad_answer":
+                    raise
+            # It now and then breaks off halfway through the form, and rarely twice in a row.
+            return await self._filled(payload, patience)
         except SpeechError as error:
-            if error.reason != "bad_answer":
+            if not (self._backup_model and error.model_failed):
                 raise
-        # It now and then breaks off halfway through the form, and rarely twice in a row.
-        return await self._filled(payload)
+            try:
+                backup = payload | {"model": self._backup_model}
+                return await self._filled(backup, patience, is_backup=True)
+            except SpeechError:
+                # What went wrong first is what there is to tell.
+                raise error from None
 
-    async def _filled(self, payload: dict[str, Any]) -> dict[str, Any]:
+    async def _filled(
+        self, payload: dict[str, Any], patience: Patience, is_backup: bool = False
+    ) -> dict[str, Any]:
         body = await self._post(
             "understand",
             CHAT_PATH,
             budget.UNDERSTAND,
+            patience=patience,
             retry_timeout=True,
+            once=is_backup,
             json=payload,
-            timeout=WAIT_TO_UNDERSTAND,
+            timeout=WAIT_FOR_BACKUP if is_backup else WAIT_TO_UNDERSTAND,
         )
         try:
             choice = body["choices"][0]
@@ -206,25 +253,39 @@ class Sarvam:
         return filled
 
     async def _post(
-        self, purpose: str, path: str, paise: int, retry_timeout: bool = False, **request
+        self,
+        purpose: str,
+        path: str,
+        paise: int,
+        patience: Patience | None = None,
+        retry_timeout: bool = False,
+        once: bool = False,
+        **request,
     ) -> dict:
-        if self._limit and not await self._limit.allows(paise):
-            log.warning("model_call purpose=%s result=%s", purpose, DAILY_LIMIT)
-            raise SpeechError(DAILY_LIMIT)
-        for attempt in (1, 2):
+        patience = patience or Patience(WAIT_IN_LINE)
+        model = (request.get("json") or request.get("data"))["model"]
+        queue = self._queues[purpose]
+        for attempt in (1, 2, 3):
+            # Every try is a call of its own to Sarvam, so each one waits its turn.
+            turn = await queue.turn(not _nobody_waiting.get(), patience)
+            if turn is None:
+                log.warning("model_call purpose=%s model=%s result=busy", purpose, model)
+                raise SpeechError("busy")
+            if attempt == 1:
+                await self._spend(purpose, paise, queue, turn)
             started = time.monotonic()
             reason = "unreachable"
-            retry = True
+            retry, is_busy, model_failed, asked_to_wait = True, False, False, None
             try:
                 response = await self._http.post(path, **request)
             except httpx.TimeoutException:
                 # Waiting another 15 seconds rarely helps someone holding a phone.
-                reason, retry = "timeout", retry_timeout
+                reason, retry, model_failed = "timeout", retry_timeout, True
             except httpx.HTTPError:
                 pass
             else:
                 if response.is_success:
-                    self._log(purpose, started, "ok")
+                    self._log(purpose, model, started, "ok")
                     try:
                         body = response.json()
                     except ValueError:
@@ -234,21 +295,54 @@ class Sarvam:
                     return body
                 reason = _error_code(response)
                 retry = response.status_code in _RETRY
-            self._log(purpose, started, reason)
-            if not retry or attempt == 2:
-                raise SpeechError(reason)
-            await asyncio.sleep(self._retry_after)
+                is_busy = response.status_code == 429
+                model_failed = response.status_code >= 500
+                asked_to_wait = _retry_after(response)
+            self._log(purpose, model, started, reason)
+            if is_busy:
+                # The limit counts every caller of this API, so all of them hold back.
+                pause = self._retry_after * attempt if asked_to_wait is None else asked_to_wait
+                queue.pause(min(pause, LONGEST_PAUSE))
+            # Busy passes. The rest rarely does.
+            if once or not retry or attempt == (3 if is_busy else 2):
+                raise SpeechError(reason, model_failed)
+            if not is_busy:
+                await asyncio.sleep(self._retry_after * attempt)
         raise AssertionError("unreachable")
 
+    async def _spend(self, purpose: str, paise: int, queue: CallQueue, turn: float) -> None:
+        """Count the cost once it is this call's turn, so one never made is never counted."""
+        if not self._limit:
+            return
+        allowed = False
+        try:
+            allowed = await self._limit.allows(paise)
+        finally:
+            # Refused, or cancelled while asking: the turn goes to someone else.
+            if not allowed:
+                queue.give_back(turn)
+        if not allowed:
+            log.warning("model_call purpose=%s result=%s", purpose, DAILY_LIMIT)
+            raise SpeechError(DAILY_LIMIT)
+
     @staticmethod
-    def _log(purpose: str, started: float, result: str) -> None:
+    def _log(purpose: str, model: str, started: float, result: str) -> None:
         ms = round((time.monotonic() - started) * 1000)
-        log.info("model_call purpose=%s ms=%d result=%s", purpose, ms, result)
+        log.info("model_call purpose=%s model=%s ms=%d result=%s", purpose, model, ms, result)
 
 
 def _text(body: dict, field: str) -> str:
     value = body.get(field)
     return value.strip() if isinstance(value, str) else ""
+
+
+def _retry_after(response: httpx.Response) -> float | None:
+    """The seconds Sarvam asks us to wait, if it says."""
+    try:
+        seconds = float(response.headers["retry-after"])
+    except (KeyError, ValueError):
+        return None
+    return seconds if seconds >= 0 else None
 
 
 def _error_code(response: httpx.Response) -> str:

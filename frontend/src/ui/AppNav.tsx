@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { Bell } from "../features/alerts/Bell";
 import { useWords } from "../voice/words";
 import "./app-nav.css";
 
@@ -6,6 +7,7 @@ import "./app-nav.css";
 const LINKS = [
   { to: "/", key: "home" },
   { to: "/explore", key: "explore" },
+  { to: "/board", key: "board" },
   { to: "/memories", key: "memories" },
   { to: "/settings", key: "settings" },
 ] as const;
@@ -35,6 +37,7 @@ export function AppNav() {
           ))}
         </ul>
       </nav>
+      <Bell />
     </header>
   );
 }

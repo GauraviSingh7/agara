@@ -26,12 +26,18 @@ class ChatStore(Protocol):
 
     async def get(self, owner_id: UUID, message_id: UUID) -> ChatMessage | None: ...
 
+    async def some(self, owner_id: UUID, message_ids: list[UUID]) -> list[ChatMessage]:
+        """Those of them that are there, in any order."""
+
     async def latest(self, owner_id: UUID, since: datetime | None = None) -> list[ChatMessage]:
         """The newest messages, oldest first. With `since`, only what came after it."""
 
     async def set_words(self, owner_id: UUID, message_id: UUID, words: str) -> None: ...
 
     async def set_card(self, owner_id: UUID, message_id: UUID, card: Card) -> None: ...
+
+    async def swap_card(self, owner_id: UUID, message_id: UUID, was: Card, card: Card) -> bool:
+        """Set the card only if it is still `was`, so that work done meanwhile is not undone."""
 
 
 class MemoryChat:
@@ -47,6 +53,10 @@ class MemoryChat:
         row = self.rows.get(message_id)
         return row if row and row.owner_id == owner_id else None
 
+    async def some(self, owner_id, message_ids):
+        found = [await self.get(owner_id, message_id) for message_id in message_ids]
+        return [row for row in found if row]
+
     async def latest(self, owner_id, since=None):
         found = [
             row
@@ -60,6 +70,13 @@ class MemoryChat:
 
     async def set_card(self, owner_id, message_id, card):
         await self._change(owner_id, message_id, card=card)
+
+    async def swap_card(self, owner_id, message_id, was, card):
+        row = await self.get(owner_id, message_id)
+        if row is None or row.card != was:
+            return False
+        await self.set_card(owner_id, message_id, card)
+        return True
 
     async def _change(self, owner_id, message_id, **changes):
         if row := await self.get(owner_id, message_id):
@@ -89,6 +106,13 @@ class PostgresChat:
         )
         return found[0] if found else None
 
+    async def some(self, owner_id, message_ids):
+        return await self._read(
+            owner_id,
+            "select {} from chat_messages where owner_id = %s and id = any(%s)",
+            message_ids,
+        )
+
     async def latest(self, owner_id, since=None):
         found = await self._read(
             owner_id,
@@ -105,6 +129,23 @@ class PostgresChat:
 
     async def set_card(self, owner_id, message_id, card):
         await self._write("card", _to_json(card), owner_id, message_id)
+
+    async def swap_card(self, owner_id, message_id, was, card):
+        async with self._pool.connection() as db, db.transaction():
+            # Locked, so that nothing changes it between the look and the write. It is compared as
+            # a card and not as JSON, as an older row lacks the newer fields.
+            cursor = await db.execute(
+                "select card from chat_messages where owner_id = %s and id = %s for update",
+                (owner_id, message_id),
+            )
+            row = await cursor.fetchone()
+            if not row or not row[0] or _cards.validate_python(row[0]) != was:
+                return False
+            await db.execute(
+                "update chat_messages set card = %s where owner_id = %s and id = %s",
+                (_to_json(card), owner_id, message_id),
+            )
+        return True
 
     async def _read(self, owner_id: UUID, query: str, *values) -> list[ChatMessage]:
         async with as_user(self._pool, owner_id) as db:

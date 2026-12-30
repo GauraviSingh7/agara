@@ -9,7 +9,7 @@ import httpx
 import pytest
 
 from app.calendar.calendars import GoogleCalendars
-from app.features.moments.models import Moment
+from app.features.moments.models import Moment, Place
 
 START = datetime(2026, 12, 27, 5, 30, tzinfo=UTC)
 MEET = "https://meet.google.com/abc-defg-hij"
@@ -43,6 +43,8 @@ class Google:
         if request.method == "GET" and name != "events":
             found = events.get(name)
             return httpx.Response(200 if found else 404, json=found or {})
+        if request.method == "PATCH" and name not in events:
+            return httpx.Response(404)
         if request.method == "PATCH":
             events[name] |= json.loads(request.content)
             return httpx.Response(200, json=events[name])
@@ -57,9 +59,12 @@ class Google:
         if event["id"] in events:
             return httpx.Response(409)
         event["iCalUID"] = f"{event['id']}@google.com"
-        if "createRequest" in event["conferenceData"]:
-            event["conferenceData"] = {"conferenceId": "abc-defg-hij"}
-        event |= {"hangoutLink": MEET, "status": "confirmed", "updated": self.now()}
+        # A meeting in person asks for no Meet link, and gets none.
+        if "conferenceData" in event:
+            if "createRequest" in event["conferenceData"]:
+                event["conferenceData"] = {"conferenceId": "abc-defg-hij"}
+            event["hangoutLink"] = MEET
+        event |= {"status": "confirmed", "updated": self.now()}
         event["organizer"] = {"self": True}
         for guest in event.get("attendees", []):
             theirs = self.calendars[guest["email"].split("@")[0]]
@@ -181,6 +186,39 @@ def test_nobody_connected_and_someone_with_no_app(google):
     assert google.calendars["riya"] == {}
 
 
+def meeting(place: Place) -> Moment:
+    return moment(way="in_person", join_url=None, place=place, minutes=90)
+
+
+def test_a_meeting_has_its_place_no_link_and_an_hours_warning(google):
+    assert asyncio.run(calendars().book(meeting(Place("named", "Blue Tokai")))) is None
+    [om], [riya] = seen(google, "om"), seen(google, "riya")
+    for event in (om, riya):
+        assert (event["summary"], event["location"]) == ("Agara meeting", "Blue Tokai")
+        assert "conferenceData" not in event and "hangoutLink" not in event
+        assert event["reminders"]["overrides"] == [{"method": "popup", "minutes": 60}]
+        assert "visibility" not in event
+
+
+def test_a_home_is_private_and_has_its_owners_name(google):
+    connected = calendars()
+
+    async def place_of(moment):
+        return "Om's home"
+
+    connected.place_lookup = place_of
+    asyncio.run(connected.book(meeting(Place("my_home"))))
+    [om], [riya] = seen(google, "om"), seen(google, "riya")
+    for event in (om, riya):
+        assert (event["location"], event["visibility"]) == ("Om's home", "private")
+
+
+def test_an_open_place_has_no_location(google):
+    asyncio.run(calendars().book(meeting(Place("open"))))
+    [om] = seen(google, "om")
+    assert "location" not in om
+
+
 def test_cancelling_empties_both_and_tells_guests_once(google):
     call = moment()
     asyncio.run(calendars().book(call))
@@ -283,3 +321,30 @@ def test_putting_back_what_is_still_there_changes_nothing(google):
     before = json.dumps(google.calendars)
     asyncio.run(calendars().put_back(RIYA, call))
     assert json.dumps(google.calendars) == before
+
+
+async def test_a_call_of_your_own_is_added_moved_removed_and_brought_back(google):
+    ours, key = calendars(), UUID(int=77)
+    assert not await ours.keep_own(OM, key, "Call Nana", START, adds=False)
+    assert seen(google, "om") == []
+
+    assert await ours.keep_own(OM, key, "Call Nana", START)
+    later = START + timedelta(hours=2)
+    assert await ours.keep_own(OM, key, "Call Nana", later)
+    [event] = seen(google, "om")
+    assert (event["summary"], event["start"]["dateTime"]) == ("Call Nana", later.isoformat())
+    assert "attendees" not in event and seen(google, "riya") == []
+
+    delete_by_hand(google, "om")
+    assert await ours.keep_own(OM, key, "Call Nana", START, adds=False)
+    assert len(seen(google, "om")) == 1
+    for _ in range(2):  # the second finds nothing, which is fine
+        await ours.remove_own(OM, key)
+    assert seen(google, "om") == []
+
+
+async def test_without_a_calendar_your_own_call_is_not_in_one(google):
+    nobody = calendars(connected={})
+    assert not await nobody.keep_own(OM, UUID(int=77), "Call Nana", START)
+    await nobody.remove_own(OM, UUID(int=77))
+    assert google.calls == []

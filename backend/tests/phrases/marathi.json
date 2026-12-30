@@ -1,0 +1,17 @@
+[
+  {"said": "रियाशी या आठवड्यात बोलायचं आहे", "person": "Riya", "day": "this_week"},
+  {"said": "रियाशी उद्या संध्याकाळी बोलायचं आहे", "person": "Riya", "day": "tomorrow", "part": "evening"},
+  {"said": "नानांशी परवा सकाळी बोलायचं आहे", "person": "Nana", "day": "day_after_tomorrow", "part": "morning"},
+  {"said": "दादींशी रविवारी 7 वाजल्यानंतर बोलायचं आहे", "person": "Dadi", "day": "sunday", "after": "19:00"},
+  {"said": "रियाशी सोमवारी संध्याकाळी 6 वाजता अर्धा तास बोलायचं आहे", "person": "Riya", "minutes": 30, "day": "monday", "at": "18:00"},
+  {"said": "दादींशी रविवार सोडून कोणत्याही दिवशी बोलायचं आहे", "person": "Dadi", "not_days": ["sunday"]},
+  {"said": "दादींना आत्ता फोन करा", "intent": "start_now", "person": "Dadi", "by": "phone"},
+  {"said": "मला दादींची खूप आठवण येते", "person": "Dadi"},
+  {"said": "दादींना सांगा की मी घरी पोहोचलो", "intent": "send_thought", "person": "Dadi", "words_to_send": "मी घरी पोहोचलो"},
+  {"said": "आजोबांशी बोलायचं आहे", "name_said": "आजोबांशी"},
+  {"said": "मला उद्या संध्याकाळी 6 वाजता औषध घ्यायची आठवण करा", "intent": "remind", "day": "tomorrow", "at": "18:00", "remind_of": "औषध घ्यायची"},
+  {"said": "उद्या माझा काय प्लॅन आहे?", "intent": "see_calendar", "day": "tomorrow"},
+  {"said": "दर रविवारी दादींशी बोलायचं आहे", "person": "Dadi", "day": "sunday", "repeats": "weekly"},
+  {"said": "Riya shi udya sandhyakali bolaycha aahe", "person": "Riya", "day": "tomorrow", "part": "evening"},
+  {"said": "नाही, सोमवारी", "after_saying": "रियाशी रविवारी बोलायचं आहे", "person": "Riya", "day": "monday"}
+]

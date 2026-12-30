@@ -16,8 +16,10 @@ import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, tzinfo
-from typing import Protocol
+from typing import Protocol, TypeVar
 from uuid import UUID
+
+import httpx
 
 from app.calendar.events import CalendarEvent
 from app.calendar.freebusy import get_calendar_client
@@ -36,6 +38,10 @@ class Calendars(Protocol):
     async def dropped(self, moment: Moment) -> dict[UUID, str]: ...
     async def put_back(self, user_id: UUID, moment: Moment) -> None: ...
     async def events(self, user_id: UUID, span: Window) -> list[CalendarEvent] | None: ...
+    async def keep_own(
+        self, user_id: UUID, key: UUID, title: str, start: datetime, adds: bool = True
+    ) -> bool: ...
+    async def remove_own(self, user_id: UUID, key: UUID) -> None: ...
 
 
 # --- No calendar: everyone is free, no Meet link ----------------------------
@@ -58,6 +64,14 @@ class NoCalendars:
         return None
 
     async def events(self, user_id: UUID, span: Window) -> list[CalendarEvent] | None:
+        return None
+
+    async def keep_own(
+        self, user_id: UUID, key: UUID, title: str, start: datetime, adds: bool = True
+    ) -> bool:
+        return False
+
+    async def remove_own(self, user_id: UUID, key: UUID) -> None:
         return None
 
 
@@ -99,16 +113,28 @@ class MockCalendars:
     async def events(self, user_id: UUID, span: Window) -> list[CalendarEvent] | None:
         return None
 
+    async def keep_own(
+        self, user_id: UUID, key: UUID, title: str, start: datetime, adds: bool = True
+    ) -> bool:
+        return False
+
+    async def remove_own(self, user_id: UUID, key: UUID) -> None:
+        return None
+
 
 # --- Google: real API calls -------------------------------------------------
+T = TypeVar("T")
 TokenProvider = Callable[[UUID], Awaitable[str | None]]
 
 GOOGLE_API = "https://www.googleapis.com"
 log = logging.getLogger("agara.calendar")
-# Matches the reminder in the chat (scheduler/before_call.py).
+# Both match the reminder in the chat (scheduler/before_call.py).
 REMINDER_MINUTES = 15
-POPUP = {"useDefault": False, "overrides": [{"method": "popup", "minutes": REMINDER_MINUTES}]}
-MOST_EVENTS = 20
+REMINDER_TO_MEET = 60
+# Enough for a full week.
+MOST_EVENTS = 100
+# How long a call takes that only one of the two has in their calendar.
+OWN_MINUTES = 20
 # Seconds until an invitation shows in a guest's calendar, for those where it does.
 INVITATION_TAKES = 2.0
 
@@ -132,18 +158,43 @@ class GoogleCalendars:
     email_lookup: Callable[[UUID], Awaitable[str | None]] = field(
         default_factory=lambda: _no_email
     )
+    # Where a meeting is, in words both can read. A home needs its owner's name, which this file
+    # doesn't know.
+    place_lookup: Callable[[Moment], Awaitable[str | None]] = field(
+        default_factory=lambda: _place_words
+    )
+    # Google refused a key it gave (401): forget it, so the next one is fresh.
+    on_refused: Callable[[UUID], None] = field(default=lambda _user_id: None)
+    # What the event is called, such as "Call with Dadi"; without it, "Agara call". Last, as the
+    # fields before it are given in order.
+    title_lookup: Callable[[Moment], Awaitable[str | None]] = field(
+        default_factory=lambda: _no_title
+    )
+
+    async def _with_token(self, user_id: UUID, use: Callable[[str], Awaitable[T]]) -> T | None:
+        """None if no calendar is linked. A refused key is renewed once, which also notices a link
+        cancelled at Google, and then counts as none linked."""
+        token = await self.token_provider(user_id)
+        if token is None:
+            return None
+        try:
+            return await use(token)
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code != 401:
+                raise
+            self.on_refused(user_id)
+            token = await self.token_provider(user_id)
+            return None if token is None else await use(token)
 
     async def free(self, user_id: UUID, windows: list[Window]) -> list[Window]:
         if not windows:
             return []
-        token = await self.token_provider(user_id)
-        if token is None:
-            # Not connected — the plan says "return unchanged".
-            return windows
-
         lo = min(w.start for w in windows)
         hi = max(w.end for w in windows)
-        busy = await _freebusy(token, lo, hi)
+        busy = await self._with_token(user_id, lambda token: _freebusy(token, lo, hi))
+        if busy is None:
+            # Not connected — the plan says "return unchanged".
+            return windows
         return _subtract_busy(windows, busy)
 
     async def book(self, moment: Moment) -> str | None:
@@ -157,11 +208,8 @@ class GoogleCalendars:
         emails = [await self.email_lookup(user_id) for user_id, _ in guests]
         event = await _insert_event(
             token=host,
-            start=moment.chosen_start,
-            end=moment.chosen_start + timedelta(minutes=moment.minutes),
-            summary="Agara call",
+            details=await self._details(moment),
             attendees=[{"email": email} for email in emails if email],
-            conference_request_id=str(moment.id),
             event_id=_event_id(moment),
         )
         for _, token in guests:
@@ -227,6 +275,33 @@ class GoogleCalendars:
                 # An invitation they turned down stays hidden, so they get an event of their own.
                 await _insert_own(client, moment, event)
 
+    async def _details(self, moment: Moment) -> dict:
+        """What the event says. A meeting has a place and no Meet link."""
+        details = {
+            "summary": await self.title_lookup(moment)
+            or ("Agara meeting" if moment.is_meeting else "Agara call"),
+            "start": {"dateTime": moment.chosen_start.isoformat()},
+            "end": {
+                "dateTime": (
+                    moment.chosen_start + timedelta(minutes=moment.minutes)
+                ).isoformat()
+            },
+            # On the asker's own calendar. Google gives guests their default reminders instead.
+            "reminders": _popup(moment),
+        }
+        if moment.watching:
+            details["description"] = f"Watching {moment.watching} together on Google Meet."
+        if not moment.is_meeting:
+            meet = {"type": "hangoutsMeet"}
+            request = {"requestId": str(moment.id), "conferenceSolutionKey": meet}
+            return details | {"conferenceData": {"createRequest": request}}
+        if location := await self.place_lookup(moment):
+            details["location"] = location
+        if moment.place and moment.place.kind in ("my_home", "their_home"):
+            # Others who can see the calendar are not told that they are at home.
+            details["visibility"] = "private"
+        return details
+
     async def _connected(self, moment: Moment) -> list[tuple[UUID, str]]:
         """Those of the two with a calendar, and its token. The asker first, as it is their call."""
         found = []
@@ -243,12 +318,39 @@ class GoogleCalendars:
 
     async def events(self, user_id: UUID, span: Window) -> list[CalendarEvent] | None:
         """What is in their own calendar, soonest first. None if none is connected."""
+        return await self._with_token(user_id, lambda token: _list_events(token, span))
+
+    async def keep_own(
+        self, user_id: UUID, key: UUID, title: str, start: datetime, adds: bool = True
+    ) -> bool:
+        """An entry for this person alone, such as "Call Nana". `key` finds it again, to move it or
+        bring it back. Without `adds`, only one that was there before."""
         token = await self.token_provider(user_id)
-        return None if token is None else await _list_events(token, span)
+        return token is not None and await _keep_own(token, _own_id(key), title, start, adds)
+
+    async def remove_own(self, user_id: UUID, key: UUID) -> None:
+        if token := await self.token_provider(user_id):
+            await _remove_own(token, _own_id(key))
+
+
+async def _no_title(_moment: Moment) -> str | None:
+    return None
 
 
 async def _no_email(_user_id: UUID) -> str | None:
     return None
+
+
+async def _place_words(moment: Moment) -> str | None:
+    return moment.place and moment.place.words
+
+
+def _popup(moment: Moment) -> dict:
+    return _popup_before(REMINDER_TO_MEET if moment.is_meeting else REMINDER_MINUTES)
+
+
+def _popup_before(minutes: int) -> dict:
+    return {"useDefault": False, "overrides": [{"method": "popup", "minutes": minutes}]}
 
 
 # --- HTTP helpers (import httpx lazily so tests don't need network) ---------
@@ -323,32 +425,12 @@ def _event(item: dict, zone: tzinfo | None) -> CalendarEvent:
 
 
 async def _insert_event(
-    token: str,
-    start: datetime,
-    end: datetime,
-    summary: str,
-    attendees: list[dict[str, str]],
-    conference_request_id: str,
-    event_id: str,
+    token: str, details: dict, attendees: list[dict[str, str]], event_id: str
 ) -> dict:
-    """Creates a Google Calendar event with a Meet link, and returns it."""
+    """Creates a Google Calendar event, and returns it. A call gets a Meet link with it."""
     import httpx
 
-    event = {
-        "id": event_id,
-        "summary": summary,
-        "start": {"dateTime": start.isoformat()},
-        "end": {"dateTime": end.isoformat()},
-        "attendees": attendees,
-        "conferenceData": {
-            "createRequest": {
-                "requestId": conference_request_id,
-                "conferenceSolutionKey": {"type": "hangoutsMeet"},
-            },
-        },
-        # On the asker's own calendar. Google gives guests their own default reminders instead.
-        "reminders": POPUP,
-    }
+    event = {"id": event_id, "attendees": attendees, **details}
     params = {"conferenceDataVersion": "1", "sendUpdates": "all"}
     async with httpx.AsyncClient(timeout=10.0) as client:
         r = await client.post(
@@ -382,11 +464,19 @@ async def _add_for_guest(token: str, moment: Moment, event: dict) -> None:
 
 
 async def _insert_own(client, moment: Moment, event: dict) -> None:
-    shared = ("summary", "start", "end", "conferenceData")
+    shared = (
+        "summary",
+        "description",
+        "start",
+        "end",
+        "conferenceData",
+        "location",
+        "visibility",
+    )
     own = {name: event[name] for name in shared if name in event}
     # Made with the guest's own token, so the popup is on their phone. Not copied, as Google
     # leaves the asker's reminders out of an invitation.
-    own["reminders"] = POPUP
+    own["reminders"] = _popup(moment)
     r = await client.post(
         f"{GOOGLE_API}/calendar/v3/calendars/primary/events",
         params={"conferenceDataVersion": "1", "sendUpdates": "none"},
@@ -395,6 +485,40 @@ async def _insert_own(client, moment: Moment, event: dict) -> None:
     # 409: it is there already.
     if r.status_code != 409:
         r.raise_for_status()
+
+
+async def _keep_own(token: str, event_id: str, title: str, start: datetime, adds: bool) -> bool:
+    import httpx
+
+    events = f"{GOOGLE_API}/calendar/v3/calendars/primary/events"
+    headers = {"Authorization": f"Bearer {token}"}
+    end = start + timedelta(minutes=OWN_MINUTES)
+    event = {
+        "summary": title,
+        "start": {"dateTime": start.isoformat()},
+        "end": {"dateTime": end.isoformat()},
+        "reminders": _popup_before(REMINDER_MINUTES),
+    }
+    async with httpx.AsyncClient(timeout=10.0, headers=headers) as client:
+        # Google keeps a deleted one, and this brings it back.
+        r = await client.patch(f"{events}/{event_id}", json=event | {"status": "confirmed"})
+        if r.status_code == 404:
+            if not adds:
+                return False
+            r = await client.post(events, json=event | {"id": event_id})
+        r.raise_for_status()
+    return True
+
+
+async def _remove_own(token: str, event_id: str) -> None:
+    import httpx
+
+    url = f"{GOOGLE_API}/calendar/v3/calendars/primary/events/{event_id}"
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        r = await client.delete(url, headers={"Authorization": f"Bearer {token}"})
+        # It was never there, or they deleted it themselves.
+        if r.status_code not in (404, 410):
+            r.raise_for_status()
 
 
 async def _own_or_invited(token: str, moment: Moment) -> dict | None:
@@ -428,6 +552,10 @@ def _is_dropped(event: dict) -> bool:
 def _event_id(moment: Moment) -> str:
     """Ours, so the event can be found again. A new one each round, as Google never reuses one."""
     return f"{moment.id.hex}{moment.round:03d}"
+
+
+def _own_id(key: UUID) -> str:
+    return f"{key.hex}r"
 
 
 def _guest_event_id(moment: Moment) -> str:

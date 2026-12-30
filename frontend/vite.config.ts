@@ -9,7 +9,7 @@ const guestPageInDev: Plugin = {
   name: "guest-page-in-dev",
   configureServer(server) {
     server.middlewares.use((request, _response, next) => {
-      if (request.url?.startsWith("/g/")) request.url = "/guest.html";
+      if (/^(\/demo)?\/g\//.test(request.url ?? "")) request.url = "/guest.html";
       next();
     });
   },
@@ -17,7 +17,7 @@ const guestPageInDev: Plugin = {
 
 export default defineConfig({
   plugins: [react(), guestPageInDev],
-  server: { proxy: { "/v1": BACKEND } },
+  server: { proxy: { "/v1": BACKEND, "/demo/v1": BACKEND, "/demo/meet": BACKEND } },
   build: {
     rollupOptions: {
       // The guest page is its own small entry, so Dadi never downloads the whole app.

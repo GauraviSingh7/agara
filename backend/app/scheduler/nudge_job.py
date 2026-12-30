@@ -14,15 +14,21 @@ from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.calendar.freebusy import get_calendar_client
+from app.calendar.slots import FreeSlot
 from app.core.config import get_settings
-from app.core.rhythm import PersonRhythm, Rhythm
+from app.core.matching import contains_now, filter_min_length
+from app.core.rhythm import PersonRhythm
+from app.core.time_utils import is_quiet
 from app.features.auth.models import Account
 from app.features.calls import talks
 from app.features.chat.inbox import tell
+from app.features.chat.meetings import USUAL_MINUTES
 from app.features.chat.models import CallCard
+from app.features.moments.models import Window
 from app.features.nudges import queries as nudge_queries
 from app.features.nudges import service as nudges
 from app.features.reminders import service as reminders
+from app.features.reminders.mine import deliver
 from app.scheduler.people_provider import get_people_provider
 from app.voice.context import VoiceContext
 
@@ -31,6 +37,7 @@ log = logging.getLogger("agara.nudges")
 
 # The one line a nudge gives. No guilt, and never how long it has been (per the plan).
 REASON = "a good moment to call"
+LOOKS_AHEAD = timedelta(hours=1)
 
 
 async def run_for_user(
@@ -38,17 +45,14 @@ async def run_for_user(
     now: datetime,
     people: list[PersonRhythm] | None = None,
     quiet: tuple[time, time] | None = None,
+    free: list[FreeSlot] | None = None,
 ) -> dict[str, Any]:
     """`now` is on the user's own clock: their free hours, quiet hours and day all read it."""
     settings = get_settings()
-    cal = get_calendar_client()
-    fb = cal.get_free_slots(
-        user_id,
-        now,
-        now + timedelta(hours=settings.scheduler_tick_minutes * 4 / 60),
-    )
+    if free is None:
+        free = get_calendar_client().get_free_slots(user_id, now, now + LOOKS_AHEAD).slots
 
-    fired = await reminders.fire_due_reminders(user_id, fb.slots, now)
+    fired = await reminders.fire_due_reminders(user_id, free, now)
 
     if people is None:
         people = get_people_provider().for_user(user_id, now)
@@ -60,7 +64,7 @@ async def run_for_user(
     nudge = None
     sent_today = await nudge_queries.store().unasked_on_day(user_id, now)
     if sent_today < settings.daily_nudge_limit:
-        pick = nudges.pick_one(enriched, fb.slots, now, quiet)
+        pick = nudges.pick_one(enriched, free, now, quiet)
         if pick is not None:
             nudge = await nudges.create_nudge(
                 user_id, pick, reason=REASON, now=now,
@@ -89,12 +93,26 @@ async def nudge_into_chat(ctx: VoiceContext, account: Account, now: datetime) ->
     """Pick from the user's own circle, so the card can show who it is, at a time that suits
     the quiet hours and time zone they chose when setting up."""
     user_id = account.user_id
-    # TODO(vaishnavi): each person's rhythm comes from the people table once it has one.
+    now = now.astimezone(_zone_of(account))
+    # Their real calendar. Without one connected, only their quiet hours count.
+    windows = await ctx.calendars.free(user_id, [Window(now, now + LOOKS_AHEAD)])
+    # A gap between two meetings is no time to call anyone.
+    slots = [FreeSlot(start=window.start, end=window.end) for window in windows]
+    free = filter_min_length(slots, USUAL_MINUTES)
+    quiet = (account.quiet_from, account.quiet_until)
+    if not is_quiet(now, *quiet) and contains_now(free, now):
+        waiting = await ctx.reminders.waiting_for_free_time(user_id)
+        if waiting:
+            # What they asked for comes before a suggestion and doesn't use up the day's pick.
+            await deliver(ctx, waiting)
+            result = await run_for_user(user_id, now, [], quiet=quiet, free=free)
+            result["reminders_fired"].extend(str(r.id) for r in waiting)
+            return result
     people = [
         PersonRhythm(
             person_id=p.id,
             name=p.nickname,
-            rhythm=Rhythm.weekly,
+            rhythm=p.rhythm,
             # From "Yes" to "Did you two talk?".
             last_talked=await talks.store().last_talked(user_id, p.id),
         )
@@ -102,9 +120,10 @@ async def nudge_into_chat(ctx: VoiceContext, account: Account, now: datetime) ->
     ]
     result = await run_for_user(
         user_id,
-        now.astimezone(_zone_of(account)),
+        now,
         people,
-        quiet=(account.quiet_from, account.quiet_until),
+        quiet=quiet,
+        free=free,
     )
     if result["nudge_id"]:
         card = CallCard(

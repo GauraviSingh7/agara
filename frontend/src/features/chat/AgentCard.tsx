@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useState } from "react";
+import { AddPersonLink } from "../circle/AddPersonLink";
 import { HttpError } from "../../voice/http";
 import { ThoughtContent } from "../../voice/ThoughtContent";
 import { type ThoughtView, useLiveThought } from "../../voice/thought";
@@ -6,6 +7,9 @@ import { whenOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
 import { startCall } from "../calls/api";
 import { TalkedView } from "../calls/TalkedView";
+import { LinkedNote } from "../linking/LinkedNote";
+import { NearbyCardView } from "../nearby/NearbyCard";
+import { SuggestionsView } from "../suggestions/SuggestionsView";
 import { DeleteThought } from "../thoughts/DeleteThought";
 import { ShareLink } from "../thoughts/ShareLink";
 import {
@@ -20,6 +24,8 @@ import { CalendarView } from "./CalendarView";
 import { CancelView, DroppedView, MoveView } from "./ChangeViews";
 import { MemoryList, MemoryView } from "./MemoryViews";
 import { MomentView } from "./MomentView";
+import { Place } from "./Place";
+import { timeOf } from "./time";
 import { PlanView } from "./PlanView";
 import { ReminderList, ReminderView } from "./ReminderViews";
 
@@ -28,11 +34,13 @@ interface AgentCardProps {
   /** A later card shows how this request ended, so this one is kept short. */
   isSettledLater: boolean;
   onChanged: () => Promise<void>;
+  /** Puts a line in the message box, for them to send. */
+  onDraft: (line: string) => void;
 }
 
 /** What the agent answers with. Every kind of card has its own buttons, and no typing is needed. */
-export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps) {
-  const words = useWords().chat;
+export function AgentCard({ message, isSettledLater, onChanged, onDraft }: AgentCardProps) {
+  const { chat: words, locale } = useWords();
   const { run, isBusy, problem } = useAction(onChanged);
   const { card } = message;
   if (!card) return <p className="note">{words.gone}</p>;
@@ -51,7 +59,7 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
         return <PlanView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
       case "moment":
         return isSettledLater ? (
-          <p>{words.earlier(shown.nickname)}</p>
+          <p>{(shown.way === "in_person" ? words.meet : words).earlier(shown.nickname)}</p>
         ) : (
           <MomentView messageId={message.id} card={shown} isBusy={isBusy} run={run} />
         );
@@ -68,9 +76,16 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
       case "talked":
         return <TalkedView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
       case "no_times":
-        return <p>{words.noTimes(shown.nickname)}</p>;
+        return (
+          <p>{(shown.way === "in_person" ? words.meet : words).noTimes(shown.nickname)}</p>
+        );
       case "help":
-        return <p>{words.helpFor[shown.why]}</p>;
+        return (
+          <>
+            <p>{words.helpFor[shown.why]}</p>
+            {shown.why === "nobody_yet" && <AddPersonLink />}
+          </>
+        );
       case "reminder":
         return <ReminderView card={shown} isBusy={isBusy} run={run} />;
       case "reminders":
@@ -81,6 +96,12 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
         return <MemoryList card={shown} isBusy={isBusy} run={run} />;
       case "calendar":
         return <CalendarView card={shown} />;
+      case "suggestions":
+        return <SuggestionsView messageId={message.id} card={shown} isBusy={isBusy} run={run} />;
+      case "nearby":
+        return <NearbyCardView card={shown} onDraft={onDraft} />;
+      case "linked":
+        return <LinkedNote card={shown} />;
     }
   }
 
@@ -92,6 +113,9 @@ export function AgentCard({ message, isSettledLater, onChanged }: AgentCardProps
           {problem}
         </p>
       )}
+      <time className="bubble__time" dateTime={message.created_at}>
+        {timeOf(message.created_at, locale)}
+      </time>
     </div>
   );
 }
@@ -138,32 +162,49 @@ function WhoView({ card, isBusy, onChoose }: WhoViewProps) {
   return (
     <>
       <h2 className="card__title">{question}</h2>
-      <div className="people">
+      <ul className="choices">
         {card.people.map((person) => (
-          <button
-            key={person.person_id}
-            type="button"
-            className="button button--quiet"
-            disabled={isBusy}
-            onClick={() => onChoose(person.person_id)}
-          >
-            {person.nickname}
-          </button>
+          <li key={person.person_id}>
+            <button
+              type="button"
+              className="choice"
+              disabled={isBusy}
+              onClick={() => onChoose(person.person_id)}
+            >
+              {person.nickname}
+              <span className="choice__end" aria-hidden="true">
+                →
+              </span>
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
+      {card.why === "not_in_circle" && <AddPersonLink name={card.name_said} />}
     </>
   );
 }
 
 function CallView({ card }: { card: CallCard }) {
   const words = useWords();
+  // Someone who can only be rung is rung now, to agree on the meeting by voice.
+  const isMeeting = card.way === "in_person";
   return (
     <>
       <h2 className="card__title">
-        {card.best_time ? words.chat.callAt(card.nickname) : words.chat.callNow(card.nickname)}
+        {isMeeting
+          ? words.chat.meet.callToAgree(card.nickname)
+          : card.best_time
+            ? words.chat.callAt(card.nickname)
+            : words.chat.callNow(card.nickname)}
       </h2>
+      {isMeeting && <Place place={card.place} nickname={card.nickname} />}
       {card.best_time && (
         <p className="agreed__time">{whenOf(card.best_time, words.locale)}</p>
+      )}
+      {card.kept_in && (
+        <p className="note">
+          {card.kept_in === "calendar" ? words.chat.inCalendar : words.chat.inReminders}
+        </p>
       )}
       {card.phone ? (
         <a

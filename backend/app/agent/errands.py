@@ -6,6 +6,7 @@ worse at the requests to talk. Both forms are filled in at the same time, so nob
 
 import asyncio
 import json
+import re
 from dataclasses import replace
 from datetime import datetime
 from typing import Any, get_args
@@ -13,9 +14,13 @@ from uuid import UUID
 
 from app.voice.context import Person
 
+from .in_person import asks_to_meet
+from .language_asked import is_only_a_language
+from .names import in_order
 from .plain_words import hour_said, is_again_and_again, without_words
 from .repeats import first_day_of, repeats_said, without_when
 from .times import Day, Part, When
+from .twins import in_hindi
 from .understand import (
     Reader,
     Request,
@@ -30,6 +35,39 @@ LONGEST_REMINDER = 200
 MAX_MINUTES_AHEAD = 7 * 24 * 60
 
 
+# "Remind me", said in so many words.
+_REMIND_ME = re.compile(r"\bremind\s+me\b|\byaad\s+dil\w+|याद\s+दिल", re.IGNORECASE)
+_NEXT_FREE = re.compile(
+    r"\b(?:when(?:ever)?|once|as soon as|next time)\s+i(?:['’]?m| am)\s+(?:next\s+)?free\b"
+    r"|\bmy next free (?:slot|moment)\b"
+    r"|\bjab\s+(?:main|mai|mein)\s+(?:free|khaali|khali)\b"
+    r"|जब\s+मैं\s+(?:खाली|ख़ाली|फ्री|फ़्री|free)",
+    re.IGNORECASE,
+)
+_CALL = re.compile(r"\b(?:call|ring|phone|talk to|baat)\b|कॉल|फ़ोन|फोन|बात", re.IGNORECASE)
+_NOTE_THIS = re.compile(
+    r"^\W*(?:please\s+)?(?:note\s+kar\s*(?:lo|lena|do)|note\s+(?:this|down)|नोट\s+कर\s*(?:लो|लेना|दो)"
+    r"|ਨੋਟ\s+ਕਰ\s*(?:ਲਓ|ਲਵੋ|ਲੈਣਾ|ਦਿਓ)|नोंद\s+(?:करा|ठेवा))[\s,:-]+",
+    re.IGNORECASE,
+)
+_WAKES = re.compile(
+    r"\bwake\s+me\b|\b(utha|jaga)\s+(dena|do|dijiye)\b|उठा\s+द|जगा\s+द", re.IGNORECASE
+)
+
+
+def when_free(said: str) -> bool:
+    """Only the speaker's own availability, never 'when Dadi is free'."""
+    return _NEXT_FREE.search(in_hindi(said)) is not None
+
+
+def is_call(what: str) -> bool:
+    return _CALL.search(in_hindi(what)) is not None
+
+
+def asks_to_be_reminded(said: str) -> bool:
+    return _REMIND_ME.search(in_hindi(said)) is not None
+
+
 async def understand_all(
     reader: Reader,
     said: str,
@@ -41,6 +79,20 @@ async def understand_all(
 ) -> Request:
     """An errand, or else a request to talk. See `understand` for the rest."""
     is_errand = earlier is not None and earlier.intent in ERRANDS
+    if earlier and not is_errand and (language := is_only_a_language(said)):
+        # "In Punjabi" leaves the rest of the plan as it is.
+        return earlier.model_copy(update={"language": language})
+    if not asks_to_be_reminded(said) and asks_to_meet(said) and in_order(said, people):
+        # In Punjabi the AI takes "Riya ਨੂੰ ਮਿਲਣਾ ਹੈ" for more about the reminder that was just made.
+        is_errand = False
+    if asks_to_be_reminded(said):
+        if is_errand and earlier.when != When():
+            # The last one has its time, so this is another one and never takes its place.
+            is_errand = False
+        # Nothing else can be meant, so nothing else is asked.
+        errand = await _errand(reader, said, now, earlier if is_errand else None)
+        if errand:
+            return errand
     errand, talk = await asyncio.gather(
         _errand(reader, said, now, earlier if is_errand else None),
         understand(
@@ -60,6 +112,8 @@ async def _errand(
         message += f"<new_words>{said}</new_words>"
     filled = await reader.fill_in(_form(), _instructions(now), message)
     intent = filled.get("intent")
+    if intent not in ERRANDS and (_WAKES.search(in_hindi(said)) or _NOTE_THIS.search(said)):
+        intent = "remind"
     if intent not in ERRANDS:
         return None
     # The others have words of their own to check against, and a reminder has the waiting one too.
@@ -70,10 +124,11 @@ async def _errand(
     if intent != "remind":
         return request
     # Anything the AI made up is dropped, and their whole sentence is kept instead.
-    what = what or said
-    asked = without_words(said, what)
-    if not request.when.names_hours and (at := hour_said(asked, request.when.part)):
-        request = request.model_copy(update={"when": replace(request.when, at=at)})
+    what = what or _NOTE_THIS.sub("", said) or said
+    asked = said if what == said else without_words(said, what)
+    when = request.when
+    if not (when.at or when.after or when.before) and (at := hour_said(asked, when.part)):
+        request = request.model_copy(update={"when": replace(when, at=at, part="any")})
     repeats = repeats_said(said)
     if first := first_day_of(said, repeats, now.date()):
         on = replace(request.when, day="any", on=first)
@@ -167,6 +222,7 @@ at 19:00, part any
 "Kal subah mujhe Mausi ko phone karne ki yaad dilana": remind, remind_of "Mausi ko phone karne", \
 day tomorrow, part morning
 "Remind me in 20 minutes to turn off the gas": remind, remind_of "turn off the gas", in_minutes 20
+"Remind me to call Dadi when I'm free": remind, remind_of "call Dadi", no day or clock time
 "Note kar lo, Bua ko paise dene hai": remind, remind_of "Bua ko paise dene hai"
 "Remind me every Friday to water the plants": remind, remind_of "water the plants", day friday
 "Har roz raat ko darwaza band karne ki yaad dilana": remind, remind_of "darwaza band karne", day \

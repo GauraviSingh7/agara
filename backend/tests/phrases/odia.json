@@ -1,0 +1,6 @@
+[
+  {"said": "ରିୟା ସହ କାଲି ସନ୍ଧ୍ୟାରେ କଥା ହେବାକୁ ଚାହେଁ", "person": "Riya", "day": "tomorrow", "part": "evening"},
+  {"said": "ଦାଦିଙ୍କ ସହ ରବିବାର 7ଟା ପରେ କଥା ହେବାକୁ ଚାହେଁ", "person": "Dadi", "day": "sunday", "after": "19:00"},
+  {"said": "ଦାଦିଙ୍କୁ କୁହନ୍ତୁ ଯେ ମୁଁ ଘରେ ପହଞ୍ଚିଗଲି", "person": "Dadi", "intent": "send_thought", "words_to_send": "ମୁଁ ଘରେ ପହଞ୍ଚିଗଲି"},
+  {"said": "କାଲି ସନ୍ଧ୍ୟା 6ଟାରେ ଔଷଧ ଖାଇବା ମନେ ପକାଇଦେବେ", "day": "tomorrow", "intent": "remind", "at": "18:00", "remind_of": "ଔଷଧ ଖାଇବା"}
+]

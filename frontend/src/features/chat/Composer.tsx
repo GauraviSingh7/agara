@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type Ref } from "react";
+import { useLayoutEffect, useRef, useState, type Dispatch, type Ref, type SetStateAction } from "react";
 import { HttpError } from "../../voice/http";
 import { Recorder } from "../../voice/Recorder";
 import { useWords } from "../../voice/words";
@@ -6,7 +6,7 @@ import type { Chat } from "./useChat";
 
 interface ComposerProps {
   line: string;
-  onLine: (line: string) => void;
+  onLine: Dispatch<SetStateAction<string>>;
   isBusy: boolean;
   onSay: Chat["say"];
   inputRef?: Ref<HTMLTextAreaElement>;
@@ -21,11 +21,14 @@ export function Composer({ line, onLine, isBusy, onSay, inputRef }: ComposerProp
 
   async function say(fields: Record<string, string>, shown: string, file?: Blob) {
     setProblem(null);
+    // It is in the chat from now on, so the box is free for the next thing.
+    if (!file) onLine("");
     try {
       await onSay(fields, shown, file);
-      onLine("");
       setIsSpeaking(false);
     } catch (error) {
+      // Nobody should have to write it again. What they wrote since then stays.
+      if (!file) onLine((now) => now || shown);
       setProblem((error instanceof HttpError && error.message) || words.chat.failed);
     }
   }
@@ -61,7 +64,7 @@ export function Composer({ line, onLine, isBusy, onSay, inputRef }: ComposerProp
           className="composer__line"
           onSubmit={(event) => {
             event.preventDefault();
-            if (line.trim()) void say({ words: line }, line);
+            if (line.trim() && !isBusy) void say({ words: line }, line);
           }}
         >
           <Growing
@@ -69,7 +72,6 @@ export function Composer({ line, onLine, isBusy, onSay, inputRef }: ComposerProp
             value={line}
             label={words.chat.message}
             placeholder={words.chat.placeholder}
-            disabled={isBusy}
             onChange={onLine}
             // Enter sends, as in WhatsApp; Shift+Enter starts a new line.
             onEnter={() => form.current?.requestSubmit()}
@@ -116,7 +118,6 @@ function Growing({
   value,
   label,
   placeholder,
-  disabled,
   onChange,
   onEnter,
 }: {
@@ -124,7 +125,6 @@ function Growing({
   value: string;
   label: string;
   placeholder: string;
-  disabled: boolean;
   onChange: (value: string) => void;
   onEnter: () => void;
 }) {
@@ -149,7 +149,6 @@ function Growing({
       value={value}
       rows={1}
       maxLength={800}
-      disabled={disabled}
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={(event) => {
         if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {

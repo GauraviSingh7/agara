@@ -128,7 +128,9 @@ interface LineFormProps {
 }
 
 function LineForm({ label, starter = "", sendLabel, isSending, onSend }: LineFormProps) {
-  const [line, setLine] = useState(starter);
+  // The starter may still gain a time, until they change the words themselves.
+  const [typed, setLine] = useState<string | null>(null);
+  const line = typed ?? starter;
   return (
     <form
       className="stack"

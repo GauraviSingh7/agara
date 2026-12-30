@@ -11,7 +11,10 @@ interface TalkedViewProps {
   run: Run;
 }
 
-/** "Did you two talk?" Yes tells the agent; no answer opens a note for them. */
+/**
+ * "Did you two talk?" Yes tells the agent; no answer opens a note for them.
+ * After meeting it asks whether they met, and a no is only noted: there was no ring to miss.
+ */
 export function TalkedView({ messageId, card, isBusy, run }: TalkedViewProps) {
   const words = useWords().chat;
   const navigate = useNavigate();
@@ -22,8 +25,12 @@ export function TalkedView({ messageId, card, isBusy, run }: TalkedViewProps) {
     navigate("/record", { state });
   };
 
+  const isMeeting = card.way === "in_person";
+  const asked = isMeeting ? words.meet : words;
+
   if (card.answer === "yes") return <p>{words.talkedNoted}</p>;
   if (card.answer === "no") {
+    if (isMeeting) return <p>{words.meet.notMet}</p>;
     return (
       <button type="button" className="button button--main" onClick={leaveNote}>
         {words.leaveNote(card.nickname)}
@@ -32,14 +39,14 @@ export function TalkedView({ messageId, card, isBusy, run }: TalkedViewProps) {
   }
   return (
     <>
-      <h2 className="card__title">{words.talkedTitle(card.nickname)}</h2>
+      <h2 className="card__title">{asked.talkedTitle(card.nickname)}</h2>
       <button
         type="button"
         className="button button--main"
         disabled={isBusy}
         onClick={() => run(() => answerTalked(messageId, true))}
       >
-        {words.talkedYes}
+        {asked.talkedYes}
       </button>
       <button
         type="button"
@@ -48,11 +55,11 @@ export function TalkedView({ messageId, card, isBusy, run }: TalkedViewProps) {
         onClick={() =>
           run(async () => {
             await answerTalked(messageId, false);
-            leaveNote();
+            if (!isMeeting) leaveNote();
           })
         }
       >
-        {words.talkedNo}
+        {asked.talkedNo}
       </button>
     </>
   );

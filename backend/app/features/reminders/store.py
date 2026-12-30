@@ -32,6 +32,7 @@ class Reminder:
     person_id: UUID | None = None
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=now)
+    next_free: bool = False
 
 
 class ReminderStore(Protocol):
@@ -40,14 +41,22 @@ class ReminderStore(Protocol):
 
     async def get(self, owner_id: UUID, reminder_id: UUID) -> Reminder | None: ...
 
+    async def some(self, owner_id: UUID, reminder_ids: list[UUID]) -> list[Reminder]:
+        """Those of them that are there, in any order."""
+
     async def open(self, owner_id: UUID) -> list[Reminder]:
         """Everything not done yet: by time, then the ones without a time."""
 
     async def set_state(self, owner_id: UUID, reminder_id: UUID, state: State) -> bool:
         """Only an open one changes. False if there is none."""
 
+    async def put_back(self, owner_id: UUID, reminder_id: UUID, at: datetime | None) -> bool:
+        """Undo a removal, for this time. False if it was not removed."""
+
     async def due(self) -> list[Reminder]:
         """Everyone's reminders whose time has come. Only for the server's own use."""
+
+    async def waiting_for_free_time(self, owner_id: UUID) -> list[Reminder]: ...
 
     async def mark_fired(self, reminder_id: UUID) -> None: ...
 
@@ -64,12 +73,21 @@ class MemoryReminders:
             self.rows[reminder.id] = reminder
         elif earlier.owner_id == reminder.owner_id and earlier.state == "pending":
             self.rows[reminder.id] = replace(
-                earlier, what=reminder.what, at=reminder.at, repeats=reminder.repeats
+                earlier,
+                what=reminder.what,
+                at=reminder.at,
+                repeats=reminder.repeats,
+                next_free=reminder.next_free,
+                person_id=reminder.person_id or earlier.person_id,
             )
 
     async def get(self, owner_id, reminder_id):
         row = self.rows.get(reminder_id)
         return row if row and row.owner_id == owner_id else None
+
+    async def some(self, owner_id, reminder_ids):
+        found = [await self.get(owner_id, reminder_id) for reminder_id in reminder_ids]
+        return [row for row in found if row]
 
     async def open(self, owner_id):
         found = [r for r in self.rows.values() if r.owner_id == owner_id and r.state in OPEN]
@@ -83,8 +101,21 @@ class MemoryReminders:
         self.rows[reminder_id] = replace(row, state=state)
         return True
 
+    async def put_back(self, owner_id, reminder_id, at):
+        row = await self.get(owner_id, reminder_id)
+        if row is None or row.state != "cancelled":
+            return False
+        self.rows[reminder_id] = replace(row, state="pending", at=at)
+        return True
+
     async def due(self):
         return [r for r in self.rows.values() if r.state == "pending" and r.at and r.at <= now()]
+
+    async def waiting_for_free_time(self, owner_id):
+        return [
+            r for r in self.rows.values()
+            if r.owner_id == owner_id and r.state == "pending" and r.next_free
+        ]
 
     async def mark_fired(self, reminder_id):
         row = self.rows[reminder_id]
@@ -92,7 +123,10 @@ class MemoryReminders:
             self.rows[reminder_id] = replace(row, state="fired")
 
 
-_COLUMNS = sql.SQL("id, owner_id, what, at, state, repeats, person_id, created_at")
+_COLUMNS = sql.SQL(
+    "id, owner_id, what, at, state, repeats, person_id, created_at,"
+    " condition = 'next_free' as next_free"
+)
 
 
 class PostgresReminders:
@@ -106,13 +140,14 @@ class PostgresReminders:
                 " (id, owner_id, what, condition, at, state, repeats, person_id, created_at)"
                 " values (%s, %s, %s, %s, %s, %s, %s, %s, %s) on conflict (id) do update"
                 " set what = excluded.what, condition = excluded.condition, at = excluded.at,"
+                " person_id = coalesce(excluded.person_id, reminders.person_id),"
                 " repeats = excluded.repeats, updated_at = now()"
                 " where reminders.owner_id = excluded.owner_id and reminders.state = 'pending'",
                 (
                     reminder.id,
                     reminder.owner_id,
                     reminder.what,
-                    "at_time" if reminder.at else "whenever",
+                    "at_time" if reminder.at else "next_free" if reminder.next_free else "whenever",
                     reminder.at,
                     reminder.state,
                     reminder.repeats,
@@ -124,6 +159,9 @@ class PostgresReminders:
     async def get(self, owner_id, reminder_id):
         found = await self._read(owner_id, "id = %s", reminder_id)
         return found[0] if found else None
+
+    async def some(self, owner_id, reminder_ids):
+        return await self._read(owner_id, "id = any(%s)", reminder_ids)
 
     async def open(self, owner_id):
         return await self._read(
@@ -142,6 +180,15 @@ class PostgresReminders:
             )
             return changed.rowcount == 1
 
+    async def put_back(self, owner_id, reminder_id, at):
+        async with self._pool.connection() as db:
+            changed = await db.execute(
+                "update reminders set state = 'pending', at = %s, updated_at = now()"
+                " where owner_id = %s and id = %s and state = 'cancelled'",
+                (at, owner_id, reminder_id),
+            )
+            return changed.rowcount == 1
+
     async def due(self):
         async with self._pool.connection() as db:
             cursor = db.cursor(row_factory=class_row(Reminder))
@@ -152,6 +199,11 @@ class PostgresReminders:
                 ).format(_COLUMNS)
             )
             return await cursor.fetchall()
+
+    async def waiting_for_free_time(self, owner_id):
+        return await self._read(
+            owner_id, "state = 'pending' and condition = 'next_free' order by created_at"
+        )
 
     async def mark_fired(self, reminder_id):
         async with self._pool.connection() as db:

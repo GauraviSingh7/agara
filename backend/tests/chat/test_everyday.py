@@ -1,7 +1,8 @@
 """Small talk, questions, several people at once, and changing a reminder or a call."""
 
 import asyncio
-from datetime import datetime, timedelta
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
@@ -12,7 +13,7 @@ from app.features.chat.models import TalkedCard
 from app.features.moments.models import Window
 
 from ..conftest import DADI, OM, RIYA
-from .conftest import cards
+from .conftest import RIYA_FRIEND, cards
 from .test_agents_agree import at, respond
 from .test_remembers import agreed, calendars, tap_yes, tell_agent  # noqa: F401
 
@@ -92,6 +93,23 @@ def test_the_same_words_go_to_each(om, riya, say):
     # Nana can only be phoned.
     assert [m["card"]["kind"] for m in sent] == ["plan", "call", "plan"]
     assert sent[2]["card"]["words_to_send"] == "I reached home"
+
+
+# What the Board writes in the chat once someone is named on an item (see
+# frontend/src/features/board/words.ts): the shape of the agent's own examples, so it goes as is.
+@pytest.mark.parametrize(
+    ("said", "words"),
+    [
+        ("Tell Dadi I dedicated Tum Hi Ho to you", "I dedicated Tum Hi Ho to you"),
+        ("दादी को बताना कि मैंने Tum Hi Ho आपके नाम किया है", "मैंने Tum Hi Ho आपके नाम किया है"),
+    ],
+)
+def test_a_dedication_goes_to_the_one_it_is_for_in_the_words_it_was_written_in(
+    om, say, said, words
+):
+    sent = say(om, said, "Dadi", intent="send_thought", words_to_send=words).json()[1:]
+    assert [m["card"]["nickname"] for m in sent] == ["Dadi"]
+    assert sent[0]["card"]["words_to_send"] == words
 
 
 def test_words_for_one_person_never_reach_the_other(om, say, reader):
@@ -351,3 +369,124 @@ def test_something_else_after_that_question_is_not_an_answer(om, plan, context):
     asyncio.run(tell(context, OM, TalkedCard(person_id=DADI.id), uuid4(), "talked"))
     assert plan(om, "Riya se baat karni hai")["card"]["kind"] == "plan"
     assert cards(om)[0]["answer"] is None
+
+
+# Moving a call, from where it is
+
+
+def test_a_call_moves_by_the_clock(om, agreed, tell_agent):  # noqa: F811
+    start = at(agreed["chosen_start"])
+    later = tell_agent(om, "can we push it by an hour?")["card"]
+    assert (later["kind"], [at(o) for o in later["options"]]) == (
+        "move",
+        [start + timedelta(hours=1)],
+    )
+    say_no = tell_agent(om, "no")
+    assert say_no["card"]["why"] == "left_alone"
+    earlier = tell_agent(om, "make it earlier")["card"]
+    options = [at(option) for option in earlier["options"]]
+    assert options and all(option < start and option.date() == start.date() for option in options)
+
+
+def test_the_same_time_on_another_day(om, agreed, tell_agent):  # noqa: F811
+    start = at(agreed["chosen_start"])
+    day = (start + timedelta(days=1)).strftime("%A").lower()
+    said = dict(about="move", call=1, day=day, time_said=day)
+    card = tell_agent(om, f"same time on {day}", **said)["card"]
+    assert [at(option) for option in card["options"]] == [start + timedelta(days=1)]
+
+
+def test_a_day_they_cannot_do_is_never_offered(om, agreed, tell_agent):  # noqa: F811
+    start = at(agreed["chosen_start"])
+    day = start.strftime("%A").lower()
+    # What the AI really made of it: that day, and not that they are busy.
+    said = dict(about="move", call=1, day=day, time_said=day, is_busy_then=False)
+    card = tell_agent(om, f"I can't do {day} any more", **said)["card"]
+    assert card["options"]
+    assert all(at(option).date() != start.date() for option in card["options"])
+
+
+def test_to_a_part_of_the_day(om, agreed, tell_agent):  # noqa: F811
+    card = tell_agent(om, "can you push it to the evening?", about="move", call=1)["card"]
+    assert card["options"] and all(at(option).hour >= 17 for option in card["options"])
+
+
+def test_an_open_plan_moves_too(om, plan, tell_agent):  # noqa: F811
+    first = plan(om, "Riya tomorrow at 5", day="tomorrow", at="17:00")["card"]
+    card = tell_agent(om, "an hour later")["card"]
+    assert (card["kind"], card["nickname"]) == ("plan", "Riya")
+    assert at(card["options"][0]) - at(first["options"][0]) == timedelta(hours=1)
+
+
+# Putting right a reminder that was just made
+
+
+def test_a_reminder_just_made_can_be_put_right(om, remind, tell_agent, context):  # noqa: F811
+    first = remind(om, "buy milk", day="tomorrow", at="17:00")
+    fixed = tell_agent(
+        om, "sorry, not tomorrow, Monday", intent="remind", remind_of="buy milk", day="monday"
+    )["card"]
+    assert fixed["reminder_id"] == first["reminder_id"] and len(context.reminders.rows) == 1
+    assert (at(fixed["at"]).weekday(), at(fixed["at"]).hour) == (0, 17)
+    later = tell_agent(om, "an hour later")["card"]
+    assert at(later["at"]) - at(fixed["at"]) == timedelta(hours=1)
+    assert len(context.reminders.rows) == 1
+
+
+def test_a_new_reminder_never_takes_the_place_of_the_last(om, remind, context):
+    first = remind(om, "buy milk", day="tomorrow", at="17:00")
+    second = remind(om, "call the plumber", day="tomorrow")
+    assert first["reminder_id"] != second["reminder_id"]
+    assert [r.what for r in context.reminders.rows.values()] == ["buy milk", "call the plumber"]
+
+
+def test_a_reminder_that_has_rung_is_made_again(om, remind, tell_agent, context):  # noqa: F811
+    first = remind(om, "buy milk", day="tomorrow", at="17:00")
+    [key] = context.reminders.rows
+    context.reminders.rows[key] = replace(context.reminders.rows[key], state="fired")
+    again = tell_agent(om, "Monday", intent="remind", remind_of="buy milk", day="monday")["card"]
+    assert again["reminder_id"] != first["reminder_id"] and again["state"] == "pending"
+
+
+def test_nothing_later_leaves_the_times_on_offer(om, riya, plan, yes, tell_agent):  # noqa: F811
+    yes(om, plan(om, "Riya tomorrow at 9:30 pm", day="tomorrow", at="21:30"), "Hi")
+    offered = cards(riya)[-1]["options"]
+    card = tell_agent(riya, "make it later")["card"]
+    assert (card["kind"], card["options"]) == ("move", [])
+    assert cards(riya)[0]["options"] == offered and cards(om)[-1]["state"] == "asking"
+
+
+@pytest.mark.parametrize("words", ["nvm", "never mind", "ok forget it", "chhodo yaar", "जाने दो"])
+def test_never_mind_is_a_no(om, plan, say, words):
+    plan(om)
+    assert say(om, words).json()[1]["card"]["why"] == "left_alone"
+
+
+# Several wishes
+
+
+def test_two_wishes_are_both_answered(om, agreed, reader, say):  # noqa: F811
+    parts = {"first": "Cancel the call with Riya", "second": "set up one with Dadi", "third": None}
+
+    async def fill_in(form, instructions, said):
+        if "third" in form["properties"]:
+            return parts
+        if "about" in form["properties"]:
+            return {"about": "cancel" if "Cancel" in said.split("<new_words>")[1] else "other"}
+        name = "Dadi" if "Dadi" in said else None
+        intent = "find_moment" if name else "something_else"
+        return {"intent": intent, "name_said": name, "person": name or "nobody"}
+
+    reader.fill_in = fill_in
+    said = "Cancel the call with Riya and set up one with Dadi"
+    first, second = (m["card"] for m in say(om, said).json()[1:])
+    assert (first["kind"], first["nickname"]) == ("cancel", "Riya")
+    assert (second["kind"], second["nickname"]) == ("plan", "Dadi")
+
+
+def test_whoever_they_have_not_talked_to_for_longest_comes_first(om, ask):
+    for person_id, days in ((DADI.id, 3), (RIYA_FRIEND.id, 20)):
+        long_ago = datetime.now(UTC) - timedelta(days=days)
+        asyncio.run(talks.store().record(OM, person_id, long_ago))
+    names = [person["nickname"] for person in ask(om, "Who should I call?")["people"]]
+    assert names == ["Nana", "Riya", "Dadi"]

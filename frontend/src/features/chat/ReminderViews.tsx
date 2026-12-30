@@ -7,6 +7,8 @@ import type { ReminderCard, ReminderLine, Repeats } from "./api";
 const finish = (id: string) => request<void>(`/v1/reminders/${id}/done`, { method: "POST" });
 const remove = (id: string) => request<void>(`/v1/reminders/${id}`, { method: "DELETE" });
 
+const putBack = (id: string) => request<void>(`/v1/reminders/${id}/back`, { method: "POST" });
+
 interface Doing {
   isBusy: boolean;
   run: Run;
@@ -45,8 +47,10 @@ export function ReminderView({ card, isBusy, run }: Doing & { card: ReminderCard
               : chat.reminderKept}
       </h2>
       <p>{card.what}</p>
-      {!isOver && !card.is_due && (
-        <p className="note">{card.at ? whenOf(card.at, words.locale) : chat.reminderNoTime}</p>
+      {card.state === "pending" && !card.is_due && (
+        <p className="note">
+          {card.at ? whenOf(card.at, words.locale) : card.next_free ? chat.reminderNextFree : chat.reminderNoTime}
+        </p>
       )}
       {!isOver && card.at && card.repeats && (
         <p className="note">{repeatsOf(card.at, card.repeats, words)}</p>
@@ -57,7 +61,8 @@ export function ReminderView({ card, isBusy, run }: Doing & { card: ReminderCard
       {!isOver && (
         <button
           type="button"
-          className={`button ${card.is_due ? "button--main" : "button--quiet"}`}
+          // Removing is never the big button: it is easily taken for "OK".
+          className={`button ${card.is_due ? "button--main" : "button--plain"}`}
           disabled={isBusy}
           onClick={() => run(() => (card.is_due ? finish : remove)(card.reminder_id))}
         >
@@ -72,6 +77,16 @@ export function ReminderView({ card, isBusy, run }: Doing & { card: ReminderCard
           onClick={() => run(() => remove(card.reminder_id))}
         >
           {chat.stopReminder}
+        </button>
+      )}
+      {card.state === "cancelled" && (
+        <button
+          type="button"
+          className="button button--quiet"
+          disabled={isBusy}
+          onClick={() => run(() => putBack(card.reminder_id))}
+        >
+          {chat.putBackReminder}
         </button>
       )}
     </>
@@ -91,6 +106,9 @@ export function ReminderList({ list, isBusy, run }: Doing & { list: ReminderLine
             <span>
               {one.what}
               {one.at && <span className="note lines__when">{whenOf(one.at, words.locale)}</span>}
+              {one.next_free && one.state === "pending" && (
+                <span className="note lines__when">{words.chat.reminderNextFree}</span>
+              )}
               {one.at && one.repeats && (
                 <span className="note lines__when">{repeatsOf(one.at, one.repeats, words)}</span>
               )}

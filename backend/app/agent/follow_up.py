@@ -14,9 +14,11 @@ from uuid import UUID
 from app.voice.context import Person
 
 from .names import one_named
-from .plain_words import LAST_TIME, LIKING, is_late, split_words
+from .plain_words import LAST_TIME, LIKING, days_in, is_late, known_words, part_said
 from .relatives import is_someone_else
+from .shifts import says_same_time
 from .times import Day, Part, When
+from .twins import in_hindi
 from .understand import Reader, one_of_kind, only_their_words, text_of, when_of
 
 # "late" is for "I'll be ten minutes late", which leaves the call as it is. The AI takes that for a
@@ -43,6 +45,8 @@ class FollowUp:
     # When they would like it instead, or when they are busy. Never both.
     wanted: When = When()
     busy: When = When()
+    # At the hour it is now, on another day.
+    same_time: bool = False
 
 
 async def follow_up(
@@ -59,7 +63,8 @@ async def follow_up(
     `people` are the nicknames of everyone they know. `must_name` is for when a new plan waits for
     an answer: "no, Sunday" is then about the plan, unless they name the person with the call.
     """
-    if LIKING.search(said):
+    looked_at = in_hindi(said)
+    if LIKING.search(looked_at):
         return None
     numbered = [f"{number}. {call.nickname}: {call.status}" for number, call in _count(calls)]
     message = (
@@ -69,16 +74,16 @@ async def follow_up(
     )
     filled = await reader.fill_in(_form(len(calls)), _instructions(now), message)
     what = one_of_kind(Asked, filled.get("about"), None)
-    if what == "show" and LAST_TIME.search(said):
+    if what == "show" and (LAST_TIME.search(looked_at) or _IF_FREE.search(looked_at)):
         return None
-    if what in ("show", "cancel") and _WANTS_TO_TALK.search(said):
+    if what in ("show", "cancel") and _WANTS_TO_TALK.search(looked_at):
         return None
     if _asks_to_move(said):
         what = what or "move"
-    elif what == "move" and _WANTS_TO_TALK.search(said) and _all_agreed(calls, said, people):
+    elif what == "move" and _WANTS_TO_TALK.search(looked_at) and _all_agreed(calls, said, people):
         # It is settled when they talk, so this is about one more time, or about that same call.
         return None
-    elif what != "cancel" and is_late(said) and (what or split_words(said) & _A_CALL):
+    elif what != "cancel" and is_late(said) and (what or known_words(said) & _A_CALL):
         what = "late"
     name = _name_in(said, people) or text_of(filled.get("name_said"))
     if what is None or (must_name and not name):
@@ -90,16 +95,38 @@ async def follow_up(
     # The AI likes to add the day of the call itself. Only a time in their own words counts.
     says_when = only_their_words(text_of(filled.get("time_said")), said)
     when = when_of(filled, said, now.date()) if what == "move" and says_when else When()
+    if what == "move" and when == When() and (found := _TO_A_PART.search(said)):
+        when = When(part=part_said(found[0]))
     is_busy = filled.get("is_busy_then") is True
+    if what == "move" and _CANT.search(looked_at) and not _INSTEAD.search(looked_at):
+        # "I can't do Sunday any more" once came back as wanting Sunday.
+        days = days_in(said)
+        if when == When() and len(days) == 1:
+            when = When(day=days[0])
+        is_busy = when != When()
     return FollowUp(
         what=what,
         moment_id=call and call.moment_id,
         is_named=name is not None,
         wanted=When() if is_busy else when,
         busy=when if is_busy else When(),
+        same_time=says_same_time(said),
     )
 
 
+# "When is Dadi free?" wants a time, and not to see one that is planned.
+_IF_FREE = re.compile(r"\b(free|available|khaali|khali)\b|फ़्री|फ्री|ख़ाली|खाली", re.IGNORECASE)
+# "Push it to the evening", where the AI now and then finds no time at all.
+_TO_A_PART = re.compile(r"\bto\s+(?:the\s+)?(?:morning|afternoon|evening|night)\b", re.IGNORECASE)
+_CANT = re.compile(
+    r"\b(can['’]?t|cannot|can\s+not|won['’]?t|not\s+(?:able|free|possible)|unable|busy|packed)\b"
+    r"|\bnahi\s+(?:ho|kar|aa)|\bdoesn['’]?t\s+(?:work|suit)|नहीं\s+(?:हो|कर)|व्यस्त",
+    re.IGNORECASE,
+)
+_INSTEAD = re.compile(
+    r"\b(instead|but|rather|can\s+we|let['’]?s|how\s+about|make\s+it|lekin|par)\b|लेकिन",
+    re.IGNORECASE,
+)
 # Said together, these can hardly mean anything else, and the AI misses them now and then.
 _CHANGE = {"change", "reschedule", "shift", "postpone", "badal", "badlo", "badalna", "बदल", "बदलो"}
 _A_CALL = {"call", "slot", "time", "timing", "samay", "कॉल", "समय", "टाइम"}
@@ -119,8 +146,17 @@ def _all_agreed(calls: list[Call], said: str, people: list[str]) -> bool:
 
 
 def _asks_to_move(said: str) -> bool:
-    words = split_words(said)
+    words = known_words(said)
+    if _ANOTHER_TIME.search(in_hindi(said)):
+        return True
     return "reschedule" in words or bool(words & _CHANGE and words & _A_CALL)
+
+
+_ANOTHER_TIME = re.compile(
+    r"\bkoi\s+(?:aur|dusr[aiy]+)\s+(?:din|time|samay|slot)\b|\b(?:some\s+other|a\s+different)\s+(?:day|time)\b"
+    r"|कोई\s+(?:और|दूसरा)\s+(?:दिन|समय|टाइम)",
+    re.IGNORECASE,
+)
 
 
 def _name_in(said: str, people: list[str]) -> str | None:

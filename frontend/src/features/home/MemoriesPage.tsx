@@ -1,10 +1,12 @@
 import { useNavigate } from "react-router-dom";
 import { AppNav } from "../../ui/AppNav";
 import { useWords } from "../../voice/words";
+import { useBoard } from "../board/useBoard";
 import { forgetMemory } from "../chat/api";
 import { AddOne, Scrapbook } from "./Scrapbook";
 import { EmptyPage } from "./EmptyPage";
 import { LoadProblem } from "./LoadProblem";
+import { filesForPage } from "./memoryFiles";
 import { useHome } from "./useHome";
 import "./home.css";
 
@@ -14,18 +16,23 @@ export function MemoriesPage() {
   const { home, hasFailed, reload } = useHome();
   const navigate = useNavigate();
   const add = () => navigate("/", { state: { draft: words.memoriesAddDraft } });
+  // What the people you are linked with have put up. The page still shows without it, if it cannot be read.
+  const { board, hasFailed: hasNoBoard, reload: reloadBoard } = useBoard();
+  // All the files at once: ones that came later would push the folder down the page.
+  const isReady = home !== null && (board !== null || hasNoBoard);
+  const files = isReady ? filesForPage(home, board) : [];
   return (
     <>
       <AppNav />
       <main className="page">
         {hasFailed && !home && <LoadProblem onRetry={() => void reload()} />}
-        {home &&
-          (home.memories.length > 0 ? (
+        {isReady &&
+          (files.length > 0 ? (
             <Scrapbook
-              files={home.memories}
+              files={files}
               onForget={async (id) => {
                 await forgetMemory(id);
-                await reload();
+                await Promise.all([reload(), reloadBoard()]);
               }}
               onAdd={add}
             />

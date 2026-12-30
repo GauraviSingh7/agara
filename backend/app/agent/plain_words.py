@@ -1,7 +1,8 @@
 """What can be told from the words themselves, where the AI often gets it wrong.
 
 More fields in the AI's form made it worse at the ones it had, so these are looked for in code.
-They know English, and Hindi in both scripts. For other languages the AI's own answer stands.
+They know English and Hindi, typed either way, and through `twins.py` the other languages of
+India that the app speaks.
 """
 
 import re
@@ -11,10 +12,13 @@ from app.voice.context import Person
 
 from .names import MORE, any_of, names_in
 from .times import Day, Part
+from .twins import in_hindi
 
 MAX_DAYS_AHEAD = 60
 PRONOUNS = {"her", "him", "them", "usse", "unse", "use", "unko", "usko"}
 PRONOUNS |= {"उससे", "उनसे", "उसे", "उन्हें", "उनको", "उसको"}
+PRONOUNS |= {"तिला", "त्याला", "त्यांना", "तिच्याशी", "त्याच्याशी", "त्यांच्याशी"}
+PRONOUNS |= {"ਉਸ", "ਉਸਨੂੰ", "ਉਸ ਨੂੰ", "ਉਹਨੂੰ", "ਉਸ ਨਾਲ", "ਉਹਨਾਂ", "ਉਨ੍ਹਾਂ", "ਉਨ੍ਹਾਂ ਨੂੰ", "ਉਨ੍ਹਾਂ ਨਾਲ"}
 # The AI mixes up "kal" and "parso" now and then, so these words are settled in code.
 NEAR_DAYS: dict[Day, set[str]] = {
     "today": {"today", "tonight", "aaj", "आज", "टुडे"},
@@ -46,6 +50,43 @@ _NOT_DAYS = re.compile(
     r"(?:chh?od|nahi|alawa|छोड़|नहीं|अलावा))",
     re.IGNORECASE,
 )
+_PARTS: dict[Part, set[str]] = {
+    "morning": {"morning", "subah", "सुबह"},
+    "afternoon": {"afternoon", "dopahar", "दोपहर"},
+    "evening": {"evening", "shaam", "sham", "शाम"},
+    "night": {"night", "tonight", "raat", "रात"},
+}
+# When most families are done with it, and when they are not at it yet.
+_MEALS = {
+    "breakfast|nashta|nashte|नाश्ता|नाश्ते": (time(8), time(9)),
+    "lunch|dopahar ke khane|लंच": (time(12, 30), time(14)),
+    "work|office|kaam|ऑफ़िस|ऑफिस|काम": (time(9), time(18, 30)),
+    "tea|chai|चाय": (time(16), time(17)),
+    "dinner|raat ke khane|डिनर": (time(19, 30), time(20, 30)),
+}
+_MEAL = "|".join(_MEALS)
+_AFTER_MEAL = re.compile(
+    rf"\bafter\s+(?:my\s+|the\s+)?({_MEAL})\b|(?<!\w)({_MEAL})\s+(?:ke|के)\s+(?:baad|बाद)",
+    re.IGNORECASE,
+)
+_BEFORE_MEAL = re.compile(
+    rf"\bbefore\s+(?:my\s+|the\s+)?({_MEAL})\b|(?<!\w)({_MEAL})\s+(?:se|से)\s+(?:pehle|पहले)",
+    re.IGNORECASE,
+)
+_OR = r"\b(or|and|ya|aur)\b|या|और"
+_NAMES_OF_MONTHS = (
+    "january|february|march|april|may|june|july|august|september|october|november|december"
+    "|जनवरी|फ़रवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर"
+)
+_WHOLE_MONTH = re.compile(
+    r"(?P<next>\bnext\s+month\b|\bagle\s+mahine\b|अगले\s+महीने)"
+    r"|(?P<this>\b(?:this|the)\s+month\b|\bis\s+mahine\b|इस\s+महीने|\bmahine\s+ke\s+(?:end|aakhir)\b)"
+    rf"|\b(?:in|during|of|by)\s+(?:early\s+|late\s+)?(?P<name>{_NAMES_OF_MONTHS})\b(?!\s+\d)"
+    rf"|(?<!\d\s)(?P<name_first>(?<!\w)(?:{_NAMES_OF_MONTHS}))\s+(?:mein|में|ke|के)(?!\w)",
+    re.IGNORECASE,
+)
+_BEGINNING = re.compile(r"\b(beginning|start|early|shuru)\b|शुरू", re.IGNORECASE)
+_END = re.compile(r"\b(end|late|aakhir|akhir)\b|आख़िर|आखिर|अंत", re.IGNORECASE)
 _AND = r"(?:\band\b|\baur\b|(?<!\S)और(?!\S)|&)"
 # "Every Sunday", "daily", "har roz". Only one call or reminder is ever set up at a time.
 _AGAIN_AND_AGAIN = re.compile(
@@ -122,11 +163,20 @@ LAST_TIME = re.compile(
     re.IGNORECASE,
 )
 TODAY_OR_SOON = NEAR_DAYS["today"] | {"now", "abhi", "this", "later", "day", "soon"}
+# Now, in a little while and quickly.
+TODAY_OR_SOON |= {"der", "jaldi", "अभी", "देर", "जल्दी"}
+# The letters we know these words in. In any other language nobody can tell that "today" is missing.
+_KNOWN_LETTERS = re.compile(r"[\x00-\x7f\u0900-\u0dff\u200c-\u2026]*")
+
+
+def says_no_today(said: str) -> bool:
+    """True when nothing they said means today or soon, in a language the rules know."""
+    return bool(_KNOWN_LETTERS.fullmatch(said)) and not known_words(said) & TODAY_OR_SOON
 
 
 def hours_between(said: str, part: Part) -> tuple[time, time] | None:
     """The two ends of "4 to 6", where an hour on its own is the one people are awake for."""
-    found = _HOURS.search(said)
+    found = _HOURS.search(in_hindi(said))
     if not found:
         return None
     first, last = int(found["first"]), int(found["last"])
@@ -145,9 +195,27 @@ def hours_between(said: str, part: Part) -> tuple[time, time] | None:
     return (start, end) if start < end else None
 
 
+def part_said(said: str) -> Part:
+    """The one part of the day they name, for when the AI skips it."""
+    named = {part for part, words in _PARTS.items() if known_words(said) & words}
+    return named.pop() if len(named) == 1 else "any"
+
+
+def around_a_meal(said: str) -> tuple[time | None, time | None]:
+    """From when and until when, for "after lunch" and "before dinner"."""
+    said = in_hindi(said)
+    after, before = _AFTER_MEAL.search(said), _BEFORE_MEAL.search(said)
+    return (_meal(after)[1] if after else None, _meal(before)[0] if before else None)
+
+
+def _meal(found: re.Match) -> tuple[time, time]:
+    word = next(group for group in found.groups() if group).casefold()
+    return next(hours for words, hours in _MEALS.items() if word in words.split("|"))
+
+
 def hour_said(said: str, part: Part) -> time | None:
     """The hour in "at 6", for when the AI skips it."""
-    found = _AT_HOUR.search(said)
+    found = _AT_HOUR.search(in_hindi(said))
     if not found:
         return None
     hour = found["first"] or found["to"] or found["baje"]
@@ -157,7 +225,7 @@ def hour_said(said: str, part: Part) -> time | None:
 
 def hour_said_after(said: str, part: Part) -> time | None:
     """The same for "after 6"."""
-    found = _AFTER_HOUR.search(said)
+    found = _AFTER_HOUR.search(in_hindi(said))
     if not found:
         return None
     hour, minutes = found["first"] or found["hour"], found["minutes"] or found["past"]
@@ -176,7 +244,7 @@ def _clock_of(digits: str, minutes: str | None, half: str | None, part: Part) ->
 
 def week_of_month(said: str, today: date) -> tuple[date, date] | None:
     """The first and last day that are still ahead."""
-    found = _WEEK_OF_MONTH.search(said)
+    found = _WEEK_OF_MONTH.search(in_hindi(said))
     if not found:
         return None
     name = (found["month"] or found["month_first"]).casefold()
@@ -199,26 +267,63 @@ def week_of_month(said: str, today: date) -> tuple[date, date] | None:
     return None
 
 
-def days_ruled_out(said: str) -> tuple[Day, ...]:
-    found = " ".join(m["after"] or m["before"] for m in _NOT_DAYS.finditer(said))
-    return tuple(dict.fromkeys(days_in(found)))
+def days_ruled_out(said: str, picked: Day = "any") -> tuple[Day, ...]:
+    """`picked` is the day the AI found. "Not tomorrow, Monday" wants Monday, and only the AI can
+    tell that from "not Monday, Tuesday"."""
+    found = []
+    for match in _NOT_DAYS.finditer(in_hindi(said)):
+        days = days_in(match["after"] or match["before"])
+        is_list = re.search(_OR, match[0], re.IGNORECASE)
+        if match["after"] and not is_list and len(days) > 1 and days[-1] == picked:
+            days = days[:-1]
+        found += days
+    return tuple(dict.fromkeys(found))
+
+
+def month_said(said: str, today: date) -> tuple[date, date] | None:
+    """The days of "next month" or "in January" that are still ahead, or the beginning or end of
+    it. Nothing for "5 January", which is a day."""
+    said = in_hindi(said)
+    found = _WHOLE_MONTH.search(said)
+    if not found:
+        return None
+    name = (found["name"] or found["name_first"] or "").casefold()
+    first = today.replace(day=1)
+    if found["next"]:
+        first = (first + timedelta(days=32)).replace(day=1)
+    elif name:
+        month = _month_of(name)
+        while first.month != month:
+            first = (first + timedelta(days=32)).replace(day=1)
+    last = (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    if _BEGINNING.search(said):
+        last = first + timedelta(days=9)
+    elif _END.search(said):
+        first = last - timedelta(days=9)
+    first = max(first, today)
+    is_near = first <= min(last, today + timedelta(days=MAX_DAYS_AHEAD))
+    return (first, last) if is_near else None
+
+
+def _month_of(name: str) -> int:
+    return (MONTHS_HINDI.index(name) if name in MONTHS_HINDI else MONTHS.index(name[:3])) + 1
 
 
 def days_in(text: str) -> list[Day]:
-    return [_DAY_OF[word.casefold()] for word in re.findall(_DAY, text, re.IGNORECASE)]
+    return [_DAY_OF[word.casefold()] for word in re.findall(_DAY, in_hindi(text), re.I)]
 
 
 def is_together(said: str) -> bool:
     """They want one call with everyone in it."""
-    return _TOGETHER.search(said) is not None
+    return _TOGETHER.search(in_hindi(said)) is not None
 
 
 def is_late(said: str) -> bool:
-    return _LATE.search(said) is not None
+    return _LATE.search(in_hindi(said)) is not None
 
 
 def is_again_and_again(said: str) -> bool:
-    return _AGAIN_AND_AGAIN.search(said) is not None
+    return _AGAIN_AND_AGAIN.search(in_hindi(said)) is not None
 
 
 def without_words(said: str, words: str | None) -> str:
@@ -303,6 +408,25 @@ def others_asked(
     return list(others.values())
 
 
+_ONLY_A_TIME = re.compile(
+    r"(?:\s|\d|[:.,]|am\b|pm\b|o'?clock\b|at\b|ko\b|ke\b|baad\b|pehle\b|baje\b|"
+    r"aaj\b|kal\b|parso\b|subah\b|dopahar\b|shaam\b|raat\b|today\b|tomorrow\b|tonight\b|"
+    r"morning\b|afternoon\b|evening\b|night\b|"
+    r"बजे|को|के|बाद|पहले|आज|कल|परसों|सुबह|दोपहर|शाम|रात)+",
+    re.IGNORECASE,
+)
+
+
+def is_only_a_time(name: str) -> bool:
+    """The AI sometimes takes "5 baje" or "kal shaam" for somebody's name."""
+    return _ONLY_A_TIME.fullmatch(in_hindi(name)) is not None
+
+
 def split_words(text: str) -> set[str]:
     # Split at spaces and punctuation. "\w" would break Hindi words at their vowel signs.
     return set(re.split(r"[\s.,!?;:'\"“”‘’()।…-]+", text.casefold())) - {""}
+
+
+def known_words(text: str) -> set[str]:
+    """For a rule to look words up in. `split_words` keeps the ones they really said."""
+    return split_words(in_hindi(text))

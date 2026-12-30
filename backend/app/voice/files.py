@@ -48,8 +48,10 @@ class Files(Protocol):
 class LocalFiles:
     """Files on this computer, for development and tests."""
 
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, under: str = ""):
+        """`under` is where the app is, such as /demo, if that isn't the top of the address."""
         self.root = root.resolve()
+        self._under = under
         self._key = secrets.token_bytes(32)
 
     async def put(self, path: str, data: bytes) -> None:
@@ -62,7 +64,7 @@ class LocalFiles:
 
     async def link(self, path: str) -> str:
         until = int(time.time()) + LINK_SECONDS
-        return f"/v1/files/{quote(path)}?until={until}&sig={self._sign(path, until)}"
+        return f"{self._under}/v1/files/{quote(path)}?until={until}&sig={self._sign(path, until)}"
 
     async def delete_folder(self, folder: str) -> None:
         _check_one_answer(folder)

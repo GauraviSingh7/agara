@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AppNav } from "../../ui/AppNav";
+import { ScrollUp } from "../../ui/ScrollUp";
 import { useWords } from "../../voice/words";
 import { CalendarPanel } from "../calendar/CalendarPanel";
 import { ChatScreen, type Draft } from "../chat/ChatScreen";
 import { FamilyWeek } from "./FamilyWeek";
+import type { Home as HomeData } from "./data";
 import { LoadProblem } from "./LoadProblem";
 import { Notes } from "./Notes";
 import { PeopleBook } from "./PeopleBook";
@@ -18,6 +20,14 @@ interface HomeProps {
   name: string;
   agentName: string;
 }
+
+/** The calls and reminders there are now, in a line that changes when they do. */
+const planned = ({ friends, call, reminders }: HomeData) =>
+  JSON.stringify([
+    call && [call.momentId, call.start, call.minutes],
+    friends.map((friend) => friend.nextCall),
+    reminders.map((reminder) => [reminder.id, reminder.at]),
+  ]);
 
 /** Where you land: who to talk to, what is coming up, your week, and your agent beside it. */
 export function Home({ name, agentName }: HomeProps) {
@@ -73,6 +83,7 @@ export function Home({ name, agentName }: HomeProps) {
             <ChatScreen
               title={agentName}
               draft={draft}
+              people={home?.friends.map((friend) => friend.name) ?? []}
               onNews={reload}
               corner={
                 <button
@@ -87,17 +98,15 @@ export function Home({ name, agentName }: HomeProps) {
           </div>
         </section>
 
-        <CalendarPanel />
+        <CalendarPanel planned={home ? planned(home) : undefined} />
         {home && (
           <>
-            <PostIts
-              availability={home.availability}
-              onAsk={(person, when) => say(words.talkAt(person, when))}
-            />
-            {home.notes.length > 0 && <Notes notes={home.notes} />}
+            <PostIts friends={home.friends} onAsk={(person) => say(words.callNow(person))} />
+            <Notes notes={home.notes} people={home.friends} onChanged={reload} />
           </>
         )}
       </main>
+      <ScrollUp label={words.toTop} />
     </>
   );
 }

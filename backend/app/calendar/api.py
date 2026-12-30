@@ -7,15 +7,17 @@ from uuid import UUID, uuid4
 
 import httpx
 import jwt
-from fastapi import APIRouter, Cookie, Depends, Request, Response
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
+from pydantic import AwareDatetime, BaseModel
 
-from app.features.moments.models import now
-from app.voice.context import Owner
+from app.features.moments.models import Window, now
+from app.voice.context import Context, Owner
 from app.voice.errors import Refused
 
 from . import google_oauth
+from .events import CalendarEvent
+from .samples import SampleCalendars
 from .tokens import GoogleTokens
 
 log = logging.getLogger("agara.calendar")
@@ -23,6 +25,8 @@ router = APIRouter(prefix="/v1/calendar", tags=["calendar"])
 
 COOKIE = "agara_calendar"
 LASTS = timedelta(minutes=10)
+# A week, and the hour more that it has when the clocks change.
+LONGEST_LOOK = timedelta(days=7, hours=1)
 
 
 class CalendarOut(BaseModel):
@@ -44,13 +48,30 @@ Tokens = Annotated[GoogleTokens | None, Depends(get_tokens)]
 
 
 @router.get("")
-async def show(owner: Owner, tokens: Tokens) -> CalendarOut:
+async def show(ctx: Context, owner: Owner, tokens: Tokens) -> CalendarOut:
+    if isinstance(ctx.calendars, SampleCalendars):
+        # There to look at, with nothing at Google to connect or take away.
+        return CalendarOut(is_available=False, is_connected=True)
     account = await tokens.account(owner) if tokens else None
     return CalendarOut(
         is_available=tokens is not None,
         is_connected=account is not None,
         email=account.email if account else None,
     )
+
+
+@router.get("/events")
+async def events(
+    ctx: Context, owner: Owner, start: AwareDatetime, end: AwareDatetime
+) -> list[CalendarEvent]:
+    """What is in your own calendar, for up to a week. Nothing of it is kept here."""
+    if not timedelta(0) < end - start <= LONGEST_LOOK:
+        raise Refused("Choose up to a week.")
+    try:
+        return await ctx.calendars.events(owner, Window(start, end)) or []
+    except Exception as error:  # noqa: BLE001
+        log.error("calendar read failed: %s", type(error).__name__)
+        raise HTTPException(503, "We can't reach your calendar right now.") from None
 
 
 @router.post("/connect")
@@ -66,6 +87,14 @@ async def connect(owner: Owner, tokens: Tokens, request: Request, response: Resp
         tokens.client_secret,
         "HS256",
     )
+    set_browser_cookie(request, response, browser)
+    return GoToOut(
+        url=google_oauth.build_authorize_url(tokens.client_id, _return_to(request), state)
+    )
+
+
+def set_browser_cookie(request: Request, response: Response, browser: str) -> None:
+    """Says that Google's answer came back to the browser that asked. Also used for contacts."""
     response.set_cookie(
         COOKIE,
         browser,
@@ -74,9 +103,6 @@ async def connect(owner: Owner, tokens: Tokens, request: Request, response: Resp
         httponly=True,
         samesite="lax",
         secure=_home(request).startswith("https://"),
-    )
-    return GoToOut(
-        url=google_oauth.build_authorize_url(tokens.client_id, _return_to(request), state)
     )
 
 
@@ -88,8 +114,17 @@ async def callback(
     code: str = "",
     browser: Annotated[str, Cookie(alias=COOKIE)] = "",
 ) -> RedirectResponse:
-    result = await _finish(request, tokens, state, code, browser)
-    answer = RedirectResponse(f"{_home(request)}/settings?calendar={result}", 303)
+    kept = _kept(tokens, state, browser)
+    if tokens is not None and kept is not None and kept.get("for") == "contacts":
+        # Adding people from Google Contacts comes back through here: Google needs no new address.
+        from app.features.contacts.api import finish as finish_contacts
+
+        result = await finish_contacts(request, tokens, UUID(kept["sub"]), code)
+        where = f"{_home(request)}/people/import?contacts={result}"
+    else:
+        result = await _finish(request, tokens, state, code, browser)
+        where = f"{_home(request)}/settings?calendar={result}"
+    answer = RedirectResponse(where, 303)
     answer.delete_cookie(COOKIE, path=router.prefix)
     return answer
 
@@ -129,6 +164,23 @@ async def _finish(
 
 def _home(request: Request) -> str:
     return request.app.state.settings.public_url.rstrip("/")
+
+
+def _kept(tokens: GoogleTokens | None, state: str, browser: str) -> dict | None:
+    """What the signed state says, if it is genuine and came back to the browser that asked."""
+    if tokens is None:
+        return None
+    try:
+        kept = jwt.decode(
+            state, tokens.client_secret, ["HS256"], options={"require": ["exp", "sub", "browser"]}
+        )
+    except jwt.InvalidTokenError:
+        return None
+    return kept if browser and kept["browser"] == browser else None
+
+
+def return_to(request: Request) -> str:
+    return _return_to(request)
 
 
 def _return_to(request: Request) -> str:

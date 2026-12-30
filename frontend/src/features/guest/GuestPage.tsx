@@ -1,13 +1,16 @@
+import { BrandBar } from "../../ui/BrandBar";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { HttpError } from "../../voice/http";
 import { Letter } from "../../voice/Letter";
 import { ThoughtContent } from "../../voice/ThoughtContent";
 import { useLiveThought } from "../../voice/thought";
-import { useWords, WordsProvider, wordsFor } from "../../voice/words";
+import { useWords, WordsProvider } from "../../voice/words";
+import { useGuestPageWords } from "../../voice/words/guest";
 import { type GuestThought, openThought } from "./api";
 import { DeleteAnswer } from "./DeleteAnswer";
 import { PickTime } from "./PickTime";
 import { ReplyForm } from "./ReplyForm";
+import "./scripts.css";
 
 type Opening =
   | { state: "loading" }
@@ -43,8 +46,8 @@ export function GuestPage({ token, firstLanguage }: GuestPageProps) {
     void open();
   }, [open]);
 
-  const language = opening.state === "open" ? opening.thought.listener_language : firstLanguage;
-  const words = wordsFor(language);
+  const language = opening.state === "open" ? opening.thought.page_language : firstLanguage;
+  const words = useGuestPageWords(language);
   useEffect(() => {
     // The language of the interface, so a screen reader uses the right voice.
     document.documentElement.lang = words.locale;
@@ -52,6 +55,7 @@ export function GuestPage({ token, firstLanguage }: GuestPageProps) {
 
   return (
     <WordsProvider value={words}>
+      <BrandBar />
       {opening.state === "open" ? (
         <OpenLetter token={token} initial={opening.thought} load={load} />
       ) : (
@@ -71,6 +75,7 @@ interface OpenLetterProps {
 
 function OpenLetter({ token, initial, load }: OpenLetterProps) {
   const { thought, renew } = useLiveThought(initial, load);
+  const words = useWords().guest;
   return (
     <main className="screen">
       <Letter
@@ -85,7 +90,16 @@ function OpenLetter({ token, initial, load }: OpenLetterProps) {
         <PickTime token={token} from={thought.from_name} initial={thought.moment} />
       )}
       {thought.from_phone && <CallBack name={thought.from_name} phone={thought.from_phone} />}
-      <ReplyForm token={token} to={thought.from_name} hasReplied={initial.replied} />
+      <ReplyForm
+        token={token}
+        to={thought.from_name}
+        hasReplied={initial.replied}
+        isAfterQuestion={Boolean(thought.moment)}
+      />
+      <p className="promise">
+        <span aria-hidden="true">* </span>
+        {words.neverAsks}
+      </p>
     </main>
   );
 }

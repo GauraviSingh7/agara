@@ -4,7 +4,10 @@
  * colour or a size.
  */
 :root {
-  color-scheme: light;
+  /* "Only" asks the phone's browser not to darken the page for its own dark mode. The page has one look. Where a
+     browser darkened it anyway, the page and the labels went dark and the typed words, kept dark by this
+     file, were left black on black. */
+  color-scheme: only light;
 
   /* Warm brown-black, softer than pure black, still well past AA on the paper. */
   --color-ink: #2b231c;

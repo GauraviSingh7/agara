@@ -1,5 +1,8 @@
 import { useState } from "react";
 import "./auth.css";
+import { useLinkWords } from "../linking/words";
+import { useDemoWords } from "../demo/words";
+import { DEMO_BASE } from "../../voice/base";
 import { DEMO_PEOPLE } from "./session";
 import { useAuthWords } from "./words";
 
@@ -25,13 +28,31 @@ const garden = nextGarden();
 
 interface Props {
   isDemo: boolean;
+  /** At /demo: one button starts it, and nobody chooses who to be. */
+  isVisit?: boolean;
+  /** Offer /demo too, next to signing in. */
+  hasVisitorDemo?: boolean;
   hasFailed: boolean;
+  /** They came from someone's invite, and see it once they are signed in. */
+  isInvited?: boolean;
   onSignIn: (person?: string) => Promise<void>;
+  /** They asked to be remembered, so Begin lets them back in. */
+  onReturn?: () => Promise<void>;
 }
 
-export function SignInScreen({ isDemo, hasFailed, onSignIn }: Props) {
+export function SignInScreen({
+  isDemo,
+  isVisit = false,
+  hasVisitorDemo = false,
+  hasFailed,
+  isInvited = false,
+  onSignIn,
+  onReturn,
+}: Props) {
   const words = useAuthWords();
   const hero = words.heroes[garden.color];
+  const demoWords = useDemoWords();
+  const { signInFirst } = useLinkWords();
   const [isBusy, setIsBusy] = useState(false);
   const [failedNow, setFailedNow] = useState(false);
 
@@ -60,13 +81,30 @@ export function SignInScreen({ isDemo, hasFailed, onSignIn }: Props) {
       <div className="garden__copy">
         <h1>{hero.title[0]} <br />{hero.title[1]}</h1>
         <p>{hero.body}</p>
+        {isInvited && <p className="garden__note">{signInFirst}</p>}
         <div className="garden__actions">
-          {isDemo ? DEMO_PEOPLE.map(person => (
+          {onReturn ? (
+            <>
+              <button disabled={isBusy} onClick={() => void onReturn()}>{words.begin}</button>
+              {/* Someone else on this phone signs in afresh. */}
+              <button disabled={isBusy} onClick={() => void signIn()}>{words.google}</button>
+            </>
+          ) : isVisit ? (
+            <>
+              <button disabled={isBusy} onClick={() => void signIn()}>{demoWords.open}</button>
+              {/* When a visit has ended by itself. Real accounts are outside the demo. */}
+              <a href="/#sign-in">{words.google}</a>
+            </>
+          ) : isDemo ? DEMO_PEOPLE.map(person => (
             <button key={person.id} disabled={isBusy} onClick={() => void signIn(person.id)}>
               {words.tryAs(person.name)}
             </button>
           )) : (
             <button disabled={isBusy} onClick={() => void signIn()}>{words.google}</button>
+          )}
+          {hasVisitorDemo && (
+            // Another copy of the app, so the browser opens it afresh.
+            <a href={`${DEMO_BASE}/`}>{demoWords.open}</a>
           )}
         </div>
         {(failedNow || hasFailed) && !isBusy && <p role="alert">{words.signInFailed}</p>}

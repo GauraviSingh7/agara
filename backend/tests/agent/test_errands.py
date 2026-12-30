@@ -62,6 +62,19 @@ def test_a_time_said_later_belongs_to_the_waiting_reminder():
     assert read(TwoForms(errand), "remind me to buy milk", WAITING).reminder_id is None
 
 
+@pytest.mark.parametrize("said", ["ਦਾਦੀ ਨੂੰ ਮਿਲਣਾ ਹੈ", "Dadi se milna hai", "I want to meet Dadi"])
+def test_a_wish_to_meet_is_not_about_the_open_reminder(said):
+    reader = TwoForms({"intent": "other"}, {"intent": "find_moment", "name_said": "Dadi"})
+    assert read(reader, said, WAITING).intent == "find_moment"
+    assert reader.messages["errand"] == said
+
+
+def test_a_reminder_to_meet_still_is():
+    reader = TwoForms({"intent": "remind", "remind_of": "pay rent", "day": "tomorrow"})
+    read(reader, "remind me tomorrow, before I go to meet Dadi", WAITING)
+    assert "pay rent" in reader.messages["errand"]
+
+
 @pytest.mark.parametrize(("minutes", "kept"), [(10, 10), (0, None), ("10", None), (10**6, None)])
 def test_only_sensible_minutes_are_kept(minutes, kept):
     errand = {"intent": "remind", "remind_of": "x", "in_minutes": minutes}
@@ -102,3 +115,15 @@ def test_a_reminder_for_every_week_is_known_to_repeat():
 def test_an_hour_the_ai_skipped(said, what, at):
     errand = {"intent": "remind", "remind_of": what, "day": "tomorrow"}
     assert read(TwoForms(errand), said).when.at == at
+
+
+def test_an_hour_next_to_a_part_of_the_day():
+    errand = {"intent": "other", "day": "tomorrow", "part": "morning"}
+    request = read(TwoForms(errand), "kal subah 7 baje utha dena")
+    assert (request.intent, request.when.at, request.when.part) == ("remind", time(7), "any")
+
+
+def test_note_this_down_is_a_reminder_whatever_the_ai_says():
+    talk = {"intent": "send_thought", "name_said": "Dadi", "person": "Dadi"}
+    got = read(TwoForms({"intent": "other"}, talk), "Note kar lo, Dadi ko photos bhejni hai")
+    assert (got.intent, got.remind_of) == ("remind", "Dadi ko photos bhejni hai")

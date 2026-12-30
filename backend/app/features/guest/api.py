@@ -104,8 +104,13 @@ async def guest_page(ctx: Context, token: str) -> HTMLResponse:
         opened = await service.find(ctx, token)
         status = 200
         thought = opened.thought
+        moment = await ctx.moments.for_thought(thought.id)
         shown = wording.preview(
-            opened.sender.name, opened.person.nickname, thought.listener_language, thought.kind
+            opened.sender.name,
+            opened.person.nickname,
+            opened.person.language,
+            thought.kind,
+            moment.way if moment else None,
         )
     except KindError as error:
         # The page itself still opens, and explains kindly what happened.

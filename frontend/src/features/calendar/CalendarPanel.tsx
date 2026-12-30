@@ -31,8 +31,10 @@ const embedUrl = (email: string, view: View): string => {
 /**
  * Your week, from your own Google Calendar, once you have linked it. Until then it says what linking
  * gives you, with the button to do it. Where the server cannot link calendars at all, it says that.
+ *
+ * It is read again when `planned` changes, which is any text that stands for what is planned now.
  */
-export function CalendarPanel() {
+export function CalendarPanel(_props: { planned?: string }) {
   const words = useCalendarWords();
   const [link, setLink] = useState<CalendarLink | null>(null);
   const [isBusy, setIsBusy] = useState(false);

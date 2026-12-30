@@ -1,4 +1,5 @@
-"""Once an agreed call is over, each person is asked "Did you two talk?" in their chat."""
+"""Once an agreed call is over, each person is asked "Did you two talk?" in their chat. After a
+meeting in person it is "Did you two meet?", a little later."""
 from __future__ import annotations
 
 import asyncio
@@ -15,6 +16,8 @@ from app.voice.context import VoiceContext
 log = logging.getLogger("agara.after_call")
 
 CHECK_SECONDS = 60
+# Nobody wants to be asked while they are still saying goodbye.
+AFTER_MEETING = timedelta(minutes=30)
 
 
 async def ask_after_calls(ctx: VoiceContext, user_ids: list[UUID], now: datetime) -> None:
@@ -23,14 +26,16 @@ async def ask_after_calls(ctx: VoiceContext, user_ids: list[UUID], now: datetime
             for moment in await ctx.moments.agreed(user_id):
                 if moment.chosen_start is None:
                     continue
-                if moment.chosen_start + timedelta(minutes=moment.minutes) > now:
+                wait = AFTER_MEETING if moment.is_meeting else timedelta()
+                if moment.chosen_start + timedelta(minutes=moment.minutes) + wait > now:
                     continue  # not over yet
                 person_id = await _other_side(ctx, user_id, moment)
                 if person_id is None:
                     continue
                 # Keyed on the start too, so a call moved and held again is asked about again.
                 event = f"talked?:{moment.chosen_start.isoformat()}"
-                await tell(ctx, user_id, TalkedCard(person_id=person_id), moment.id, event)
+                card = TalkedCard(person_id=person_id, way=moment.way)
+                await tell(ctx, user_id, card, moment.id, event)
         except Exception as error:  # noqa: BLE001
             # Such as a database that is restarting. The next round tries again.
             log.error("asking after a call failed: %s", type(error).__name__)

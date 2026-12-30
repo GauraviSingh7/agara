@@ -5,10 +5,13 @@ from uuid import uuid4
 
 import pytest
 
+from app.features.guest import wording
 from app.features.guest.attempts import WrongGuesses
 from app.voice.context import Profile
 from app.voice.errors import TooMany
+from app.voice.languages import NAMES
 from app.voice.logs import install_log_filter
+from app.voice.messages import MESSAGES
 from app.voice.phone import international
 
 from ..conftest import DADI, OM, WEBM, send
@@ -180,9 +183,51 @@ def test_preview_escapes_names_and_hides_them_on_a_dead_link(guest, context, lin
 def test_share_message_is_in_her_language(om):
     thought_id = send(om, "text", None, words="hi").json()["id"]
     share = om.post(f"/v1/thoughts/{thought_id}/link").json()
-    assert share["message"].startswith("Dadi, यह आपके लिए है")
+    assert share["message"].startswith("Dadi, Om ने आपके लिए एक संदेश भेजा है :)\n")
     assert share["whatsapp_url"].startswith("https://wa.me/?text=Dadi%2C%20")
     assert om.get(f"/v1/thoughts/{thought_id}").json()["sent_at"]
+
+
+@pytest.mark.parametrize("way", [None, "meet", "in_person"])
+@pytest.mark.parametrize(
+    ("language", "name", "no_app"),
+    [("pa-IN", "ਬੀਜੀ", "ਕਿਸੇ ਐਪ ਦੀ ਲੋੜ ਨਹੀਂ।"), ("mr-IN", "आजी", "कोणत्याही ॲपची गरज नाही.")],
+)
+def test_messages_in_other_languages_are_whole(way, language, name, no_app):
+    person = replace(DADI, nickname=name, language=language)
+    for kind in ("voice", "photo", "text"):
+        message = wording.share_message(person, "Om", "https://agara.test/g/x", way, kind)
+        assert message.startswith(f"{name}, Om") and message.endswith("\n\nhttps://agara.test/g/x")
+        assert no_app in message and "{" not in message
+        shown = wording.preview("Om", name, language, kind, way)
+        assert shown.language == language[:2] and shown.title.startswith(f"{name}, Om")
+        assert no_app in shown.description
+
+
+def test_every_language_has_every_message():
+    assert set(MESSAGES) == set(NAMES)
+    for language, words in MESSAGES.items():
+        person = replace(DADI, language=language)
+        for way in (None, "meet", "in_person"):
+            for kind in ("voice", "photo", "text"):
+                message = wording.share_message(person, "Om", "https://agara.test/g/x", way, kind)
+                assert "Dadi" in message and "Om" in message and "{" not in message, language
+                assert wording.preview("Om", "Dadi", language, kind, way).language == language[:2]
+        assert "Om" in words.call.format(name="Om")
+        invite = words.invite.format(nickname="Dadi", name="Om")
+        assert invite.count("Om") >= 2 and "Dadi" in invite and len(invite.splitlines()) >= 2
+
+
+@pytest.mark.parametrize("way", [None, "call", "in_person"])
+def test_bengali_messages_are_whole(way):
+    dida = replace(DADI, nickname="দিদা", language="bn-IN")
+    message = wording.share_message(dida, "Om", "https://agara.test/g/x", way)
+    assert message.startswith("দিদা, ") and message.endswith("\nhttps://agara.test/g/x")
+    assert "কোনো অ্যাপ লাগবে না।" in message
+    for kind in ("voice", "photo", "text"):
+        shown = wording.preview("Om", "দিদা", "bn-IN", kind, way)
+        assert shown.language == "bn" and shown.title.startswith("দিদা, Om")
+        assert "কোনো অ্যাপ লাগবে না।" in shown.description
 
 
 def test_whatsapp_opens_on_her_chat_when_her_number_is_known(om, context):

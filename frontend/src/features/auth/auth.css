@@ -71,7 +71,11 @@
   margin-top: 5dvh;
 }
 
-.garden button {
+.garden button,
+.garden__actions a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
   background: var(--ink);
   color: var(--paper);
   border: 2px solid var(--ink);
@@ -82,7 +86,9 @@
 }
 
 .garden:not([data-garden="meadow"]) button:first-child { color: white; }
-.garden button + button { background: transparent; color: var(--ink); }
+.garden button + button,
+.garden__actions > :not(:first-child) { background: transparent; color: var(--ink); }
+.garden__copy .garden__note { margin-top: 2dvh; font-weight: 600; }
 .garden button:disabled { opacity: .65; cursor: wait; }
 .garden :focus-visible { outline-color: currentColor; }
 .garden__copy [role="alert"] { margin-top: 10px; font-size: 15px; }

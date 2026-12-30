@@ -2,6 +2,8 @@ import { useState } from "react";
 import { whenOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
 import { repeatsOf } from "../chat/ReminderViews";
+import { AnsweredRows, answeredInvites } from "../linking/LinkAnswers";
+import { useLinks } from "../linking/useLinks";
 import { finishReminder, type Reminder, type Update } from "./data";
 
 interface UpdatesProps {
@@ -22,7 +24,9 @@ export function Updates({ updates, reminders, onCall, onChanged }: UpdatesProps)
   const [hasFailed, setHasFailed] = useState(false);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
 
+  const answered = answeredInvites(useLinks().links);
   const shown = updates.filter((update) => !dismissed.has(update.id));
+  const total = shown.length + answered.length;
   const waiting = reminders.filter((reminder) => !done.has(reminder.id));
   const flip = (set: ReadonlySet<string>, id: string) => {
     const next = new Set(set);
@@ -43,23 +47,17 @@ export function Updates({ updates, reminders, onCall, onChanged }: UpdatesProps)
   const when = (start: string | null) => (start ? whenOf(start, allWords.locale) : "");
 
   const line = (update: Update): string => {
+    // The lines that would otherwise speak of a call, or of talking.
+    const said = update.isMeeting ? words.meet : words;
     switch (update.kind) {
       case "nudge":
         return update.reason;
       case "request":
-        return words.updateRequest(update.person, update.minutes);
-      case "voice":
-        return words.updateVoice(update.person);
-      case "moved":
-        return words.updateMoved(update.person, when(update.start));
-      case "cancelled":
-        return words.updateCancelled(update.person, when(update.start));
+        return update.isMeeting
+          ? words.meet.updateRequest(update.person)
+          : words.updateRequest(update.person, update.minutes);
       case "dropped":
-        return words.updateDropped(update.person, when(update.start));
-      case "talked":
-        return words.updateTalked(update.person);
-      case "weekly":
-        return words.updateWeekly(update.person);
+        return said.updateDropped(update.person, when(update.start));
     }
   };
 
@@ -68,10 +66,11 @@ export function Updates({ updates, reminders, onCall, onChanged }: UpdatesProps)
       <section aria-labelledby="updates-title">
         <h2 id="updates-title" className="eyebrow">
           {words.updates}
-          {shown.length > 0 && <span className="updates__count">{shown.length}</span>}
+          {total > 0 && <span className="updates__count">{total}</span>}
         </h2>
-        {shown.length === 0 && <p className="note">{words.noUpdates}</p>}
+        {total === 0 && <p className="note">{words.noUpdates}</p>}
         <ul className="rows">
+          <AnsweredRows answered={answered} />
           {shown.map((update) => (
             <li key={update.id} className="row row--split">
               <span>
@@ -135,7 +134,9 @@ export function Updates({ updates, reminders, onCall, onChanged }: UpdatesProps)
                       ? repeatsOf(reminder.at, reminder.repeats, allWords)
                       : reminder.at
                         ? when(reminder.at)
-                        : words.noTime}
+                        : reminder.nextFree
+                          ? allWords.chat.reminderNextFree
+                          : words.noTime}
                   </span>
                 </span>
                 <span className="sr-only">{words.markDone(reminder.title)}</span>

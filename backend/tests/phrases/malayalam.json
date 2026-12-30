@@ -1,0 +1,6 @@
+[
+  {"said": "റിയയോട് നാളെ വൈകുന്നേരം സംസാരിക്കണം", "person": "Riya", "day": "tomorrow", "part": "evening"},
+  {"said": "ദാദിയോട് ഞായറാഴ്ച 7 മണിക്ക് ശേഷം സംസാരിക്കണം", "person": "Dadi", "day": "sunday", "after": "19:00"},
+  {"said": "ഞാൻ വീട്ടിലെത്തി എന്ന് ദാദിയോട് പറയൂ", "person": "Dadi", "intent": "send_thought", "words_to_send": "ഞാൻ വീട്ടിലെത്തി"},
+  {"said": "നാളെ വൈകുന്നേരം 6 മണിക്ക് മരുന്ന് കഴിക്കാൻ ഓർമ്മിപ്പിക്കണം", "day": "tomorrow", "intent": "remind", "at": "18:00", "remind_of": "മരുന്ന് കഴിക്കാൻ"}
+]

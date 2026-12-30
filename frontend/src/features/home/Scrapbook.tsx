@@ -1,6 +1,10 @@
 import { useState, type CSSProperties } from "react";
 import { Doodle, type DoodleKind } from "../../ui/Doodle";
+import { whenOf } from "../../voice/when";
 import { useWords } from "../../voice/words";
+import type { TheirItem } from "../board/api";
+import { addedOn } from "../board/dates";
+import { useBoardWords } from "../board/words";
 import type { MemoryFile } from "./data";
 
 const PICTURES: DoodleKind[] = ["heart", "sun", "house", "cake", "phone", "plate"];
@@ -37,7 +41,7 @@ export function Scrapbook({
             file={file}
             picture={PICTURES[index % PICTURES.length]!}
             tilt={TILTS[index % TILTS.length]!}
-            onForget={file.canForget ? onForget : undefined}
+            onForget={file.canForget || file.told ? onForget : undefined}
           />
         ))}
       </ul>
@@ -73,6 +77,11 @@ function Page({
 }) {
   const chatWords = useWords().chat;
   const [hasFailed, setHasFailed] = useState(false);
+  const isReal = Boolean(file.told || file.wrote || file.board || file.next);
+  const forgetOne = (id: string) => {
+    setHasFailed(false);
+    onForget?.(id).catch(() => setHasFailed(true));
+  };
   return (
     <li className="page-frame" aria-label={file.label} style={{ "--tilt": `${tilt}deg` } as CSSProperties}>
       <span className="page-frame__tape" aria-hidden="true" />
@@ -82,25 +91,112 @@ function Page({
           {file.label}
         </p>
       </div>
-      <p className="page-frame__text">{file.text}</p>
-      {onForget && (
-        <button
-          type="button"
-          className="button button--quiet button--inline page-frame__forget"
-          aria-label={chatWords.memory.forgetThis(file.text)}
-          onClick={() => {
-            setHasFailed(false);
-            onForget(file.id).catch(() => setHasFailed(true));
-          }}
-        >
-          {chatWords.memory.forget}
-        </button>
+      {isReal ? (
+        <FileParts file={file} canForget={Boolean(onForget)} onForget={forgetOne} />
+      ) : (
+        <>
+          <p className="page-frame__text">{file.text}</p>
+          {onForget && file.canForget && (
+            <button
+              type="button"
+              className="button button--quiet button--inline page-frame__forget"
+              aria-label={chatWords.memory.forgetThis(file.text)}
+              onClick={() => forgetOne(file.id)}
+            >
+              {chatWords.memory.forget}
+            </button>
+          )}
+        </>
       )}
       {hasFailed && (
         <p className="note note--problem" role="alert">
           {chatWords.failed}
         </p>
       )}
+    </li>
+  );
+}
+
+/** A person's page: what you told your agent, what they put on their board, and when you next talk. */
+function FileParts({
+  file,
+  canForget,
+  onForget,
+}: {
+  file: MemoryFile;
+  canForget: boolean;
+  onForget: (id: string) => void;
+}) {
+  const words = useWords();
+  const forget = words.chat.memory;
+  const board = file.board ?? [];
+  const parts = [
+    { title: words.home.memoryWrote, lines: file.wrote ?? [] },
+    { title: words.home.memoryTold, lines: file.told ?? [] },
+  ];
+  return (
+    <div className="page-frame__parts">
+      {parts
+        .filter((part) => part.lines.length > 0)
+        .map((part) => (
+          <section key={part.title} className="page-frame__part">
+            <h3 className="page-frame__subhead">{part.title}</h3>
+            <ul className="page-frame__list">
+              {part.lines.map((one) => (
+                <li key={one.id} className="page-frame__line">
+                  <span>{one.text}</span>
+                  {canForget && (
+                    <button
+                      type="button"
+                      className="button button--quiet button--inline page-frame__forget"
+                      aria-label={forget.forgetThis(one.text)}
+                      onClick={() => onForget(one.id)}
+                    >
+                      {forget.forget}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      {board.length > 0 && (
+        <section className="page-frame__part">
+          <h3 className="page-frame__subhead">{words.home.memoryBoard(file.label)}</h3>
+          <ul className="page-frame__list">
+            {board.map((item) => (
+              <BoardLine key={item.id} item={item} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {file.next && (
+        <p className="page-frame__line">
+          {(file.next.isMeeting ? words.home.memoryNextMeeting : words.home.memoryNext)(
+            whenOf(file.next.at, words.locale),
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** One thing they put on their board: what it is, how they rated it, and who it is for. */
+function BoardLine({ item }: { item: TheirItem }) {
+  const words = useBoardWords();
+  const { locale } = useWords();
+  const isDone = item.state === "done";
+  const stars = isDone && item.rating ? "★".repeat(item.rating) + "☆".repeat(5 - item.rating) : "";
+  const added = addedOn(item.created_at, locale);
+  return (
+    <li className="page-frame__line page-frame__line--board">
+      <span>{(isDone ? words.memoryDid : words.memoryWant)[item.kind](item.title)}</span>
+      {(stars || item.dedicated_to || added) && (
+        <span className="page-frame__meta">
+          {[stars, item.dedicated_to && words.forName(item.dedicated_to), added].filter(Boolean).join(" · ")}
+        </span>
+      )}
+      {isDone && item.review && <span className="page-frame__meta">“{item.review}”</span>}
     </li>
   );
 }

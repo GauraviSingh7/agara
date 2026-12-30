@@ -44,7 +44,8 @@ def tell_agent(reader, say):
 def agreed(om, riya, plan, yes, calendars):
     """Om and Riya have agreed on a call. Returns its card."""
     card = yes(om, plan(om), "When can we talk?").json()["card"]
-    respond(riya, card, start=card["options"][0])
+    # Not the first, which in the evening is today, with no time left before it to move to.
+    respond(riya, card, start=card["options"][1])
     return cards(om)[-1]
 
 
@@ -69,14 +70,26 @@ def test_busy_now_moves_the_call_that_was_just_agreed(om, riya, agreed, tell_age
     assert asked["options"] == card["options"] and asked["moved_from"] == agreed["chosen_start"]
     assert asked["chosen_start"] is asked["join_url"] is None
 
+    assert riya.get("/v1/alerts").json()["items"] == []
     respond(riya, asked, start=asked["options"][0], round=asked["round"])
+    assert [item["kind"] for item in riya.get("/v1/alerts").json()["items"]] == ["moved"]
+    # Om moved it himself, so he only hears of her two yeses.
+    assert [i["kind"] for i in om.get("/v1/alerts").json()["items"]] == ["agreed", "agreed"]
     for client in (om, riya):
         latest = cards(client)[-1]
         assert (latest["state"], latest["chosen_start"]) == ("agreed", asked["options"][0])
     assert calendars.booked == [at(agreed["chosen_start"]), at(asked["options"][0])]
 
 
-@pytest.mark.parametrize("words", ["with riya change time slot", "time badal do", "reschedule it"])
+@pytest.mark.parametrize(
+    "words",
+    [
+        "with riya change time slot",
+        "time badal do",
+        "reschedule it",
+        "Riya ke liye koi aur din dekho",
+    ],
+)
 def test_plain_words_for_a_change_need_no_luck(om, agreed, tell_agent, words):
     # The AI takes it for something else.
     card = tell_agent(om, words, about="other", call=1)["card"]
@@ -132,6 +145,9 @@ def test_cancelling_asks_first_and_tells_both(om, riya, agreed, tell_agent, cale
     for client in (om, riya):
         latest = cards(client)[-1]
         assert (latest["state"], latest["moved_from"]) == ("cancelled", agreed["chosen_start"])
+    assert [item["kind"] for item in riya.get("/v1/alerts").json()["items"]] == ["cancelled"]
+    # Om cancelled it himself, so he only has her yes from before.
+    assert [i["kind"] for i in om.get("/v1/alerts").json()["items"]] == ["agreed"]
     # A second yes changes nothing, and neither does an answer from an old screen.
     tap_yes(om, message)
     respond(riya, agreed, start=agreed["chosen_start"])

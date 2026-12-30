@@ -9,6 +9,7 @@ import {
   settleDropped,
 } from "./api";
 import { Times } from "./MomentView";
+import { Place } from "./Place";
 
 interface ChangeProps<Card> {
   messageId: string;
@@ -22,25 +23,28 @@ export function MoveView({ messageId, card, isBusy, run }: ChangeProps<MoveCard>
   const words = useWords();
   const { nickname, start, options } = card;
   const isSameTime = start !== null && options.includes(start);
+  const isMeeting = card.way === "in_person";
+  const said = isMeeting ? words.chat.meet : words.chat;
   if (options.length === 0) {
     return (
       <>
         <h2 className="card__title">{words.chat.noMove(nickname)}</h2>
-        <p>{start ? words.chat.stillOn(whenOf(start, words.locale)) : words.chat.tryAnother}</p>
+        <p>{start ? said.stillOn(whenOf(start, words.locale)) : words.chat.tryAnother}</p>
       </>
     );
   }
   return (
     <>
-      {card.from_answer && <p className="note">{words.chat.fromAnswer(nickname)}</p>}
+      {card.from_answer && <p className="note">{said.fromAnswer(nickname)}</p>}
       <h2 className="card__title">
         {card.minutes
-          ? words.chat.lengthTitle(nickname, card.minutes)
+          ? said.lengthTitle(nickname, card.minutes)
           : start
-            ? words.chat.moveTitle(nickname)
+            ? said.moveTitle(nickname)
             : words.chat.offerOthers(nickname)}
       </h2>
       {start && !isSameTime && <p>{words.chat.agreedNow(whenOf(start, words.locale))}</p>}
+      {isMeeting && <Place place={card.place} nickname={nickname} />}
       <div>
         <p>{isSameTime ? words.chat.sameTime(nickname) : words.chat.suitBoth}</p>
         <Times options={options} />
@@ -61,12 +65,15 @@ export function MoveView({ messageId, card, isBusy, run }: ChangeProps<MoveCard>
 export function CancelView({ messageId, card, isBusy, run }: ChangeProps<CancelCard>) {
   const words = useWords();
   const { nickname, start } = card;
+  const isMeeting = card.way === "in_person";
+  const said = isMeeting ? words.chat.meet : words.chat;
   return (
     <>
       <h2 className="card__title">
-        {start ? words.chat.cancelTitle(nickname) : words.chat.stopTitle(nickname)}
+        {start ? said.cancelTitle(nickname) : words.chat.stopTitle(nickname)}
       </h2>
       {start && <p className="agreed__time">{whenOf(start, words.locale)}</p>}
+      {isMeeting && <Place place={card.place} nickname={nickname} />}
       {!card.has_app && <p>{words.chat.tellThem(nickname)}</p>}
       <button
         type="button"
@@ -81,16 +88,19 @@ export function CancelView({ messageId, card, isBusy, run }: ChangeProps<CancelC
   );
 }
 
-/** They deleted the call in Google Calendar. It may have been a slip, so nothing is done yet. */
+/** They deleted the call or meeting in Google Calendar. It may have been a slip, so nothing is done yet. */
 export function DroppedView({ messageId, card, isBusy, run }: ChangeProps<DroppedCard>) {
   const words = useWords();
   const { nickname, start } = card;
   const choose = (choice: "move" | "cancel" | "keep") => run(() => settleDropped(messageId, choice));
+  const isMeeting = card.way === "in_person";
+  const said = isMeeting ? words.chat.meet : words.chat;
   return (
     <>
-      <h2 className="card__title">{words.chat.droppedTitle(nickname)}</h2>
+      <h2 className="card__title">{said.droppedTitle(nickname)}</h2>
       <p className="agreed__time">{whenOf(start, words.locale)}</p>
-      <p>{card.has_app ? words.chat.droppedBody(nickname) : words.chat.tellThem(nickname)}</p>
+      {isMeeting && <Place place={card.place} nickname={nickname} />}
+      <p>{card.has_app ? said.droppedBody(nickname) : words.chat.tellThem(nickname)}</p>
       <button
         type="button"
         className="button button--main"
@@ -105,7 +115,7 @@ export function DroppedView({ messageId, card, isBusy, run }: ChangeProps<Droppe
         disabled={isBusy}
         onClick={() => choose("cancel")}
       >
-        {words.chat.droppedCancel}
+        {said.droppedCancel}
       </button>
       <button
         type="button"
@@ -113,7 +123,7 @@ export function DroppedView({ messageId, card, isBusy, run }: ChangeProps<Droppe
         disabled={isBusy}
         onClick={() => choose("keep")}
       >
-        {words.chat.droppedKeep}
+        {said.droppedKeep}
       </button>
     </>
   );

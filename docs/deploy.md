@@ -51,10 +51,12 @@ fly secrets set --stage \
   SARVAM_API_KEY=... \
   SUPABASE_URL=... SUPABASE_PUBLISHABLE_KEY=... SUPABASE_SERVICE_KEY=... \
   DATABASE_URL=... ENCRYPTION_KEY=... \
-  GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=...
+  GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... \
+  SARVAM_PLACES_AGENT=...
 fly deploy --ha=false
 ```
 
+- **`SARVAM_PLACES_AGENT`** turns on places to meet. [places.md](places.md) shows how to make it. Leave it out to offer none.
 - **`ENCRYPTION_KEY`** encrypts what people ask their agent to remember. `.env.example` shows how to make one. Without it the agent remembers nothing. Keep a copy somewhere safe, as what was kept with a lost key can't be read again.
 - `--ha=false` matters: Fly makes two copies otherwise, and each would run its own reminders.
 - Before the new version takes over, Fly brings the database up to date. If that fails, the old one stays up.
@@ -69,11 +71,16 @@ fly deploy --ha=false
 5. `fly status` shows one machine in `sin`, and it is still running after a night.
 6. Sign in on a phone with a Google account that was never a test user.
 
-Two accounts can't ask each other for a time yet: adding people and linking accounts is not built.
+Open `https://<your address>/demo` in a private window too. It opens as Aarav, with no sign-in.
+
+Then add someone with **Add someone**, ask for a call, open the link in a private window and pick a time.
+
+To have two accounts ask each other in the app, link them: on the first phone choose the person on Home, tap **Link with** under their name, then **Invite**, and send the link to the second phone. Answer it there, then say yes on the first phone. Until then, everyone you add gets a link for each request.
 
 ## What protects it
 
 - **The demo login can't run there.** The app refuses to start when `PUBLIC_URL` is a public address and login is not set up. In the image, `APP_ENV` is `production` from the start.
+- **`/demo` is something else, and is safe there.** With `PUBLIC_DEMO=true`, a second copy of the app runs at `/demo` with made-up people, no database and no Google keys. Each visitor gets people of their own, and nobody signs in as anyone real. It is kept in memory, so a restart or deploy ends every visit. All visitors together spend at most `SARVAM_DEMO_DAILY_RUPEES` a day, on top of `SARVAM_DAILY_RUPEES`. After that, people tap a name instead of being understood.
 - **It refuses to start without `https`** in `PUBLIC_URL`, as links to WhatsApp are made with it.
 - **The list of all addresses (`/docs`) is off** outside development.
 - `.env` never gets into the image, and the app runs as a user who can't change its own files.
@@ -83,13 +90,15 @@ Two accounts can't ask each other for a time yet: adding people and linking acco
 
 ## Sample content
 
-On a computer the web pages show a few invented things, so the screens can be seen before the real data
-exists: sample updates, other people's free times, notes, books, films and memories. The Docker image
-turns them off (`VITE_SHOW_SAMPLES=false` in the `Dockerfile`), so a public address never shows anyone
-something made up about their own family. To see the same on your own computer, build with it:
+While developing (`npm run dev`) the web pages show a few invented things, so the screens can be seen before
+the real data exists: sample updates, notes, books, films and memories. No build shows them unless it is
+told to, so a build that forgot cannot put anything made up about someone's family on a public address. The
+Docker image says so as well (`VITE_SHOW_SAMPLES=false` in the `Dockerfile`). To see them in a build, or to
+hide them while developing:
 
 ```bash
-cd frontend && VITE_SHOW_SAMPLES=false npm run build
+cd frontend && VITE_SHOW_SAMPLES=true npm run build     # a build with the samples
+cd frontend && VITE_SHOW_SAMPLES=false npm run dev      # developing without them
 ```
 
 Real things (your people, calls, reminders, nudges, the memories your agent keeps) are always shown.

@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/App";
 import type { Me } from "../src/features/auth/api";
+import { SignInScreen } from "../src/features/auth/SignInScreen";
 import type { CalendarLink } from "../src/features/calendar/api";
 import { sendOrKeep, setOutboxOwner, waiting } from "../src/voice/outbox";
 import { json } from "./media";
@@ -167,4 +168,17 @@ test("a connected calendar can be taken away", async () => {
   expect(await screen.findByText("Connected as om@example.com")).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
   expect(await screen.findByRole("button", { name: "Connect Google Calendar" })).toBeTruthy();
+});
+
+test("the sign-in page has one way in to Google", async () => {
+  const onSignIn = vi.fn(async () => {});
+  render(<SignInScreen isDemo={false} hasFailed={false} onSignIn={onSignIn} />);
+  expect(screen.getAllByRole("button", { name: "Continue with Google" })).toHaveLength(1);
+  await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+  expect(onSignIn).toHaveBeenCalledOnce();
+});
+
+test("a sign-in that did not work says so", async () => {
+  render(<SignInScreen isDemo={false} hasFailed onSignIn={async () => {}} />);
+  expect(screen.getByRole("alert")).toBeTruthy();
 });

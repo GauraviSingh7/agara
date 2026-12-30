@@ -7,7 +7,7 @@ from datetime import datetime, time, timedelta
 from uuid import UUID, uuid5
 from zoneinfo import ZoneInfo
 
-from app.features.moments.models import Moment, Window, expiry_of, now
+from app.features.moments.models import Moment, Way, Window, expiry_of, now
 from app.features.thoughts.models import Thought
 from app.voice.context import VoiceContext
 
@@ -17,12 +17,12 @@ _NAMESPACE = UUID("a3c5c1de-2b0e-4a57-9a5e-6f3f1c0d7e42")
 _INDIA = ZoneInfo("Asia/Kolkata")
 
 
-async def add_demo_chat(ctx: VoiceContext, om: UUID, riya: UUID) -> None:
+async def add_demo_chat(ctx: VoiceContext, om: UUID, riya: UUID, way: Way = "phone") -> None:
     """Om has a call with Riya, an answer from Dadi, and a question from Riya to answer."""
     today = now().astimezone(_INDIA).date()
 
     def named(what: str) -> UUID:
-        return uuid5(_NAMESPACE, f"{today}:{what}")
+        return uuid5(_NAMESPACE, f"{today}:{om}:{what}")
 
     def at(days: int, hour: int) -> datetime:
         return datetime.combine(today + timedelta(days=days), time(hour), _INDIA)
@@ -56,7 +56,7 @@ async def add_demo_chat(ctx: VoiceContext, om: UUID, riya: UUID) -> None:
             person_id=person,
             other_id=other,
             minutes=20,
-            way="phone",
+            way=way,
             windows=[Window(at(1, 9), at(3, 21))],
             options=options,
             expires_at=expiry_of(options),
@@ -110,7 +110,7 @@ async def add_demo_chat(ctx: VoiceContext, om: UUID, riya: UUID) -> None:
     await chat(
         riya,
         ("riya agreed", agreed),
-        ("riya asks", "Om se Jaipur ke baare mein baat karni hai"),
+        ("riya asks", f"{om_of_riya.nickname} se Jaipur ke baare mein baat karni hai"),
         ("riya question", question),
     )
     await chat(
